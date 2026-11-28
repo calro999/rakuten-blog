@@ -3068,3 +3068,7 @@ miraclim:10002608
 miraclim:10002607
 lacurazur:10000201
 classort:10000273
+delonghi:10002650
+ait01:10001422
+enetroom:10167375
+shopworld:10138555
