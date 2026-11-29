@@ -3080,3 +3080,7 @@ soppy:10000308
 jokumo:10000004
 lifeonproducts:10000635
 apricot-r:10022145
+shoppuzzle:10000132
+ksk-shop:10000026
+gaoye:10000000
+myhomeshop:10000307
