@@ -3090,3 +3090,4 @@ rennkou-syouji:10019035
 beneru:10000008
 daiwasangyou:10000304
 bluecape:10000037
+esaki210:10000141
