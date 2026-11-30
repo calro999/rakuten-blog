@@ -3169,3 +3169,7 @@ tsurunooshiro:10000326
 importshopaqua:10004144
 u-denki:10034107
 low-ya:10013445
+lifewakuwaku:10001980
+skindesign:10002060
+skindesign:10001966
+skindesign:10001965
