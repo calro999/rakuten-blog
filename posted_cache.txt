@@ -3142,3 +3142,7 @@ lifeonproducts:10000359
 matsucame:10034481
 nihonnett:10014386
 bellevie-harima:10170351
+tokyobiken:10000147
+fukuroyuri:10000314
+fukuroyuri:10000310
+nishiki-kobe:10001082
