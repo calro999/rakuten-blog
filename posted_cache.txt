@@ -3191,3 +3191,4 @@ ifdltd:10000720
 auc-tokutoku:10062949
 irisplaza-r:10090843
 mamababy:10017682
+kaitekis-shop:10006317
