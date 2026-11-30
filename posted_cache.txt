@@ -3197,3 +3197,4 @@ kanetatsu-shop:10000117
 regian:10000723
 kouseisyouten:10001775
 oyachu:10000204
+kazinaru:10001740
