@@ -3192,3 +3192,7 @@ auc-tokutoku:10062949
 irisplaza-r:10090843
 mamababy:10017682
 kaitekis-shop:10006317
+ichibankanshop:11160561
+kanetatsu-shop:10000117
+regian:10000723
+kouseisyouten:10001775
