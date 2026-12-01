@@ -25,97 +25,79 @@ RECENT_KEYWORDS_FILE = "recent_keywords.json"
 DAILY_POSTS_FILE = "daily_posts.json"
 DAILY_MAX_PUBLIC_POSTS = 23
 
-# 年末・冬の厳選7大カテゴリー（成約率CVR最大化＆完全比率配分）
-# 1. 暖房家電・暖房器具（20%）: コタツ、ファンヒーター、石油ストーブ、パネルヒーター、電気毛布等
-# 2. ブランケット・着る毛布・毛布（20%）: 着る毛布、極暖毛布、大判ブランケット、発熱マイクロファイバー等
-# 3. 冬のご褒美スイーツ（20%）: 濃厚チョコケーキ、バスクチーズケーキ、極上プリン、シュトーレン等（フルーツ単体NG）
-# 4. 名店・老舗のおせち（10%）: 割烹・名店・料亭監修おせち、ホテルおせち（重複時はスイーツへ自動振替）
-# 5. 温まる入浴剤（10%）: 薬用重炭酸、温泉気分、発泡バスボム、天然クレイ等
-# 6. 加湿器（10%）: ハイブリッド式、大容量超音波、スチーム式、卓上型等
-# 7. 乾燥対策コスメ・ハンド・リップ（10%）: 高保湿ハンドクリーム、リップバーム、シアバター、セラミドクリーム等
+# 高需要・高成約率 厳選5大カテゴリー
+# 1. 一人用ヒーター・暖房・こたつ（40%配分 - メイン軸）: 一人用ヒーター、パネルヒーター、一人用こたつ、足元暖房等
+# 2. 電気ブランケット・着る毛布（20%配分 - メイン軸）: 電気ひざ掛け、着る毛布、洗える発熱毛布等
+# 3. 自動調理器・温まる小型調理家電（15%配分 - 料理ローテーション）: 電気おでん鍋、串揚げ機、卓上焼肉プレート、たこ焼き器、電気圧力鍋等
+# 4. 便利な小型家具（15%配分 - 通年人気）: ネストテーブル、サイドテーブル、スリムワゴン、すき間収納、ハンガーラック等
+# 5. ふるさと納税（10%配分 - 12月年末必須）: 厳選肉・海鮮・米・鍋セット等の人気返礼品
 EXPANDED_CATEGORIES = {
-    # 1. 暖房器具・暖房家電（20%配分）
+    # 1. 一人用ヒーター・暖房器具・こたつ（40%配分）
     "heating_appliances": [
-        "セラミックファンヒーター 人感センサー 速暖", "デスク下 パネルヒーター 省エネ", "一人用 こたつ テーブル コンパクト",
-        "フラットヒーター こたつ 正方形 北欧", "石油ストーブ レトロ 小型 キャンプ", "カーボンヒーター 首振り 省エネ 速暖",
-        "電気ストーブ 省エネ 静音", "グラファイトヒーター 即暖 アラジン風", "オイルヒーター 省エネ タイマー 静音",
-        "足元ヒーター デスク下 静音 タイマー", "電気ひざ掛け 洗える フランネル", "ホットカーペット 1.5畳 2畳 省エネ",
-        "ガスファンヒーター 省エネ 速暖", "ファンヒーター ガード 安全", "着る こたつ 一人用 足元暖房"
+        "一人用 こたつ テーブル コンパクト", "デスク下 パネルヒーター 省エネ", "足元ヒーター デスク下 静音 タイマー",
+        "セラミックファンヒーター 人感センサー 速暖 小型", "フラットヒーター こたつ 正方形 北欧",
+        "着る こたつ 一人用 足元暖房", "カーボンヒーター 首振り 省エネ 速暖 小型", "グラファイトヒーター 即暖 アラジン風 小型",
+        "一人用 ミニこたつ 天板付き", "コンパクト セラミックヒーター 小型 暖房", "ポータブル 電気ストーブ 小型 省エネ",
+        "足温器 フットウォーマー デスク下 電気"
     ],
     
-    # 2. あったかブランケット・着る毛布・極暖毛布（20%配分）
+    # 2. 電気ブランケット・着る毛布・毛布（20%配分）
     "blanket_fleece": [
+        "電気ブランケット USB 洗える ひざ掛け 大判", "電気ひざ掛け フランネル タイマー付き 丸洗い",
         "着る毛布 ルームウェア もこもこ メンズ レディース", "着る毛布 ロング丈 フード付き 静電気防止",
-        "西川 毛布 シングル 2枚合わせ 吸湿発熱", "極暖 マイクロファイバー 毛布 洗える 厚手",
-        "大判 ブランケット 北欧 フリース ひざ掛け", "ボア ブランケット ふわふわ 暖かい 100 140",
-        "掛け毛布 フランネル 蓄熱 保温 丸洗い", "シンサレート 掛け布団 毛布 ウルトラ 高密度",
-        "発熱 コットン ブランケット 綿100% 洗える", "重い毛布 加重ブランケット 快眠 安眠",
-        "電気ブランケット USB給電 丸洗い アウトドア", "ダウンブランケット 羽毛 洗える ひざ掛け"
+        "極暖 マイクロファイバー 電気毛布 敷き 掛け", "発熱 コットン ブランケット 綿100% 洗える",
+        "大判 ブランケット 北欧 フリース ひざ掛け", "ダウンブランケット 羽毛 洗える ひざ掛け 防寒"
     ],
 
-    # 3. 冬のご褒美スイーツ（20%配分・フルーツ単体完全除外）
-    "winter_sweets": [
-        "濃厚 ガトーショコラ 熟成 チョコレートケーキ", "バスクチーズケーキ 濃厚 お取り寄せ スイーツ",
-        "テリーヌショコラ 濃厚 生チョコ ギフト", "高級 プリン 詰め合わせ 濃厚 なめらか",
-        "とろける生チョコ 専門店 ギフト ボックス", "抹茶バウムクーヘン 宇治抹茶 老舗 ギフト",
-        "シュトーレン ドイツ 伝統菓子 クリスマス", "カヌレ ド ボルドー 6個入り フランス菓子",
-        "フィナンシェ 焦がしバター 個包装 16個", "極上 どら焼き 粒あん 栗 どらやき 詰め合わせ",
-        "和菓子 カステラ 長崎 老舗 個包装", "フォンダンショコラ とろける 温めて美味しい",
-        "フロランタン 焼き菓子 アーモンド 大容量", "レーズンサンド 濃厚バタークリーム 10個入",
-        "ブラウニー 濃厚 ナッツ チョコ 詰め合わせ"
+    # 3. 自動調理器・温まる小型調理家電（15%配分・料理バラエティ完全ローテーション）
+    "cooking_appliances": [
+        "電気おでん鍋 卓上 おでん 仕切り付き 保温",
+        "卓上 串揚げ機 フライヤー 卓上 電気 家庭用",
+        "減煙 焼肉プレート 卓上 無煙 ホットプレート",
+        "自動調理鍋 電気圧力鍋 レシピ付き 時短",
+        "コンパクト ホットプレート たこ焼き プレート付き",
+        "卓上 電気鍋 一人鍋 小型 マルチクッカー",
+        "スロークッカー 電気調理鍋 煮込み料理 保温",
+        "卓上 焼き鳥器 網焼き 晩酌 おうち居酒屋"
     ],
 
-    # 4. 名店・老舗おせち（10%配分）
-    "famous_osechi": [
-        "おせち 予約 2026 京都 割烹 料亭", "おせち 冷凍 老舗 和風 三段重",
-        "名店監修 おせち 3人前 4人前", "銀座 ホテル おせち 和洋折衷 二段重",
-        "金沢 料亭 おせち 伝統 厳選食材", "博多 和洋 おせち 特大 一段重 特生",
-        "赤坂 料亭 おせち 高級食材 鮑 からすみ", "京都 祇園 おせち 三段重 予約"
+    # 4. 便利な小型家具（15%配分・季節不問の通年便利アイテム）
+    "compact_furniture": [
+        "サイドテーブル キャスター付き コの字 ソファ横",
+        "ネストテーブル ローテーブル 円形 北欧 木製",
+        "キッチンワゴン スリム キャスター付き 3段 天板付き",
+        "隙間収納 幅15cm 幅20cm 洗面所 スリムチェスト",
+        "ハンガーラック スリム 木製 省スペース コートハンガー",
+        "折りたたみ ローテーブル 木目調 ミニテーブル",
+        "ベッドサイドテーブル ワイヤレス充電 引き出し付き",
+        "壁掛け 飾り棚 ウォールシェルフ 賃貸 石膏ボード 無痕"
     ],
 
-    # 5. 温まる・リラックス入浴剤（10%配分）
-    "bath_relax": [
-        "薬用 重炭酸 入浴剤 ギフト 疲労回復", "エプソムソルト 国産 マグネシウム 入浴剤",
-        "名湯 温泉 入浴剤 にごり湯 詰め合わせ", "アロマ バスミルク 高保湿 保湿入浴剤",
-        "死海の塩 バスソルト 天然精油 リラックス", "生薬 漢方 薬湯 入浴剤 温活 冷え性",
-        "発泡 炭酸ガス 入浴剤 バスボム 詰め合わせ", "クレイ 入浴剤 クレイバス 天然ミネラル"
-    ],
-
-    # 6. 加湿器（10%配分）
-    "humidifier": [
-        "ハイブリッド 加湿器 大容量 上部給水 静音", "超音波 加湿器 大容量 卓上 アロマ対応",
-        "スチーム式 加湿器 衛生的 お手入れ簡単", "気化式 加湿器 省エネ 静音 リビング",
-        "卓上 加湿器 USB コードレス 充電式", "タワー型 加湿器 大容量 次亜塩素酸水対応",
-        "加湿器 アロマディフューザー 木目調 LEDライト"
-    ],
-
-    # 7. 乾燥対策コスメ・ハンド・リップ（10%配分）
-    "winter_skincare": [
-        "高保湿 ハンドクリーム シアバター ギフト", "薬用 リップバーム 高保湿 唇荒れ 乾燥",
-        "セラミド 保湿クリーム フェイスクリーム 乾燥肌", "マルチバーム オーガニック シアバター 全身",
-        "ネイルオイル ペンタイプ 保湿 指先ケア", "濃厚 ナイトリップマスク 唇用 美容液",
-        "馬油 スキンクリーム 無香料 保湿 全身", "ヒアルロン酸 原液 美容液 高保湿 導入液"
+    # 5. ふるさと納税（10%配分・厳選人気返礼品）
+    "furusato_nouzei": [
+        "ふるさと納税 黒毛和牛 すき焼き 切り落とし",
+        "ふるさと納税 訳あり ホタテ 貝柱 1kg",
+        "ふるさと納税 もつ鍋セット 博多 本場 3〜4人前",
+        "ふるさと納税 お米 20kg 新米 食べ比べ",
+        "ふるさと納税 カニ カット生ずわいがに 1kg 鍋",
+        "ふるさと納税 豚肉 切り落とし 国産 4kg 大容量"
     ]
 }
 
 CATEGORY_NAMES = {
-    "heating_appliances": "暖房器具・暖房家電",
-    "blanket_fleece": "ブランケット・着る毛布",
-    "winter_sweets": "冬のご褒美スイーツ",
-    "famous_osechi": "名店・老舗おせち",
-    "bath_relax": "温まる・リラックス入浴剤",
-    "humidifier": "加湿器・乾燥対策",
-    "winter_skincare": "乾燥対策コスメ・ハンドケア"
+    "heating_appliances": "一人用ヒーター・暖房器具",
+    "blanket_fleece": "電気ブランケット・着る毛布",
+    "cooking_appliances": "自動調理器・温まる小型調理家電",
+    "compact_furniture": "暮らしを便利にする小型家具",
+    "furusato_nouzei": "ふるさと納税 厳選返礼品"
 }
 
 CATEGORY_THEME_GENRES = {
     "heating_appliances": "200", # パソコン・家電
     "blanket_fleece": "600",     # 生活・インテリア
-    "winter_sweets": "300",      # 料理・食べ物
-    "famous_osechi": "300",      # 料理・食べ物
-    "bath_relax": "710",         # 健康・ダイエット
-    "humidifier": "200",         # パソコン・家電
-    "winter_skincare": "700"     # 美容・コスメ
+    "cooking_appliances": "200", # パソコン・家電
+    "compact_furniture": "600",  # 生活・インテリア
+    "furusato_nouzei": "300"     # 料理・食べ物
 }
 
 # 関連ジャンルID
@@ -191,15 +173,13 @@ def increment_today_post_count() -> int:
     return count
 
 # 各カテゴリーの出現確率比率（ユーザー指定）
-# 暖房家電 20%, ブランケット/毛布 20%, 冬スイーツ 20%, おせち 10%, 入浴剤 10%, 加湿器 10%, 乾燥コスメ 10%
+# 一人用暖房40%, 電気毛布/着る毛布20%, 自動調理・温まる小型調理家電15%, 小型家具15%, ふるさと納税10%
 CATEGORY_WEIGHTS = {
-    "heating_appliances": 0.20,
+    "heating_appliances": 0.40,
     "blanket_fleece": 0.20,
-    "winter_sweets": 0.20,
-    "famous_osechi": 0.10,
-    "bath_relax": 0.10,
-    "humidifier": 0.10,
-    "winter_skincare": 0.10
+    "cooking_appliances": 0.15,
+    "compact_furniture": 0.15,
+    "furusato_nouzei": 0.10
 }
 
 def generate_diverse_keyword(excluded_categories: list = None) -> tuple:
@@ -414,19 +394,29 @@ def generate_room_comment_with_llm(item) -> str:
     title = item.get("title")
     price = item.get("price")
     
-    prompt = f"""以下の楽天市場の商品情報を基にして、楽天ROOM用の紹介コメント（400文字以内）を生成してください。
-【商品名】: {title}
+    prompt = f"""以下の商品情報を基にして、思わず欲しくなる・目を引く「楽天ROOM用の魅力的な1〜3行の短い紹介文（キャッチコピー・煽り文）」を作成してください。
+【商品名】: {title[:60]}
 【価格】: {price}
 
-以下の要件を厳格に遵守してください：
-1. 文字数は400文字以内（厳守。超えると投稿エラーになります）。
-2. 親しみやすい話し言葉で、絵文字を5〜8個使用してください。
-3. ハッシュタグを3〜5個（商品に直接関連するもの）含め、末尾に「#楽天市場」を必ず含めること。
-4. URLや疑似リンク、プレースホルダーは絶対に含めないでください。
-5. 出力は紹介コメントのテキストのみとし、前置きやMarkdownの装飾コードブロック等は一切含めないでください。
+【必須ルール】
+1. 長さは改行を含めて厳格に1〜3行（60〜130文字程度）。長文やブログのコピペのような説明調は一切禁止。
+2. 読んだ瞬間に「これ欲しい！」「使ってみたい！」と直感的に思わせる魅力的なフック・感情を動かす煽りやベネフィットを入れること。
+3. 「詳細は楽天市場で」「こちらからチェック」などの案内文やURL誘導は一切入れないこと。
+4. 自然な絵文字を1〜3個使用。ハッシュタグは関連するものを2〜3個（末尾に #楽天市場 を含める）。
+5. 出力はコメント本文のみ（前置きや解説、引用符などは不要）。
 """
 
-    system_message = "あなたは楽天ROOMで大人気の暮らし・インテリア・便利家電・お取り寄せグルメ専門のインフルエンサーです。日々の暮らしを素敵に彩るアイテムや絶品グルメの魅力を親しみやすい日本語で発信してください。"
+    system_message = (
+        "あなたは楽天ROOMで抜群の購買意欲をそそるカリスマインフルエンサーです。"
+        "無駄な説明を削ぎ落とし、商品の最大の魅力や使うことで得られる感動を凝縮した、"
+        "思わず欲しくなるような心惹かれる1〜3行のキャッチコピー・紹介文を作成してください。"
+    )
+
+    def clean_room_text(text):
+        cleaned = text.replace("```", "").strip().strip("\'\"")
+        for ban in ["詳細は楽天市場", "楽天市場でチェック", "詳細はこちら", "こちらからチェック", "チェックしてみてください"]:
+            cleaned = cleaned.replace(ban, "")
+        return cleaned.strip()
 
     # 1. GitHub Models API
     github_token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
@@ -438,16 +428,19 @@ def generate_room_comment_with_llm(item) -> str:
                 "Content-Type": "application/json"
             }
             payload = {
-                "model": "gpt-4o-mini",
+                "model": "openai/gpt-4o-mini",
                 "messages": [
                     {"role": "system", "content": system_message},
                     {"role": "user", "content": prompt}
                 ],
-                "temperature": 0.7
+                "temperature": 0.85,
+                "max_tokens": 200
             }
-            response = requests.post("https://models.inference.ai.azure.com/chat/completions", headers=headers, json=payload, timeout=30)
+            response = requests.post("https://models.github.ai/inference/chat/completions", headers=headers, json=payload, timeout=25)
             if response.status_code == 200:
-                return response.json()["choices"][0]["message"]["content"].strip()
+                text = clean_room_text(response.json()["choices"][0]["message"]["content"])
+                if len(text) >= 15:
+                    return text
         except Exception as e:
             print(f"GitHub Models API ROOM generation failed: {e}")
 
@@ -463,16 +456,22 @@ def generate_room_comment_with_llm(item) -> str:
                 ],
                 "model": "openai-fast"
             },
-            timeout=45
+            timeout=25
         )
-        if response.status_code == 200 and len(response.text.strip()) > 30:
-            return response.text.strip()
+        if response.status_code == 200:
+            text = clean_room_text(response.text)
+            if len(text) >= 15:
+                return text
     except Exception as e:
         print(f"Pollinations AI ROOM failed: {e}")
 
     # Fallback
-    clean_title = title.replace("【", "").replace("】", "")[:50]
-    return f"✨毎日の暮らしをハッピーにするお気に入りアイテム✨\nシンプルでとってもおしゃれなデザインが魅力です🎀\n置くだけでお部屋の雰囲気が素敵になり、おうち時間がもっと快適で楽しくなりますよ🥰\n\n{clean_title}...\n\n#北欧インテリア #韓国インテリア #おしゃれ家具 #楽天市場"
+    short_hooks = [
+        f"これひとつでお部屋や日常の気分が一気に上がる…！✨\n実用性もデザインも満点な注目アイテムです💫\n#おすすめ #楽天市場",
+        f"持っているだけで気分が高まる可愛さと機能性🤍\n自分へのご褒美やギフトにも間違いなく喜ばれます🎁\n#お気に入り #楽天市場",
+        f"日常がちょっと特別になる、大満足のクオリティ✨\n見つけたら即買いレベルの可愛さ＆使い勝手です！\n#買ってよかった #楽天市場"
+    ]
+    return random.choice(short_hooks)
 
 def post_to_rakuten_room(item_code: str, comment: str, session_b64: str) -> bool:
     """楽天ROOMへの自動投稿 (コレ！)"""
@@ -564,10 +563,6 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
 
     # 楽天市場から商品を検索
     target_item = None
-    comparison_items = []
-    
-    # 家電系・コスメ系（暖房家電、加湿器、乾燥対策コスメ）の場合は似ているタイプの商品を4つ取得して比較記事にする
-    is_comparison_cat = selected_cat in ["heating_appliances", "humidifier", "winter_skincare"]
     
     for attempt in range(15):
         if attempt > 0:
@@ -576,7 +571,6 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
             attempted_cats.append(selected_cat)
             if len(attempted_cats) >= len(EXPANDED_CATEGORIES):
                 attempted_cats.clear()
-            is_comparison_cat = selected_cat in ["heating_appliances", "humidifier", "winter_skincare"]
         
         items = fetch_rakuten_items(rakuten_app_id, rakuten_access_key, rakuten_affiliate_id, keyword)
         if items:
@@ -585,35 +579,22 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
                 title = item.get("title", "")
                 caption = item.get("itemCaption", "")
                 if code not in posted_cache and not is_forbidden_item(title, caption):
-                    if target_item is None:
-                        target_item = item
-                        if not is_comparison_cat:
-                            break
-                    elif is_comparison_cat and item not in comparison_items:
-                        comparison_items.append(item)
-                        if len(comparison_items) >= 3:
-                            break
+                    target_item = item
+                    break
         if target_item:
-            # おせち重複対策：もし過去におせちが投稿済みの場合はスイーツへ振替
-            if selected_cat == "famous_osechi" and target_item["itemCode"] in posted_cache:
-                print("Notice: Osechi duplicated. Redirecting to winter sweets...")
-                selected_cat = "winter_sweets"
-                keyword = random.choice(EXPANDED_CATEGORIES["winter_sweets"])
-                target_item = None
-                comparison_items = []
-                continue
             break
 
     if not target_item:
         print("Warning: Standard search limit reached. Executing emergency diverse fall-through search...")
         fallback_kws = [
-            ("heating_appliances", "セラミックファンヒーター 人感センサー 速暖"),
-            ("blanket_fleece", "着る毛布 ルームウェア もこもこ メンズ レディース"),
-            ("winter_sweets", "濃厚 ガトーショコラ 熟成 チョコレートケーキ"),
-            ("bath_relax", "薬用 重炭酸 入浴剤 ギフト 疲労回復"),
-            ("humidifier", "ハイブリッド 加湿器 大容量 上部給水 静音"),
-            ("winter_skincare", "高保湿 ハンドクリーム シアバター ギフト"),
-            ("famous_osechi", "おせち 予約 2026 京都 割烹 料亭")
+            ("heating_appliances", "一人用 こたつ テーブル コンパクト"),
+            ("heating_appliances", "デスク下 パネルヒーター 省エネ"),
+            ("blanket_fleece", "電気ブランケット USB 洗える ひざ掛け 大判"),
+            ("cooking_appliances", "電気おでん鍋 卓上 おでん 仕切り付き 保温"),
+            ("cooking_appliances", "卓上 串揚げ機 フライヤー 卓上 電気 家庭用"),
+            ("cooking_appliances", "減煙 焼肉プレート 卓上 無煙 ホットプレート"),
+            ("compact_furniture", "サイドテーブル キャスター付き コの字 ソファ横"),
+            ("furusato_nouzei", "ふるさと納税 黒毛和牛 すき焼き 切り落とし")
         ]
         for fb_cat, fb_kw in fallback_kws:
             items = fetch_rakuten_items(rakuten_app_id, rakuten_access_key, rakuten_affiliate_id, fb_kw)
@@ -634,66 +615,39 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
 
     cat_label = CATEGORY_NAMES.get(selected_cat, "暮らし・インテリア")
     
-    # 暖房器具・加湿器・乾燥対策コスメで、比較用商品が揃っている場合は4商品比較形式で記事を生成
-    if is_comparison_cat and len(comparison_items) >= 3:
-        all_comp_items = [target_item] + comparison_items[:3]
-        comp_aff_urls = []
-        comp_imgs_list = []
-        for it in all_comp_items:
-            aff = it["affiliateUrl"]
-            if rakuten_affiliate_id and not rakuten_affiliate_id.startswith("DUMMY"):
-                prefix = "hb.afl.rakuten.co.jp/hgc/"
-                if prefix in aff:
-                    parts = aff.split(prefix)
-                    subparts = parts[1].split("/", 1)
-                    if len(subparts) == 2:
-                        aff = parts[0] + prefix + rakuten_affiliate_id + "/" + subparts[1]
-            comp_aff_urls.append(aff)
-            comp_imgs_list.append(extract_rakuten_highres_images(it, max_images=1))
-        
-        article_content = article_gen.build_comparison_article(
-            items=all_comp_items,
-            affiliate_urls=comp_aff_urls,
-            image_urls_list=comp_imgs_list,
-            category_label=cat_label
-        )
-        time.sleep(2)
-        blog_title = f"【徹底比較】冬を快適にする人気の{cat_label}おすすめ4選！"
-        print(f"Generated Comparison Title: {blog_title}")
-    else:
-        # 通常の単一商品レビュー記事
-        # アフィリエイトURL適用
-        affiliate_url = target_item["affiliateUrl"]
-        if rakuten_affiliate_id and not rakuten_affiliate_id.startswith("DUMMY"):
-            prefix = "hb.afl.rakuten.co.jp/hgc/"
-            if prefix in affiliate_url:
-                parts = affiliate_url.split(prefix)
-                subparts = parts[1].split("/", 1)
-                if len(subparts) == 2:
-                    affiliate_url = parts[0] + prefix + rakuten_affiliate_id + "/" + subparts[1]
+    # 通常の単一商品レビュー記事（1記事1商品で魅力を徹底深掘り）
+    # アフィリエイトURL適用
+    affiliate_url = target_item["affiliateUrl"]
+    if rakuten_affiliate_id and not rakuten_affiliate_id.startswith("DUMMY"):
+        prefix = "hb.afl.rakuten.co.jp/hgc/"
+        if prefix in affiliate_url:
+            parts = affiliate_url.split(prefix)
+            subparts = parts[1].split("/", 1)
+            if len(subparts) == 2:
+                affiliate_url = parts[0] + prefix + rakuten_affiliate_id + "/" + subparts[1]
 
-        # 画像抽出
-        highres_images = extract_rakuten_highres_images(target_item, max_images=3)
+    # 画像抽出
+    highres_images = extract_rakuten_highres_images(target_item, max_images=3)
 
-        # 記事・タイトル生成
-        title_raw = target_item["title"]
-        clean_title = article_gen.get_clean_product_name(title_raw, keyword)
-        generator_input_item = {
-            "title": target_item["title"],
-            "clean_title": clean_title,
-            "price": target_item["price"],
-            "caption": target_item["itemCaption"],
-            "search_keyword": keyword
-        }
-        
-        article_content = article_gen.build_full_featured_article(
-            item=generator_input_item,
-            image_urls=highres_images,
-            affiliate_url=affiliate_url
-        )
-        time.sleep(2)
-        blog_title = article_gen.generate_blog_title(generator_input_item)
-        print(f"Generated Title: {blog_title}")
+    # 記事・タイトル生成
+    title_raw = target_item["title"]
+    clean_title = article_gen.get_clean_product_name(title_raw, keyword)
+    generator_input_item = {
+        "title": target_item["title"],
+        "clean_title": clean_title,
+        "price": target_item["price"],
+        "caption": target_item["itemCaption"],
+        "search_keyword": keyword
+    }
+    
+    article_content = article_gen.build_full_featured_article(
+        item=generator_input_item,
+        image_urls=highres_images,
+        affiliate_url=affiliate_url
+    )
+    time.sleep(2)
+    blog_title = article_gen.generate_blog_title(generator_input_item)
+    print(f"Generated Title: {blog_title}")
 
     # 1日23件上限チェック ＆ 下書き50件上限判定
     today_posts = get_today_post_count()
@@ -737,12 +691,6 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
 
         save_cache(target_item["itemCode"])
         posted_cache.add(target_item["itemCode"])
-        if is_comparison_cat and comparison_items:
-            for ci in comparison_items:
-                c_code = ci.get("itemCode")
-                if c_code:
-                    save_cache(c_code)
-                    posted_cache.add(c_code)
         save_json_history(RECENT_CATEGORIES_FILE, selected_cat, max_items=5)
         save_json_history(RECENT_KEYWORDS_FILE, keyword, max_items=25)
         print(f"Updated genre rotation history: logged [{CATEGORY_NAMES.get(selected_cat, selected_cat)}]")

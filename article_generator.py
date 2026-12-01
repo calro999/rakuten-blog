@@ -28,28 +28,20 @@ class ArticleGenerator:
 
     def _detect_genre(self, title: str, search_keyword: str, caption: str = "") -> str:
         text = (title + " " + search_keyword + " " + caption).lower()
-        if "おせち" in text or "御節" in text:
-            return "osechi"
-        if any(w in text for w in ["ハンドクリーム", "リップ", "バーム", "保湿クリーム", "シアバター", "セラミド", "スキンケア", "乾燥肌", "ネイルオイル", "馬油"]):
-            return "skincare"
-        if any(w in text for w in ["加湿器", "スチーム式", "超音波加湿器", "ハイブリッド加湿器", "気化式"]):
-            return "humidifier"
-        if any(w in text for w in ["ヒーター", "こたつ", "コタツ", "ストーブ", "暖房", "ホットカーペット", "電気毛布", "電気ひざ掛け"]):
-            return "heating"
-        if any(w in text for w in ["着る毛布", "ブランケット", "毛布", "ひざ掛け", "ボア", "フリース"]):
-            return "blanket"
-        if any(w in text for w in ["入浴剤", "バスソルト", "重炭酸", "エプソムソルト", "温泉", "バスボム", "薬湯", "クレイバス", "シャワーヘッド", "シャワー"]):
-            return "bath"
-        if any(w in text for w in ["スイーツ", "和菓子", "洋菓子", "お菓子", "プリン", "ケーキ", "チョコ", "ガトーショコラ", "シュトーレン", "クッキー", "バウムクーヘン", "大福", "どら焼き", "カステラ", "マカロン", "ジェラート", "アイス", "タルト", "ロールケーキ", "カヌレ", "フィナンシェ"]):
-            return "sweets"
         if "ふるさと納税" in text:
             return "furusato"
-        if any(w in text for w in ["枕", "まくら", "ピロー", "マットレス", "布団", "敷きパッド", "快眠", "安眠"]):
-            return "sleep"
+        if any(w in text for w in ["おでん", "串揚げ", "フライヤー", "焼肉", "ロースター", "ホットプレート", "たこ焼き", "圧力鍋", "電気鍋", "自動調理", "スロークッカー", "焼き鳥", "マルチクッカー"]):
+            return "cooking_appliance"
+        if any(w in text for w in ["ヒーター", "こたつ", "コタツ", "ストーブ", "暖房", "ホットカーペット", "足温器", "フットウォーマー", "パネルヒーター"]):
+            return "heating"
+        if any(w in text for w in ["着る毛布", "ブランケット", "電気ひざ掛け", "電気毛布", "毛布", "ひざ掛け", "ボア", "フリース"]):
+            return "blanket"
+        if any(w in text for w in ["サイドテーブル", "ネストテーブル", "ワゴン", "隙間収納", "ハンガーラック", "チェスト", "シェルフ", "ラック", "棚", "テーブル", "収納"]):
+            return "furniture"
+        if any(w in text for w in ["スイーツ", "和菓子", "洋菓子", "お菓子", "プリン", "ケーキ", "チョコ"]):
+            return "sweets"
         if any(w in text for w in ["肉", "牛", "豚", "鶏", "米", "海鮮", "カニ", "エビ", "魚", "グルメ", "惣菜", "ハンバーグ", "餃子", "うどん", "ラーメン"]):
             return "food"
-        if any(w in text for w in ["掃除機", "除湿機", "扇風機", "サーキュレーター", "ドライヤー", "空気清浄機"]):
-            return "appliance"
         return "general"
 
 
@@ -334,33 +326,48 @@ class ArticleGenerator:
         keyword = item.get("search_keyword", "")
         genre = self._detect_genre(clean_title, keyword, caption)
 
-        if genre in ["sweets", "food"]:
+        if genre == "heating":
             titles = [
-                f"自分へのご褒美やギフトに大人気！絶品 {clean_title}",
-                f"贅沢なひとときに！濃厚で美味しい {clean_title}",
-                f"おうちカフェが至福の時間に！老舗の {clean_title}"
+                f"真冬の冷え切った足元が30秒でポカポカ！{clean_title}で寒さ知らずの快適生活",
+                f"冷気シャットアウト＆省エネ速暖！デスク下で手放せなくなる{clean_title}",
+                f"自分専用のぬくもり空間が完成！真冬の電気代を抑えて暖かい{clean_title}"
+            ]
+        elif genre == "blanket":
+            titles = [
+                f"一度包まれたら脱げなくなる暖かさ！とろける肌触りの{clean_title}",
+                f"冷える夜も足先までぬくぬく！丸洗いできて清潔に使える極上{clean_title}",
+                f"おうち時間が極上のリラックス空間に！軽くてぽかぽか暖かい{clean_title}"
+            ]
+        elif genre == "cooking_appliance":
+            titles = [
+                f"おうち居酒屋気分で熱々が楽しめる！家族や晩酌が大盛り上がりする{clean_title}",
+                f"材料を入れて放っておくだけでプロ級の味！毎日の自炊が劇的にラクになる{clean_title}",
+                f"煙や油ハネを気にせずアツアツ料理を堪能！卓上で大活躍の{clean_title}"
+            ]
+        elif genre == "furniture":
+            titles = [
+                f"ソファ横やベッドサイドの散らかりが一瞬で片付く！便利で使い勝手抜群の{clean_title}",
+                f"狭いスペースや隙間を有効活用！お部屋の動線がすっきり整う上質な{clean_title}",
+                f"置くだけでお部屋の生活感が消えて垢抜ける！実用性とデザインを兼ね備えた{clean_title}"
             ]
         elif genre == "furusato":
             titles = [
-                f"リピーター続出！大満足の返礼品 {clean_title}",
-                f"贅沢な味わいをおうちで！注目の {clean_title}"
+                f"年末の駆け込みでも絶対に後悔しない！リピーター続出の贅沢返礼品{clean_title}",
+                f"産地直送ならではの圧倒的な鮮度とボリューム！家族みんなが大満足の{clean_title}",
+                f"届いた瞬間食卓がごちそう空間にグレードアップ！選んで大正解だった{clean_title}"
             ]
-        elif genre == "kitchen":
+        elif genre in ["sweets", "food"]:
             titles = [
-                f"毎日の料理がもっと楽しくなる！実力派 {clean_title}",
-                f"使い勝手とデザインを両立！注目の {clean_title}"
-            ]
-        elif genre == "appliance":
-            titles = [
-                f"暮らしの手間をグッと減らす！優秀な {clean_title}",
-                f"毎日の生活を快適に！大注目の {clean_title}"
+                f"濃厚な甘みとコクが口いっぱいに広がる！ご褒美に選びたい絶品{clean_title}",
+                f"一度食べたら忘れられない極上の口どけ！お取り寄せで大人気の{clean_title}",
+                f"おうちカフェが一瞬で至福のひとときに！老舗が誇る贅沢{clean_title}"
             ]
         else:
             titles = [
-                f"置くだけで部屋が垢抜ける！人気の {clean_title}",
-                f"暮らしにしっくり馴染む！上質な {clean_title}"
+                f"毎日の暮らしのちょっとした不便を解消！一度使うと手放せなくなる{clean_title}",
+                f"シンプルで機能的だから飽きずに長く愛用できる！注目の実力派{clean_title}"
             ]
-        return random.choice(titles)[:35]
+        return random.choice(titles)[:42]
 
     def generate_review_article(self, item: Dict[str, Any]) -> str:
         title = item.get("title", "")
@@ -783,25 +790,47 @@ class ArticleGenerator:
         clean_title = item.get("clean_title") or self.get_clean_product_name(title, search_keyword)
         caption = item.get("caption", "")
 
-        system_prompt = "あなたは読者の目を引き、クリック率（CTR）と検索流入（SEO）を最大化するブログ記事タイトルを作成するプロのコピーライターです。読者の日常の悩み解決や具体的なベネフィットを伝え、日本語で余計な説明なしにタイトルテキストのみを出力してください。"
+        system_prompt = "あなたは読者の目を引き、クリック率（CTR）と検索流入（SEO）を最大化するブログ記事タイトルを作成する超一流のコピーライターです。読者の日常の悩み解決や具体的なベネフィットをダイレクトに伝え、日本語で余計な説明なしにタイトルテキストのみを1行で出力してください。"
 
         prompt = f"""以下の商品情報を元に、読者の悩み解決や生活の変化がひと目でわかり、思わずクリックしたくなる魅力的なブログ記事タイトルを1つだけ生成してください。
-フォールバックや定型テンプレートは一切使わず、この商品固有の魅力・ベネフィットを捉えたオリジナルのタイトルにしてください。
+「【徹底比較】〜おすすめ○選」のような比較形式や定型テンプレート、使い回しの構文は絶対に禁止です。
+この商品1つだけの固有の魅力・具体的なベネフィット（悩み解消・至福の体験）を捉えたオリジナルのタイトルにしてください。
 
 【商品名】: {clean_title}
 【商品説明】: {caption}
 【検索キーワード】: {search_keyword}
 
+【タイトル作成のお手本（トーン＆マナー）】:
+・一人用暖房: 「真冬の冷え切った足元が30秒でポカポカ！デスク下で手放せない省エネパネルヒーター」
+・一人用こたつ: 「狭い部屋でも置けて即あたたまる！コンパクトな一人用こたつで至福のぬくもり空間」
+・電気毛布: 「一度包まれたら朝まで出られない暖かさ！USB給電で丸洗いできる大判電気ブランケット」
+・調理家電（おでん・串揚げ・焼肉・たこ焼き・自動調理）:
+  - おでん: 「おうち居酒屋気分で熱々が染み渡る！仕切り付き卓上電気おでん鍋で贅沢晩酌」
+  - 串揚げ: 「揚げたてサクサクを食卓で楽しめる！油ハネを抑えて家族で盛り上がる卓上串揚げフライヤー」
+  - 焼肉: 「煙やニオイを気にせずおうちで極上焼肉！油が落ちてヘルシーな減煙焼肉プレート」
+  - 自動調理: 「材料を入れてほったらかすだけでプロの味！共働きや忙しい日の救世主になる自動調理鍋」
+・便利な小型家具: 「ソファ横の隙間やベッドサイドの散らかりが一瞬で消える！コの字型キャスター付きサイドテーブル」
+・ふるさと納税: 「年末の駆け込みでも絶対に外さない！圧倒的な旨味とボリュームに感動する黒毛和牛すき焼き」
+
 【タイトル作成ルール（厳格遵守）】:
-1. 【悩み解決・ベネフィット】: 「朝の鍵探しがゼロに」「賃貸でも壁を傷つけない」「絶品おうちカフェ」「老舗の本格的な味わい」など、その商品固有のメリットや変化をタイトルに盛り込んでください。
-2. 【商品名の明記】: 検索流入（SEO）のため、「{clean_title}」または「{search_keyword}」に含まれる主要名詞（例：木製キーフック、和菓子 カステラ 老舗等）を必ずタイトルに含めてください。
-3. 【文字数】: スマホ画面で一目で読めるよう、25〜35文字程度に収めてください。
-4. 【禁止事項】: 「QOL爆上がり」「生活の質」「おすすめ商品」などの陳腐な表現、記号の多用（【】や『』、「」など）は避け、自然で魅力的な日本語にしてください。
-5. 【出力フォーマット】: 余計な前置きや解説は一切含めず、タイトル文字列のみを出力してください。
+1. 【悩み解決・具体的ベネフィット・生活の変化】:
+   「肩こりや疲れが消える」「喉の乾燥がゼロに」「真冬の足元が30秒でポカポカ」「手荒れに悩まない」など、読者が抱える具体的な悩みや、使った後の感動・変化を冒頭〜前半に強く打ち出してください。
+2. 【商品名・主要キーワードの明記】:
+   検索流入（SEO）のため、「{clean_title}」または「{search_keyword}」に含まれる商品名詞（例：薬用重炭酸入浴剤、ハイブリッド加湿器、セラミックヒーター、高保湿ハンドクリーム等）を必ずタイトルに含めてください。
+3. 【比較記事の完全禁止】:
+   「徹底比較」「おすすめ○選」「人気○選」「まとめ」「比較」などの複数商品を連想させる表現は一切禁止です。1つの商品に徹底的にフォーカスしてください。
+4. 【文字数】:
+   スマホ画面で一目で読め、検索結果でも途切れにくい28〜38文字程度に収めてください。
+5. 【記号・陳腐表現の禁止】:
+   【】や『』、「」などの不自然な囲み記号の多用や、「QOL爆上がり」「生活の質向上」「おすすめ商品」などの陳腐な定型句は禁止。「！」は1〜2回程度で感情と勢いを表現してください。
+6. 【出力フォーマット】:
+   余計な前置きや解説（「タイトル案：」等）は一切含めず、タイトル文字列のみを1行で出力してください。
 """
         raw_title = self._call_llm_with_retries(prompt, system_prompt=system_prompt, min_length=5, task_name="Blog Title", item_context={**item, "clean_title": clean_title})
         clean_res = re.sub(r'<[^>]+>|[\"\'「」『』【】\n\r]', '', raw_title).strip()
-        return clean_res[:40]
+        # 万一「タイトル：」などのプレフィックスが入った場合は削除
+        clean_res = re.sub(r'^(タイトル|ブログタイトル|記事タイトル)[:：]\s*', '', clean_res)
+        return clean_res[:45]
 
     def get_clean_product_name(self, title: str, search_keyword: str) -> str:
         """楽天市場のノイズが多い商品名から、具体的でシンプルな商品名（名詞のみ・15文字以内）を抽出する。"""
@@ -988,7 +1017,7 @@ class ArticleGenerator:
             return None
         
         sys_msg = system_prompt or "あなたは読者の日常の悩みに寄り添い、商品のリアルな使い心地・具体的なメリット・注意点を本音で伝える凄腕の暮らしブロガーです。AI特有の抽象的な美辞麗句や説明書のような機械的表現は完全に排除し、自然で説得力のある日本語のHTML本文のみを出力します。"
-        url = "https://models.inference.ai.azure.com/chat/completions"
+        url = "https://models.github.ai/inference/chat/completions"
         headers = {
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json"
