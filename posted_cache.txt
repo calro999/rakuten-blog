@@ -3241,3 +3241,5 @@ tansu:10001506
 katariyashop:10000242
 himarishop:10001616
 jmei:10053200
+kurashikenkou:10088362
+f412091-ureshino:10001418
