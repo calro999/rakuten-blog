@@ -179,30 +179,82 @@ class RakutenBlogAPI:
                 print(f"Category selection result: {cat_result}")
 
             # --- 2. クチコミテーマの自動検索・選択 ---
-            # 先頭単語が「一人用」「省エネ」「コンパクト」等の修飾語だと無関係なテーマ（一人用ロケット等）がヒットするため、
-            # ジャンルに応じた明確な名詞キーワードを優先して検索する
+            # 「コードレス」「無煙」「卓上」「電気」等の汎用修飾語で検索すると「コードレス掃除機」「無煙炭化器」「卓上加湿器」等の
+            # 無関係なテーマがヒットするため、商品のコア名詞のみで検索し、さらに返ってきたテーマタイトルに
+            # そのコア名詞が実際に含まれているかを厳格にチェックする。
             search_kw = (theme_keyword or "インテリア").strip()
             theme_result = page.evaluate('''([kw, gId]) => {
                 try {
-                    const isRelevantTheme = (title, targetKw, genreId) => {
+                    // キーワードから商品の「コア名詞」を抽出（修飾語・汎用形容詞を完全除外）
+                    const ignoreWords = [
+                        "一人用", "小型", "省エネ", "コンパクト", "静音", "大判", "洗える", "卓上", "スリム", "北欧", "木製", "国産", "訳あり", "大容量",
+                        "コードレス", "無煙", "減煙", "電気", "家庭用", "自動", "充電式", "USB", "usb", "丸洗い", "タイマー", "タイマー付き", "人感センサー", "速暖", "即暖",
+                        "首振り", "正方形", "天板付き", "仕切り付き", "保温", "レシピ付き", "時短", "網焼き", "晩酌", "おうち居酒屋", "キャスター付き", "コの字", "ソファ横",
+                        "円形", "3段", "折りたたみ", "木目調", "ワイヤレス充電", "引き出し付き", "石膏ボード", "無痕", "賃貸", "もこもこ", "メンズ", "レディース",
+                        "ロング丈", "フード付き", "静電気防止", "極暖", "マイクロファイバー", "敷き", "掛け", "発熱", "綿100%", "羽毛", "防寒", "臼式", "挽きたて",
+                        "車用", "強力", "クランプ", "目に優しい", "調光", "泡", "防水", "切り落とし", "本場", "3〜4人前", "新米", "食べ比べ", "濃厚", "詰め合わせ", "生", "カット"
+                    ];
+                    const rawWords = kw.split(/\s+/).filter(w => w.length >= 2);
+                    const coreNouns = rawWords.filter(w => !ignoreWords.includes(w));
+
+                    // コア名詞からさらに安全な検索クエリと必須一致ワードを生成
+                    const queryPairs = [];
+                    for (const noun of coreNouns) {
+                        if (noun.includes("コーヒーミル")) {
+                            queryPairs.push({ q: "コーヒー", mustInclude: ["コーヒー", "珈琲", "カフェ"] });
+                        } else if (noun.includes("焼肉") || noun.includes("ホットプレート")) {
+                            queryPairs.push({ q: "ホットプレート", mustInclude: ["ホットプレート", "焼肉", "鉄板"] });
+                            queryPairs.push({ q: "焼肉", mustInclude: ["焼肉", "おうちご飯"] });
+                        } else if (noun.includes("串揚げ") || noun.includes("フライヤー")) {
+                            queryPairs.push({ q: "揚げ物", mustInclude: ["揚げ物", "串揚げ", "フライヤー", "天ぷら"] });
+                        } else if (noun.includes("おでん")) {
+                            queryPairs.push({ q: "おでん", mustInclude: ["おでん", "鍋"] });
+                        } else if (noun.includes("たこ焼き")) {
+                            queryPairs.push({ q: "たこ焼き", mustInclude: ["たこ焼き", "ホットプレート"] });
+                        } else if (noun.includes("焼き鳥")) {
+                            queryPairs.push({ q: "焼き鳥", mustInclude: ["焼き鳥", "晩酌", "居酒屋"] });
+                        } else if (noun.includes("こたつ")) {
+                            queryPairs.push({ q: "こたつ", mustInclude: ["こたつ", "コタツ"] });
+                        } else if (noun.includes("ヒーター") || noun.includes("足温器") || noun.includes("フットウォーマー")) {
+                            queryPairs.push({ q: "ヒーター", mustInclude: ["ヒーター", "暖房", "ストーブ"] });
+                        } else if (noun.includes("電気毛布") || noun.includes("電気ひざ掛け") || noun.includes("電気ブランケット")) {
+                            queryPairs.push({ q: "電気毛布", mustInclude: ["電気毛布", "ひざ掛け", "ブランケット"] });
+                        } else if (noun.includes("着る毛布") || noun.includes("ブランケット")) {
+                            queryPairs.push({ q: "ブランケット", mustInclude: ["ブランケット", "毛布", "ひざ掛け"] });
+                        } else if (noun.includes("クリーナー")) {
+                            queryPairs.push({ q: "掃除機", mustInclude: ["掃除機", "クリーナー"] });
+                        } else if (noun.includes("デスクライト")) {
+                            queryPairs.push({ q: "デスクライト", mustInclude: ["ライト", "照明", "デスク"] });
+                        } else if (noun.includes("ソープディスペンサー")) {
+                            queryPairs.push({ q: "ディスペンサー", mustInclude: ["ディスペンサー", "石鹸", "ハンドソープ", "バス"] });
+                        } else if (noun.includes("ふるさと納税")) {
+                            queryPairs.push({ q: "ふるさと納税", mustInclude: ["ふるさと納税"] });
+                        } else if (noun.includes("テーブル") || noun.includes("ワゴン") || noun.includes("収納") || noun.includes("ラック") || noun.includes("シェルフ")) {
+                            queryPairs.push({ q: noun, mustInclude: ["テーブル", "ワゴン", "収納", "ラック", "シェルフ", "インテリア", "家具"] });
+                        } else {
+                            queryPairs.push({ q: noun, mustInclude: [noun] });
+                        }
+                    }
+
+                    const ngWords = [
+                        "ロケット", "スポーツジム", "ダンス", "ランニング", "ヨガ", "ウェア", "アニメ", "ゲーム",
+                        "パチンコ", "競馬", "株", "FX", "仮想通貨", "政治", "出会い", "炭化器", "掃除機", "加湿器", "除湿器"
+                    ];
+
+                    const isRelevantTheme = (title, mustList) => {
                         if (!title) return false;
-                        const ngWords = ["ロケット", "スポーツジム", "ダンス", "ランニング", "ヨガ", "ウェア", "アニメ", "ゲーム", "パチンコ", "競馬", "株", "FX", "仮想通貨", "政治", "出会い"];
                         for (const ng of ngWords) {
+                            // 掃除機記事のときだけ「掃除機」NGを解除
+                            if (ng === "掃除機" && mustList.includes("掃除機")) continue;
                             if (title.includes(ng)) return false;
                         }
-                        return true;
+                        return mustList.some(m => title.includes(m));
                     };
 
                     if (typeof window.$ !== 'undefined' && typeof token !== 'undefined') {
                         let foundTheme = null;
-                        const searchCandidates = kw.split(/\s+/).filter(w => w.length >= 2);
-                        // 修飾語を除外した名詞候補を優先
-                        const modifiers = ["一人用", "小型", "省エネ", "コンパクト", "静音", "大判", "洗える", "卓上", "スリム", "北欧", "木製", "国産", "訳あり", "大容量"];
-                        const nounCandidates = searchCandidates.filter(w => !modifiers.includes(w));
-                        const fallbackWord = gId === "300" ? "お取り寄せグルメ" : (gId === "200" ? "便利家電" : "インテリア雑貨");
-                        const queries = [...nounCandidates, fallbackWord, "暮らし"];
 
-                        for (const q of queries) {
+                        for (const pair of queryPairs) {
                             if (foundTheme) break;
                             window.$.ajax({
                                 type: "GET",
@@ -211,13 +263,13 @@ class RakutenBlogAPI:
                                 dataType: "json",
                                 contentType: "application/json",
                                 headers: { "X-CSRF-Token": token },
-                                data: { title: q, genre: "0", page: 1 }
+                                data: { title: pair.q, genre: "0", page: 1 }
                             }).done(function(res) {
                                 if (res && res.response && res.response[1] && res.response[1].result) {
                                     const results = res.response[1].result;
                                     for (const k of Object.keys(results)) {
                                         const candidate = results[k];
-                                        if (candidate && isRelevantTheme(candidate.theme_title, q, gId)) {
+                                        if (candidate && isRelevantTheme(candidate.theme_title, pair.mustInclude)) {
                                             foundTheme = candidate;
                                             break;
                                         }
@@ -237,20 +289,10 @@ class RakutenBlogAPI:
                         }
                     }
 
-                    // フォールバック: 画面上の theme_select_1〜4 に一致があればクリック
-                    const themeLinks = Array.from(document.querySelectorAll('[id^="theme_select_"]'));
-                    if (themeLinks.length > 0) {
-                        for (const a of themeLinks) {
-                            const tName = (a.getAttribute('data-title') || a.textContent || '').trim();
-                            if (isRelevantTheme(tName, kw, gId) && tName.includes(kw.split(/\s+/)[0])) {
-                                a.click();
-                                return { status: 'clicked_preset_match', id: a.getAttribute('data-id'), title: tName };
-                            }
-                        }
-                    }
-
-                    // 最終フォールバック: 定番テーマ「素敵なデザインインテリア・雑貨♪ (219504)」をセット
-                    document.getElementById('diary_write_d_theme_id').value = '219504';
+                    // 適切なテーマが見つからない場合は、無関係なテーマを絶対につけず安全な定番汎用テーマをセット
+                    const safeFallbackTitle = gId === "300" ? "お取り寄せグルメ" : "素敵なデザインインテリア・雑貨♪";
+                    const safeFallbackId = gId === "300" ? "200105" : "219504";
+                    document.getElementById('diary_write_d_theme_id').value = safeFallbackId;
                     document.getElementById('diary_write_d_theme_name').value = '素敵なデザインインテリア・雑貨♪';
                     return { status: 'hardcoded_fallback', id: '219504', title: '素敵なデザインインテリア・雑貨♪' };
                 } catch (err) {
