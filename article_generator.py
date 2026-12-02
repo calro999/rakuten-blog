@@ -542,263 +542,192 @@ class ArticleGenerator:
 
     def build_full_featured_article(self, item: Dict[str, Any], image_urls: list, affiliate_url: str) -> str:
         """
-        ユーザー見本記事（木目調ケーブルボックス・Amazonラック）と同等の高い完成度と情報密度を実現するレビュー記事ビルダー。
-        ・必ず4つの充実した段落（各段落150〜230文字、全体で700〜900文字の読み応えある文章）
-        ・画像は2〜3枚に厳選し、必ず「段落1（商品紹介）の直後に1枚目画像」が来る美しいサンドイッチ配置
-        ・レイアウト構成:
-          段落1（日常の悩み・共感 → 出会い → アイテムの魅力紹介）
-          画像1（全体像）
-          CTAボタン（現在の在庫・最新の価格・特典の有無はこちら）
-          段落2（届いた瞬間の印象・佇まい・部屋や食卓への馴染みやすさ）
-          画像2（収納イメージ・利用風景）
-          段落3（手軽さ・素材感・サイズ・機能性・固有スペックの深掘り）
-          画像3（仕様・ディテール、画像が2枚の場合は段落3のみ）
-          段落4（実際の使い心地・生活の変化・誰におすすめか・今すぐ試したくなる強い推奨）
-          末尾CTAボタン（現在の在庫・最新の価格・特典の有無はこちら）
-          ブロ活広告タグ
+        指定された統一スタイル（リード文＋画像1＋赤CTA1＋左赤線H2見出し6セクション＋画像2〜4＋赤CTA2・3＋PR表記）で
+        毎回独立したオリジナル記事を生成・組み立てる。
         """
         title = item.get("title", "")
         search_keyword = item.get("search_keyword", "")
         clean_title = item.get("clean_title") or self.get_clean_product_name(title, search_keyword)
         caption = item.get("caption", "")
-        
-        # 使用する画像の枚数（2〜3枚に厳選）
-        num_images = max(2, min(len(image_urls), 3))
-        
-        # 商品ジャンルを正確に判定
-        genre = self._detect_genre(clean_title, search_keyword, caption)
+        price = item.get("price", "")
+        shop_name = item.get("shopName", "")
 
-        # ジャンル別の4段落ガイドライン（他ジャンルの特徴の混入を完全防止）
-        if genre == "heating":
-            genre_guide = f"""
-   ・段落1（約130〜180文字）: 【冬の寒さ悩みと出会い】「朝起き抜けの冷え込みや足元の底冷えが辛い」という切実な悩みと、「スイッチを入れて数秒で足先からポカポカと温まる極上の快適さ」をズバッと提示し、「真冬の寒さを乗り切るために迎えたのが、この注目アイテムです。」と紹介。
-   ・段落2（約140〜190文字）: 【省スペース性・デザイン・速暖性の優位性】お部屋のインテリアを邪魔しないスリムで洗練された佇まい。他の暖房器具と比べても立ち上がりが驚くほど早く、場所を取らずに置ける利便性を描写。
-   ・段落3（約140〜190文字）: 【電気代・安全性・静音性の深掘り】省エネ設計による家計への優しさ、チャイルドロックや転倒時自動オフなどの安全機能、就寝時や仕事中も気にならない静音性など、安心・実用スペックを深掘り。
-   ・段落4（約130〜180文字）: 【生活の変化・心温まる結び】寒さに震えることなく家族や自分が快適に冬を過ごせる喜び。「手軽に確かな暖かさを手に入れたい」と願う読者へ向けて、自信を持った熱い推薦。
-   ※デメリットの羅列は避け、どこがどう優れているのか魅力を伝えてください。"""
-        elif genre == "blanket":
-            genre_guide = f"""
-   ・段落1（約130〜180文字）: 【圧倒的な暖かさ＆出会い】「冬の朝晩の冷え込みでリラックスできない」という悩みを語りつつ、「羽織った瞬間、まるで体温を逃さず閉じ込める魔法のようなぬくもり」という最高の暖かさを提示し、「冬のおうち時間を至福に変えてくれたのが、この極上アイテムです。」と紹介。
-   ・段落2（約140〜190文字）: 【肌触りの心地よさ・どれくらい暖かいかの実感】指先が埋もれるような極上のふわとろ質感、冷気をシャットアウトしてじんわり熱がこもる圧倒的な保温力を五感に訴える表現で描写。
-   ・段落3（約140〜190文字）: 【軽さ・動きやすさ・丸洗いの清潔さ】しっかり暖かいのに肩が凝らない軽やかさ、着たまま動ける便利さ、自宅の洗濯機でネットに入れて丸洗いできる手入れのラクさを深掘り。
-   ・段落4（約130〜180文字）: 【冬のくつろぎ・今すぐ欲しくなる結び】暖房の温度を上げすぎずエコにぬくぬく過ごせる幸せ。「一度くるまったらもう手放せない暖かさ」を求める読者へ、背中を押す自然な推薦。
-   ※デメリットは不要で、どれだけ暖かく心地よいかを伝えてください。"""
-        elif genre == "cooking_appliance":
-            genre_guide = f"""
-   ・段落1（約140〜190文字）: 【食卓の悩み・おうち時間の楽しみと出会い】「いつもの食事がマンネリになりがち」「寒い日は熱々の料理を囲んでゆっくり楽しみたい」という共感から入り、「卓上でアツアツの出来たてを味わえる」という魅力を提示して、<b>{clean_title}</b>を紹介します。
-   ・段落2（約150〜200文字）: 【調理の手軽さ・シズル感・デザイン】食卓にそのまま置いてもおしゃれでコンパクトなサイズ感。実際に使ったときの「ジュワーッと焼ける音や立ち上る湯気、熱々が冷めずに続く楽しさ」を五感に訴える表現で生き生きと描写。
-   ・段落3（約150〜200文字）: 【機能性・お手入れのラクさ・安全性の深掘り】温度調節や保温機能、煙や油ハネを抑える工夫、フッ素加工プレートや丸洗いできるパーツなど、後片付けまでストレスなく使える実用スペックを深掘り。
-   ・段落4（約140〜190文字）: 【暮らしの変化・心温まる結び】毎日の自炊や週末の晩酌・家族団らんが一段と楽しくなる変化。「おうちで手軽に熱々グルメを堪能したい」と願う読者へ向けて、自然な推薦。"""
-        elif genre == "furniture":
-            genre_guide = f"""
-   ・段落1（約140〜190文字）: 【お部屋の散らかり・動線の悩みと出会い】「ソファ周りやベッドサイドに小物が散らかりがち」「狭い隙間を有効活用したいけれど圧迫感のある大型家具は置けない」という悩みから入り、暮らしの動線を整えてくれる<b>{clean_title}</b>を紹介します。
-   ・段落2（約150〜200文字）: 【佇まい・省スペース性・部屋への馴染みやすさ】お部屋のインテリアにすっと溶け込む質感と、場所を取らないスリム・コンパクトな設計。デッドスペースやソファ下にぴたりと収まる快適さを描写。
-   ・段落3（約150〜200文字）: 【収納力・キャスターや耐荷重などの実用スペック】必要なものにサッと手が届く使い勝手の良さ、移動や掃除がラクなキャスター付きや頑丈な天板・耐荷重、組み立ての手軽さなど、長く愛用できる理由を深掘り。
-   ・段落4（約140〜190文字）: 【すっきり整う暮らし・結び】視界に入る生活感が消えるだけで毎日の気分まで軽やかになる実感。「限られたスペースを賢く使って心地よい部屋を作りたい」と願う読者へ、心からの推薦。"""
-        elif genre == "humidifier":
-            genre_guide = f"""
-   ・段落1（約130〜180文字）: 【冬の乾燥悩みと出会い】「朝起きると喉や肌がカサカサする」「暖房による乾燥が気になる」という悩みと、「お部屋の空気が一瞬でしっとり潤い、呼吸がスッとラクになる」という変化を提示し、「冬の乾燥対策に選んだのが、この注目アイテムです。」と紹介。
-   ・段落2（約140〜190文字）: 【加湿スピード・ミストの細かさ・インテリアへの調和】床や家具を濡らさない微細なミスト、生活感を感じさせないスタイリッシュな佇まいを生き生きと描写。
-   ・段落3（約140〜190文字）: 【給水の手軽さ・静音性・省エネ性能】上から注ぐだけで簡単な給水設計、夜間でも全く気にならない静音動作、電気代を抑えながら長時間連続運転できるタフな実用性を深掘り。
-   ・段落4（約130〜180文字）: 【潤いのある暮らし・強い推奨】喉やお肌の潤いが保たれ、風邪予防にも心強い充実感。「乾燥する冬を心地よく健康に過ごしたい」と願う読者へ向けて熱く推薦。
-   ※他のタイプと比べてどう優れているのか（上部給水の手軽さや静音性など）を前向きに伝えてください。"""
-        elif genre == "skincare":
-            genre_guide = f"""
-   ・段落1（約130〜180文字）: 【冬の乾燥肌・手荒れ悩みと出会い】「アルコール消毒や冬の寒風で手肌や唇がカサつく」という切実な悩みと、「塗った瞬間からしっとりとした潤いのヴェールに包まれる感動」を冒頭で提示し、「乾燥知らずの肌を叶えてくれたのが、この実力派アイテムです。」と紹介。
-   ・段落2（約140〜190文字）: 【テクスチャー・密着感・ベタつかない使い心地】スーッと肌に馴染んで角質層まで浸透する心地よさ、ベタつかずすぐにスマホやパソコンに触れられる上質な使用感を描写。
-   ・段落3（約140〜190文字）: 【高保湿成分・持続力・上品な香りや無香料の安心感】シアバターやセラミドなどの厳選保湿成分、水仕事をしても落ちにくい密着保護力、持ち歩きたくなる洗練されたパッケージを深掘り。
-   ・段落4（約130〜180文字）: 【潤いのある自信・心温まる結び】指先や唇がしっとり整うだけで気分まで明るくなる変化。「冬の乾燥から肌を優しく守り抜きたい」と願う読者へ、心からの推薦。
-   ※デメリットではなく、保湿力や使用感の優れたポイントをスマートに伝えてください。"""
-        elif genre == "osechi":
-            genre_guide = f"""
-   ・段落1（約130〜180文字）: 【お正月の特別な食卓＆出会い】「家族で迎える新年の始まりには、誰もが笑顔になれる本物の味を囲みたい」という思いと、「名店・老舗の匠の技が詰まった極上の祝膳」という最高のおもてなし価値を提示し、「お正月を贅沢に彩るために選んだのが、この逸品です。」と紹介。
-   ・段落2（約140〜190文字）: 【重箱を開けた瞬間の豪華絢爛な佇まい・シズル感】蓋を開けた瞬間に歓声が上がる美しい盛り付け、厳選された山海の幸が放つ華やかな色彩と豊かな香りを五感に訴える表現で描写。
-   ・段落3（約140〜190文字）: 【素材へのこだわり・解凍の手軽さ・安心品質】伝統的な縁起物から現代風の逸品まで飽きずに楽しめるバランス、冷凍技術の進化による出来立ての美味しさ、年末に届いてそのまま食卓に出せる手軽さを深掘り。
-   ・段落4（約130〜180文字）: 【家族の笑顔・予約推奨の結び】お正月の準備に追われることなく、家族みんなでゆったり贅沢な時間を堪能できる満足感。「ハズさない名店のおせちで最高の一年をスタートさせたい」と願う読者へ自信を持った推薦。"""
-        elif genre == "bath":
-            genre_guide = f"""
-   ・段落1（約130〜180文字）: 【冬の冷え・疲労と出会い】「真冬の寒さで体の芯まで冷え切ってしまう」「一日の疲れをじんわりほぐしたい」という悩みと、「お湯に溶かした瞬間、温泉宿に来たような濃厚な温まり」という核心のベネフィットを提示し、「冷えた体を至福のぬくもりで満たしてくれたのが、このアイテムです。」と紹介。
-   ・段落2（約140〜190文字）: 【お湯の肌当たり・豊かな香り・リラックス感】とろりとなめらかに変わるお湯の質感、浴室いっぱいに広がる心地よい香り、強張った体がふわりとほぐれていくリラックスタイムを描写。
-   ・段落3（約140〜190文字）: 【有効成分・温浴効果・湯冷めしにくさ】重炭酸や天然ミネラルによる確かな温浴効果、お風呂から上がった後もポカポカが長く続く保温力、肌がしっとり潤うスキンケア効果を深掘り。
-   ・段落4（約130〜180文字）: 【極上の睡眠・心温まる結び】体の芯から温まることで夜もぐっすり心地よく眠れる充実感。「毎日のバスタイムをご褒美の時間に変えたい」と願う読者へ向けて熱く推薦。"""
-        elif genre == "sweets":
-            genre_guide = f"""
-   ・段落1（約130〜180文字）: 【冬の贅沢スイーツ＆出会い】「寒い冬のティータイムには、一口で心が満たされる濃厚で特別なスイーツが食べたい」という思いと、「おうちカフェが一瞬で高級専門店の特等席に変わる」という最高の感動を提示し、「冬の特別な時間を届けてくれたのが、この極上スイーツです。」と紹介。
-   ・段落2（約140〜190文字）: 【開封のシズル感・香り・極上の口どけ】箱を開けた瞬間に立ちのぼる芳醇な香り、舌の上でゆっくり溶けていく濃厚なコクや、贅沢な口どけを五感に訴える表現で描写。
-   ・段落3（約140〜190文字）: 【厳選素材・珈琲や紅茶との相性・個包装の便利さ】選び抜かれた上質な素材のこだわり、温かい飲み物と合わせた時のマリアージュ、手土産やギフトにも恥ずかしくない上質な仕様を深掘り。
-   ・段落4（約130〜180文字）: 【日常のご褒美・自信の推薦】一年頑張った自分へのご褒美としてはもちろん、大切な人と囲んでも絶対に喜ばれる安心感。「一口で笑顔になれる特別な美味しさ」を味わいたい読者へ、自信を持ってお勧め。
-   ※フルーツ単体の話や無関係な家具等の話は完全禁止。"""
-        else:
-            genre_guide = f"""
-   ・段落1（約130〜180文字）: 【快適な暮らし＆出会い】暮らしのちょっとしたストレスや悩みを語りつつ、「生活が驚くほど快適に整った」という核心のメリットを提示し、「そんな悩みを解消してくれたのが、このアイテムです。」と紹介。
-   ・段落2（約140〜190文字）: 【佇まい・サイズ感・インテリアへの調和】お部屋の雰囲気を壊さない上質なデザイン、扱いやすいサイズ感や素材の質感を生き生きと描写。
-   ・段落3（約140〜190文字）: 【実用スペック・使い勝手の良さ】日常の使いやすさ、サッと使える手軽さ、日々のストレスを減らす嬉しい工夫を深掘り。
-   ・段落4（約130〜180文字）: 【心地よい暮らし・背中を押す結び】おうち時間がもっと好きになる変化、「居心地のいいお部屋を作りたい」と願う読者へ熱く推薦。"""
-
-        prompt = f"""あなたは「本当に良いものを自分の言葉で本音レビューし、読者に『今すぐ欲しい！』と思わせる大人気の暮らしブロガー」です。
-以下の商品情報を徹底的に読み込み、定型文や使い回しのテンプレート感を完全に排除して、この製品「だけ」にしかない魅力・スペック・使い勝手を、テンポよく歯切れの良い魅力的な文章で執筆してください。
-
-【商品特徴・説明】: {caption}
-【検索キーワード】: {search_keyword}
-【カテゴリー・ジャンル名】: {clean_title}
-【希望段落数】: 必ず4つの段落（<p>...</p>）を出力してください。文字数は全体で600〜750文字の最も読みやすいボリュームにしてください。
-
-【プロブロガー直伝・極上の執筆ルール（離脱防止・脱・AI調・テンポ重視・重複排除）】:
-1. 【「アプリで検索し直される」スキを与えない（最重要・厳格遵守）】:
-   ・記事の中で具体的な「商品名」「価格」「特典内容（ポイント倍率・プレゼント等）」をすべて書ききってしまうと、読者は「なるほど、あとでいつものアプリで検索して買おう」とページを離脱してしまいます。
-   ・そのため、具体的な商品名や正確な販売価格、セール特典の詳細はあえて本文中に書かず、製品の「圧倒的な魅力・使い心地・生活の変化・優れたスペック」のみを熱量高く伝えてください。
-   ・ただし、型番や品番（例: BR-01, KN-HW24Gなど）や一般的なカテゴリー名（例: セラミックファンヒーター、木製キーフック）は記載して構いません。
-   ・読者に「いまの在庫や最新価格、限定特典はどうなっているんだろう？」とリンク先を確認したくなる動機（理由）を残してください。
-
-2. 【冒頭から「一番伝えたいこと（Before/After）」をズバッと語る】:
-   ・前置きが長くて回りくどい文章は読者が離脱します。段落1の冒頭から、「何に悩み、このアイテムのおかげで生活がどう劇的に変わったのか（床がピカピカになった、朝の目覚めが軽くなった、おうちカフェが至福になった等）」という核心のベネフィットを真っ先に伝えてください。
-   ・その流れで自然に「そんな悩みを解消してくれたのが、このアイテムでした」「そこで出会ったのが、この頼もしい逸品です」のように紹介し、読者を一気に引き込んでください。文頭に「〜と出会ったのが」のような記号（〜）や途切れた文章を絶対に出力しないでください。
-
-3. 【同じ情報の重複を徹底排除（保証期間やスペックを2回以上言わない）】:
-   ・「保証期間が2年」「静音性」「水拭き」など、同じセールスポイントを別の段落で何度も繰り返すのは素人っぽく見えるため厳禁です。
-   ・各段落で語る役割（段落1: 核心の悩み解決と出会い / 段落2: 届いた時の佇まい・サイズ感・第一印象 / 段落3: 実際の機能・使い勝手・お手入れ / 段落4: 手に入れた生活のゆとりと強い推奨）を明確に分担し、一度書いた情報は他の段落では触れないでください。
-
-4. 【硬い説明調・回りくどい表現を捨て、軽快で心地よい文リズムに】:
-   ・「〜であることを実感させられます」「〜といった点において優位性があります」といった硬いレビュー調や取扱説明書の要約は禁止です。
-   ・「〜なのが本当に助かる」「〜で一気にストレスが消えた」「〜な佇まいがお気に入り」など、中性的でセンスの良いブロガーが友人に熱く語りかけるような、自然で感情の乗った軽快なトーンにしてください。
-   ・「です」「ます」の単調な繰り返しを避け、体言止めや感嘆を織り交ぜて心地よいリズムを作ってください（一人称「私」「僕」は使わない）。
-
-5. 【顧客が買わない理由を先回りしてさりげなく解消する極上セールス技法】:
-   ・お客様が購入を迷ったり見送ったりする「買わない理由」の代表的な懸念（「場所を取る・大きすぎないか」「部屋のインテリアから浮かないか・安っぽくないか」「組み立てや設定が難しくないか」「お手入れや掃除が面倒ではないか」「耐久性や品質は大丈夫か」「使いこなせず無駄にならないか」「家族や同居人に反対されないか」「音がうるさくないか・匂いがきつくないか」「買って後悔しないか」等）を心の中で10個想定してください。
-   ・【絶対禁止ルール】: 記事内に「買わない理由」「デメリット」「懸念点」「購入を見送る理由」「〜という不安があるかもしれませんが」といったネガティブな直接的見出しや語句は一切出さないでください。
-   ・【必須ルール】: 魅力やメリットを伝える自然な文章の中で、それらの不安や迷いを先回りして優しく払拭してください（例：「コンパクトで圧迫感がない」「水洗いできてお手入れが一瞬」「届いてすぐ迷わず使える」「どんなお部屋にもスッと溶け込む上質な質感」など、読者が読むだけで知らず知らずのうちに不安が消え、安心して『欲しい！』と思えるスマートで綺麗なセールス文章に昇華させてください）。
-
-6. 【ジャンルに100%合致した段落構成】:
-   段落テーマ目安：{genre_guide}
-
-7. 【フォーマット（読みやすい改行の徹底）】:
-   ・出力は <p>...</p> タグで囲まれた4つの段落のみを出力してください（見出しタグ、divタグ、ボタン、リストは含めないでください）。
-   ・段落内で1つの文章が終わって違う話題や視点に移る時は、詰まりすぎないよう文の区切りに <br /><br /> を挟んで、スマホでもスッと頭に入る読みやすい行間にしてください。
-"""
-        raw_article = self._call_llm_with_retries(prompt, min_length=400, task_name="Full Review Article", item_context={**item, "clean_title": clean_title})
-        
-        # メタ文言・JSONラッパー・思考タグのクリーニング
-        if raw_article.strip().startswith("{") and "content" in raw_article:
-            try:
-                parsed = json.loads(raw_article, strict=False)
-                if isinstance(parsed, dict) and "content" in parsed:
-                    raw_article = str(parsed["content"])
-            except Exception:
-                pass
-        raw_article = re.sub(r'<think>.*?</think>', '', raw_article, flags=re.DOTALL)
-        raw_article = re.sub(r"^(はい、|承知いたしました。|以下が商品紹介記事です。|以下に記事を出力します。|以下が執筆した記事です。)\s*", "", raw_article)
-        
-        # 段落（<p>タグ）を抽出
-        raw_paras = re.findall(r'<p>(.*?)</p>', raw_article, flags=re.DOTALL)
-        paragraphs = []
-        for p in raw_paras:
-            p_clean = p.strip()
-            # 思考メモやJSONキーを含む段落を除外
-            if any(term in p_clean for term in ['"role":', '"reasoning":', 'assistant', 'We need to']):
-                continue
-            # 日本語（ひらがな・カタカナ・漢字）がしっかり含まれる文章のみ採用
-            if len(re.findall(r'[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]', p_clean)) >= 20:
-                paragraphs.append(p_clean)
-
-        if not paragraphs:
-            # <p>タグがない場合は改行で分割
-            raw_blocks = [b.strip() for b in raw_article.split("\n\n") if b.strip()]
-            for b in raw_blocks:
-                if not b.startswith("<") and len(re.findall(r'[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]', b)) >= 20:
-                    paragraphs.append(b)
-
-        # 4段落未満、または総文字数が500文字未満の場合はリッチな安全4段落フォールバックを使用
-        total_chars = sum(len(p) for p in paragraphs)
-        if len(paragraphs) < 4 or total_chars < 500:
-            paragraphs = self._build_safe_genre_paragraphs(item)
-
-        # 投稿前の品質・AI臭さ・ジャンル整合性チェック＆1文ごとの話題切り替え改行（<br /><br />）整形
-        paragraphs = self._validate_and_polish_paragraphs(paragraphs, {**item, "clean_title": clean_title})
-
-        # 画像リストの整備（2〜3枚に厳選）
+        # 画像リストの整備（最大4枚まで使用）
         clean_images = []
         for img in image_urls:
             if img and img not in clean_images:
                 clean_images.append(img)
-                if len(clean_images) >= 3:
+                if len(clean_images) >= 4:
                     break
-        
-        # 足りない場合はフォールバック
         if not clean_images:
             clean_images = ["https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&auto=format&fit=crop&q=80"]
-        while len(clean_images) < 2:
-            clean_images.append(clean_images[-1])
 
-        # CTAボタンのスタイル定義（アプリ検索離脱を防ぎ、確認動機を与えるクリック導線）
-        cta_btn = (
-            f'<div style="text-align: center; margin: 18px 0 14px 0;">'
-            f'<div style="font-size: 12px; color: #666; margin-bottom: 6px;">※現在の在庫状況・最新価格・限定特典の有無はこちらから確認できます</div>'
-            f'<a href="{affiliate_url}" target="_blank" rel="noopener noreferrer" style="display: inline-block; width: 90%; max-width: 360px; padding: 13px 0; background-color: #ff6f00; color: #ffffff; border: 1px solid #ff6f00; border-radius: 20px; font-size: 14px; font-weight: bold; text-align: center; text-decoration: none; box-shadow: 0 2px 6px rgba(255,111,0,0.25);"><span style="text-decoration: none;">現在の在庫・最新の価格・特典の有無はこちら</span></a>'
-            f'</div>'
+        genre = self._detect_genre(clean_title, search_keyword, caption)
+
+        prompt = f"""あなたは読者に寄り添い、商品の魅力だけでなく注意点やスペックも分かりやすく伝える暮らしブロガーです。
+以下の商品情報をもとに、指定された構成で商品紹介記事を作成してください。
+
+【商品情報】
+- 商品名: {clean_title}
+- 元のタイトル: {title}
+- 検索キーワード: {search_keyword}
+- 価格情報: {price if price else "楽天市場で確認"}
+- ショップ名: {shop_name if shop_name else "楽天市場"}
+- 商品説明・特徴: {caption}
+
+【執筆ルール（厳守）】
+1. 毎回完全にオリジナルの文章で書くこと。テンプレートの使い回しや「いかがでしょうか」「徹底解説します！」のようなAI臭い定型句は禁止。
+2. です・ます調で、自然で読みやすいテンポの文章にすること。
+3. 商品説明にある事実（サイズ、容量、機能、カラバリ、受賞歴やメディア紹介実績など）を具体的に盛り込むこと。書かれていないスペックを捏造しないこと。
+4. 「正直な注意点」では、その商品の特性上向かない用途やサイズ感・連続使用時間などの現実的なポイントを正直かつ前向きに1つ書くこと。
+5. 出力は必ず以下のJSON形式のみを出力してください（マークダウンのコードブロック ```json などは不要、純粋なJSONのみ）。
+
+{{
+  "lead": "導入文（2〜3文。商品の意外性や一番の魅力、どんな悩みに合うかを簡潔に。改行は\\n\\nで表現）",
+  "sec1_title": "見出し1（例: 〇〇という発想、デザインやコンセプトの魅力。■は不要）",
+  "sec1_body": "見出し1の本文（2段落程度。段落間は\\n\\nで区切る）",
+  "sec2_title": "見出し2（例: 注目される理由や基本性能・実力について。■は不要）",
+  "sec2_body": "見出し2の本文（2段落程度。段落間は\\n\\nで区切る）",
+  "sec3_title": "見出し3（例: 使い勝手や便利な機能・活用シーン。■は不要）",
+  "sec3_body": "見出し3の本文（2段落程度。段落間は\\n\\nで区切る）",
+  "spec_body": "スペックまとめ（サイズ、容量、重量、電源、機能、価格目安などを簡潔に1項目1行で記載。改行は\\n\\nで区切る）",
+  "caution_body": "正直な注意点（1〜2段落。どんな人・環境に向いているか、逆に合わないケースを正直に書く）",
+  "summary_body": "まとめ（2段落程度。全体の総括と、気になった人への自然な一言。段落間は\\n\\nで区切る）"
+}}"""
+
+        raw_article = self._call_llm_with_retries(
+            prompt,
+            min_length=300,
+            task_name="Structured Review Article",
+            item_context={**item, "clean_title": clean_title}
         )
 
-        # ジャンル別の画像alt文言（家具以外のジャンルに棚や引き出しを絶対に出さない）
+        # JSON抽出・パース
+        data = None
+        cleaned_raw = re.sub(r'<think>.*?</think>', '', raw_article, flags=re.DOTALL).strip()
+        cleaned_raw = re.sub(r'^```(?:json)?\s*', '', cleaned_raw)
+        cleaned_raw = re.sub(r'\s*```$', '', cleaned_raw)
+        json_match = re.search(r'\{.*\}', cleaned_raw, flags=re.DOTALL)
+        if json_match:
+            try:
+                data = json.loads(json_match.group(0), strict=False)
+            except Exception:
+                data = None
+
+        if not isinstance(data, dict) or not data.get("lead") or not data.get("sec1_body"):
+            # フォールバック：安全な4段落から構成を組み立てる
+            fallback_paras = self._build_safe_genre_paragraphs(item)
+            data = {
+                "lead": fallback_paras[0] if len(fallback_paras) > 0 else f"{clean_title}は、毎日の暮らしをちょっと快適にしてくれる注目アイテムです。",
+                "sec1_title": f"{clean_title}の魅力とデザイン",
+                "sec1_body": fallback_paras[1] if len(fallback_paras) > 1 else "お部屋に馴染みやすいデザインで、毎日使いたくなる仕上がりです。",
+                "sec2_title": "使いやすさと実用性",
+                "sec2_body": fallback_paras[2] if len(fallback_paras) > 2 else "必要な機能がしっかり揃っており、日常使いにぴったりです。",
+                "sec3_title": "活用シーンと便利なポイント",
+                "sec3_body": "デスク周りやリビング、寝室など、使う場所を選ばず活躍してくれます。",
+                "spec_body": f"商品名：{clean_title}\n\n価格：{price if price else '楽天市場にてご確認ください'}",
+                "caution_body": "人気商品のため、カラーや在庫状況によっては早めのチェックがおすすめです。",
+                "summary_body": fallback_paras[3] if len(fallback_paras) > 3 else f"機能性とデザイン性を兼ね備えた{clean_title}。気になった方はぜひチェックしてみてください。"
+            }
+
+        def to_p_tags(text: str) -> str:
+            if not text:
+                return ""
+            # 既に<p>タグが含まれている場合はそのまま活かすか整形
+            if "<p>" in text:
+                return text.strip() + "\n"
+            blocks = [b.strip() for b in re.split(r'\n\s*\n', str(text)) if b.strip()]
+            return "".join(f"<p>{b}</p>\n" for b in blocks)
+
+        def make_img_html(img_url: str, alt_text: str) -> str:
+            return (
+                f'<p><a href="{affiliate_url}" target="_blank" rel="nofollow sponsored noopener">'
+                f'<img src="{img_url}" alt="{alt_text}" style="max-width:100%;height:auto;" />'
+                f'</a></p>\n'
+            )
+
+        def make_cta_html(label: str) -> str:
+            return (
+                f'<div style="margin:20px 0;text-align:center;">'
+                f'<a href="{affiliate_url}" target="_blank" rel="nofollow sponsored noopener" '
+                f'style="display:block;background:#d7000f;color:#ffffff;font-size:18px;font-weight:bold;text-decoration:none;padding:16px 10px;border-radius:8px;">'
+                f'▶ {label}</a></div>\n'
+            )
+
+        def make_h2(title_text: str) -> str:
+            clean_h = re.sub(r'^[■◆●▶\s]+', '', str(title_text)).strip()
+            return f'<h2 style="border-left:6px solid #d7000f;padding-left:10px;">■ {clean_h}</h2>\n'
+
+        # ジャンル別の画像alt文言
         if genre == "heating":
-            alt_suffixes = ["全体像・デザイン", "お部屋の設置イメージ", "操作パネル・スイッチ詳細", "サイズ感・スリムさ", "暖房性能・速暖イメージ", "活用シーン"]
+            alt_suffixes = ["全体像・デザイン", "設置イメージ", "操作部・機能詳細", "活用シーン"]
         elif genre == "blanket":
-            alt_suffixes = ["全体像", "もこもこ肌触り・素材感", "着用・利用イメージ", "厚み・保温構造", "カラー・サイズ感", "くつろぎシーン"]
+            alt_suffixes = ["全体像", "素材感・肌触り", "着用・利用イメージ", "カラー・サイズ感"]
         elif genre == "cooking_appliance":
-            alt_suffixes = ["本体デザイン・全体像", "卓上での調理イメージ", "プレート・内鍋の仕様", "温度調節・操作部", "お手入れ・分解パーツ", "食卓での活用シーン"]
+            alt_suffixes = ["本体デザイン", "調理イメージ", "仕様・機能詳細", "食卓での活用シーン"]
         elif genre == "furniture":
-            alt_suffixes = ["全体像・デザイン", "お部屋への配置イメージ", "収納スペース・天板詳細", "キャスター・脚部仕様", "サイズ感・スリムさ", "活用シーン"]
+            alt_suffixes = ["全体像・デザイン", "配置イメージ", "収納・ディテール", "サイズ感・活用シーン"]
         elif genre == "humidifier":
-            alt_suffixes = ["本体デザイン・全体像", "お部屋設置イメージ", "給水口・ミスト吹き出し口", "操作部・タイマー表示", "サイズ感", "加湿シーン"]
+            alt_suffixes = ["カラーバリエーション・全体像", "ミスト・使用イメージ", "機能・モード図解", "設置イメージ"]
         elif genre == "skincare":
-            alt_suffixes = ["パッケージ・全体像", "テクスチャー・伸びの良さ", "容器・キャップ詳細", "サイズ・持ち運び感", "成分・こだわり", "ケアシーン"]
+            alt_suffixes = ["パッケージ・全体像", "テクスチャー・使用感", "成分・仕様詳細", "ケアシーン"]
         elif genre == "osechi":
-            alt_suffixes = ["重箱全体像・盛り付け", "一の重・伝統祝膳", "二の重・山海の幸", "三の重・名店の味", "お重パッケージ・風呂敷", "お正月の食卓イメージ"]
+            alt_suffixes = ["重箱全体像", "盛り付けイメージ", "料理詳細", "食卓イメージ"]
         elif genre == "bath":
-            alt_suffixes = ["全体像・パッケージ", "お湯の溶け方・にごり感", "有効成分・バスソルト詳細", "サイズ・内容量", "香りと癒やしイメージ", "活用シーン"]
+            alt_suffixes = ["パッケージ全体像", "使用イメージ", "成分詳細", "リラックスシーン"]
         elif genre == "sweets":
-            alt_suffixes = ["商品パッケージ・全体像", "断面・濃厚なシズル感", "盛り付け・ティータイム", "個包装・内容量", "厳選素材・こだわり", "ギフト・お届け状態"]
+            alt_suffixes = ["パッケージ全体像", "断面・シズル感", "ティータイムイメージ", "ギフト・内容量"]
         else:
-            alt_suffixes = ["全体像", "利用風景・使用イメージ", "仕様・ディテール", "側面・サイズ感", "素材感と質感", "活用シーン"]
+            alt_suffixes = ["全体像", "使用イメージ", "機能・ディテール", "活用シーン"]
 
-        # ユーザー見本＆ご要望に100%合致するレイアウト構成（画像・CTA上下の改行を1行に統一）:
-        # 段落1（商品紹介）
-        # → 画像1（クリックで商品ページへ遷移）
-        # → 冒頭写真直下のCTAボタン
-        # → 段落2
-        # → 画像2（クリックで商品ページへ遷移）
-        # → 段落3
-        # → 画像3（存在する場合・クリックで商品ページへ遷移）
-        # → 段落4（生活の変化・おすすめ結び）
-        # → 末尾CTAボタン
-        # → ブロ活広告タグ
-        full_html_parts = []
-        for i, p_text in enumerate(paragraphs):
-            # 段落（テキスト）
-            full_html_parts.append(f"<p>{p_text.strip()}</p>\n")
+        parts = []
+        # 1. リード文 ＋ 画像1 ＋ CTA1
+        parts.append(to_p_tags(data.get("lead", "")))
+        if len(clean_images) >= 1:
+            parts.append(make_img_html(clean_images[0], f"{clean_title} {alt_suffixes[0]}"))
+        parts.append(make_cta_html(f"{clean_title}を楽天市場でチェックする"))
 
-            # 画像の挿入（段落の直後、画像の枚数分だけ配置。aタグでラップして画像クリックで商品ページへ遷移可能に）
-            if i < len(clean_images):
-                img_url = clean_images[i]
-                alt_suffix = alt_suffixes[i % len(alt_suffixes)]
-                alt_text = f"{clean_title} {alt_suffix}"
-                img_html = (
-                    f'<div><a href="{affiliate_url}" target="_blank" rel="noopener noreferrer">'
-                    f'<img style="max-width: 100%; height: auto; border-radius: 8px; display: block; margin: 12px auto;" src="{img_url}" border="0" alt="{alt_text}" />'
-                    f'</a></div>\n'
-                )
-                full_html_parts.append(img_html)
+        # 2. セクション1 ＋ 画像2
+        parts.append(make_h2(data.get("sec1_title", f"{clean_title}の特徴")))
+        parts.append(to_p_tags(data.get("sec1_body", "")))
+        if len(clean_images) >= 2:
+            parts.append(make_img_html(clean_images[1], f"{clean_title} {alt_suffixes[1]}"))
 
-                # 冒頭の写真（画像1枚目）の直下にCTAボタンを配置
-                if i == 0:
-                    full_html_parts.append(f"{cta_btn}\n")
+        # 3. セクション2
+        parts.append(make_h2(data.get("sec2_title", "機能と実力")))
+        parts.append(to_p_tags(data.get("sec2_body", "")))
 
-        # 記事末尾のCTAボタン
-        full_html_parts.append(f"{cta_btn}\n")
+        # 4. セクション3 ＋ 画像3 ＋ CTA2
+        parts.append(make_h2(data.get("sec3_title", "使い勝手と活用シーン")))
+        parts.append(to_p_tags(data.get("sec3_body", "")))
+        if len(clean_images) >= 3:
+            parts.append(make_img_html(clean_images[2], f"{clean_title} {alt_suffixes[2]}"))
+        parts.append(make_cta_html("価格とカラバリを楽天市場で見る"))
 
-        # ブロ活広告タグ
-        ad_tag = '<pointad pointad-id="div-plaza-point-ad" pointad-text="#ブロ活広告#" />'
-        full_html_parts.append(ad_tag)
+        # 5. スペックまとめ
+        parts.append(make_h2("スペックまとめ"))
+        spec_raw = str(data.get("spec_body", "")).strip()
+        if "<p>" in spec_raw:
+            parts.append(spec_raw + "\n")
+        else:
+            parts.append(f"<p>{spec_raw}</p>\n")
 
-        return "".join(full_html_parts)
+        # 6. 正直な注意点 ＋ 画像4
+        parts.append(make_h2("正直な注意点"))
+        parts.append(to_p_tags(data.get("caution_body", "")))
+        if len(clean_images) >= 4:
+            parts.append(make_img_html(clean_images[3], f"{clean_title} {alt_suffixes[3]}"))
+
+        # 7. まとめ ＋ CTA3
+        parts.append(make_h2("まとめ"))
+        parts.append(to_p_tags(data.get("summary_body", "")))
+        parts.append(make_cta_html(f"{clean_title}を楽天市場で購入する"))
+
+        # 8. PR表記 ＋ ブロ活広告タグ
+        parts.append("<p>※この記事はアフィリエイトリンクを含むPR記事です。</p>\n")
+        parts.append('<pointad pointad-id="div-plaza-point-ad" pointad-text="#ブロ活広告#" />')
+
+        return "".join(parts)
 
     def generate_blog_title(self, item: Dict[str, Any]) -> str:
         title = item.get("title", "")
@@ -935,20 +864,23 @@ class ArticleGenerator:
         elif discovered:
             model_candidates = discovered
         else:
-            # 最新対応モデルのローテーション
+            # 最新対応モデルのローテーション（Gemini 4系優先）
             model_candidates = [
-                ("v1beta", "gemini-2.0-flash"),
-                ("v1beta", "gemini-2.0-flash-lite"),
+                ("v1beta", "gemini-4-hydrogen"),
+                ("v1beta", "gemini-4-neon"),
+                ("v1beta", "gemini-4-carbon"),
+                ("v1beta", "gemini-4-argon"),
+                ("v1beta", "gemini-3.8-flash"),
+                ("v1beta", "gemini-3.7-flash"),
+                ("v1beta", "gemini-3.6-flash"),
+                ("v1beta", "gemini-3.5-flash"),
+                ("v1beta", "gemini-3.5-flash-lite"),
+                ("v1beta", "gemini-3.1-pro-preview"),
+                ("v1beta", "gemini-3.1-flash-lite"),
+                ("v1beta", "gemini-3-flash-preview"),
+                ("v1beta", "gemini-2.5-pro"),
                 ("v1beta", "gemini-2.5-flash"),
                 ("v1beta", "gemini-2.5-flash-lite"),
-                ("v1beta", "gemini-3.1-pro-preview"),
-                ("v1beta", "gemini-3-flash"),
-                ("v1beta", "gemini-3.1-pro"),
-                ("v1beta", "gemini-3.1-flash-lite"),
-                ("v1beta", "gemini-3.5-flash-lite"),
-                ("v1beta", "gemini-3.5-flash"),
-                ("v1beta", "gemini-3.6-flash"),
-                ("v1beta", "gemini-3.7-flash"),
             ]
         
         for ver, model in model_candidates:
