@@ -179,34 +179,31 @@ class RakutenBlogAPI:
                 print(f"Category selection result: {cat_result}")
 
             # --- 2. クチコミテーマの自動検索・選択 ---
-            search_kw = (theme_keyword or "インテリア").split()[0]
+            # 先頭単語が「一人用」「省エネ」「コンパクト」等の修飾語だと無関係なテーマ（一人用ロケット等）がヒットするため、
+            # ジャンルに応じた明確な名詞キーワードを優先して検索する
+            search_kw = (theme_keyword or "インテリア").strip()
             theme_result = page.evaluate('''([kw, gId]) => {
                 try {
-                    // まず /_api/theme/list.json でキーワード検索を試みる
+                    const isRelevantTheme = (title, targetKw, genreId) => {
+                        if (!title) return false;
+                        const ngWords = ["ロケット", "スポーツジム", "ダンス", "ランニング", "ヨガ", "ウェア", "アニメ", "ゲーム", "パチンコ", "競馬", "株", "FX", "仮想通貨", "政治", "出会い"];
+                        for (const ng of ngWords) {
+                            if (title.includes(ng)) return false;
+                        }
+                        return true;
+                    };
+
                     if (typeof window.$ !== 'undefined' && typeof token !== 'undefined') {
                         let foundTheme = null;
-                        // 1回目: 指定キーワードで検索
-                        window.$.ajax({
-                            type: "GET",
-                            async: false,
-                            url: "/_api/theme/list.json",
-                            dataType: "json",
-                            contentType: "application/json",
-                            headers: { "X-CSRF-Token": token },
-                            data: { title: kw, genre: "0", page: 1 }
-                        }).done(function(res) {
-                            if (res && res.response && res.response[1] && res.response[1].result) {
-                                const results = res.response[1].result;
-                                const keys = Object.keys(results);
-                                if (keys.length > 0) {
-                                    foundTheme = results[keys[0]];
-                                }
-                            }
-                        });
+                        const searchCandidates = kw.split(/\s+/).filter(w => w.length >= 2);
+                        // 修飾語を除外した名詞候補を優先
+                        const modifiers = ["一人用", "小型", "省エネ", "コンパクト", "静音", "大判", "洗える", "卓上", "スリム", "北欧", "木製", "国産", "訳あり", "大容量"];
+                        const nounCandidates = searchCandidates.filter(w => !modifiers.includes(w));
+                        const fallbackWord = gId === "300" ? "お取り寄せグルメ" : (gId === "200" ? "便利家電" : "インテリア雑貨");
+                        const queries = [...nounCandidates, fallbackWord, "暮らし"];
 
-                        // 見つからなかった場合、ジャンル代表ワードで再検索
-                        if (!foundTheme) {
-                            const fallbackWord = gId === "300" ? "お取り寄せ" : (gId === "200" ? "家電" : "インテリア");
+                        for (const q of queries) {
+                            if (foundTheme) break;
                             window.$.ajax({
                                 type: "GET",
                                 async: false,
@@ -214,13 +211,16 @@ class RakutenBlogAPI:
                                 dataType: "json",
                                 contentType: "application/json",
                                 headers: { "X-CSRF-Token": token },
-                                data: { title: fallbackWord, genre: "0", page: 1 }
+                                data: { title: q, genre: "0", page: 1 }
                             }).done(function(res) {
                                 if (res && res.response && res.response[1] && res.response[1].result) {
                                     const results = res.response[1].result;
-                                    const keys = Object.keys(results);
-                                    if (keys.length > 0) {
-                                        foundTheme = results[keys[0]];
+                                    for (const k of Object.keys(results)) {
+                                        const candidate = results[k];
+                                        if (candidate && isRelevantTheme(candidate.theme_title, q, gId)) {
+                                            foundTheme = candidate;
+                                            break;
+                                        }
                                     }
                                 }
                             });
@@ -237,23 +237,16 @@ class RakutenBlogAPI:
                         }
                     }
 
-                    // フォールバック: 画面上の theme_select_1〜4 に一致または先頭があればクリック
+                    // フォールバック: 画面上の theme_select_1〜4 に一致があればクリック
                     const themeLinks = Array.from(document.querySelectorAll('[id^="theme_select_"]'));
                     if (themeLinks.length > 0) {
                         for (const a of themeLinks) {
                             const tName = (a.getAttribute('data-title') || a.textContent || '').trim();
-                            if (tName.includes(kw)) {
+                            if (isRelevantTheme(tName, kw, gId) && tName.includes(kw.split(/\s+/)[0])) {
                                 a.click();
                                 return { status: 'clicked_preset_match', id: a.getAttribute('data-id'), title: tName };
                             }
                         }
-                        // 先頭（素敵なデザインインテリア・雑貨♪ 等）を選択
-                        themeLinks[0].click();
-                        return {
-                            status: 'clicked_first_preset',
-                            id: themeLinks[0].getAttribute('data-id'),
-                            title: themeLinks[0].getAttribute('data-title') || themeLinks[0].textContent
-                        };
                     }
 
                     // 最終フォールバック: 定番テーマ「素敵なデザインインテリア・雑貨♪ (219504)」をセット

@@ -25,79 +25,105 @@ RECENT_KEYWORDS_FILE = "recent_keywords.json"
 DAILY_POSTS_FILE = "daily_posts.json"
 DAILY_MAX_PUBLIC_POSTS = 23
 
-# 高需要・高成約率 厳選5大カテゴリー
-# 1. 一人用ヒーター・暖房・こたつ（40%配分 - メイン軸）: 一人用ヒーター、パネルヒーター、一人用こたつ、足元暖房等
-# 2. 電気ブランケット・着る毛布（20%配分 - メイン軸）: 電気ひざ掛け、着る毛布、洗える発熱毛布等
-# 3. 自動調理器・温まる小型調理家電（15%配分 - 料理ローテーション）: 電気おでん鍋、串揚げ機、卓上焼肉プレート、たこ焼き器、電気圧力鍋等
-# 4. 便利な小型家具（15%配分 - 通年人気）: ネストテーブル、サイドテーブル、スリムワゴン、すき間収納、ハンガーラック等
-# 5. ふるさと納税（10%配分 - 12月年末必須）: 厳選肉・海鮮・米・鍋セット等の人気返礼品
+# 高需要・高成約率 厳選11カテゴリー（1日23件の中で同じジャンルが重ならないよう細分化＆幅拡大）
 EXPANDED_CATEGORIES = {
-    # 1. 一人用ヒーター・暖房器具・こたつ（40%配分）
-    "heating_appliances": [
-        "一人用 こたつ テーブル コンパクト", "デスク下 パネルヒーター 省エネ", "足元ヒーター デスク下 静音 タイマー",
-        "セラミックファンヒーター 人感センサー 速暖 小型", "フラットヒーター こたつ 正方形 北欧",
-        "着る こたつ 一人用 足元暖房", "カーボンヒーター 首振り 省エネ 速暖 小型", "グラファイトヒーター 即暖 アラジン風 小型",
-        "一人用 ミニこたつ 天板付き", "コンパクト セラミックヒーター 小型 暖房", "ポータブル 電気ストーブ 小型 省エネ",
-        "足温器 フットウォーマー デスク下 電気"
+    # 1. デスク下・足元暖房（一人用ヒーター・足元）
+    "heating_desk": [
+        "デスク下 パネルヒーター 省エネ", "足元ヒーター デスク下 静音 タイマー",
+        "着る こたつ 一人用 足元暖房", "足温器 フットウォーマー デスク下 電気"
     ],
-    
-    # 2. 電気ブランケット・着る毛布・毛布（20%配分）
-    "blanket_fleece": [
+
+    # 2. 一人用こたつ・小型ストーブ
+    "heating_room": [
+        "一人用 こたつ テーブル コンパクト", "セラミックファンヒーター 人感センサー 速暖 小型",
+        "フラットヒーター こたつ 正方形 北欧", "カーボンヒーター 首振り 省エネ 速暖 小型",
+        "グラファイトヒーター 即暖 アラジン風 小型", "一人用 ミニこたつ 天板付き"
+    ],
+
+    # 3. 電気ブランケット・電気毛布
+    "blanket_electric": [
         "電気ブランケット USB 洗える ひざ掛け 大判", "電気ひざ掛け フランネル タイマー付き 丸洗い",
+        "極暖 マイクロファイバー 電気毛布 敷き 掛け"
+    ],
+
+    # 4. 着る毛布・極暖ブランケット
+    "blanket_wearable": [
         "着る毛布 ルームウェア もこもこ メンズ レディース", "着る毛布 ロング丈 フード付き 静電気防止",
-        "極暖 マイクロファイバー 電気毛布 敷き 掛け", "発熱 コットン ブランケット 綿100% 洗える",
-        "大判 ブランケット 北欧 フリース ひざ掛け", "ダウンブランケット 羽毛 洗える ひざ掛け 防寒"
+        "発熱 コットン ブランケット 綿100% 洗える", "ダウンブランケット 羽毛 洗える ひざ掛け 防寒"
     ],
 
-    # 3. 自動調理器・温まる小型調理家電（15%配分・料理バラエティ完全ローテーション）
-    "cooking_appliances": [
-        "電気おでん鍋 卓上 おでん 仕切り付き 保温",
-        "卓上 串揚げ機 フライヤー 卓上 電気 家庭用",
-        "減煙 焼肉プレート 卓上 無煙 ホットプレート",
-        "自動調理鍋 電気圧力鍋 レシピ付き 時短",
-        "コンパクト ホットプレート たこ焼き プレート付き",
-        "卓上 電気鍋 一人鍋 小型 マルチクッカー",
-        "スロークッカー 電気調理鍋 煮込み料理 保温",
-        "卓上 焼き鳥器 網焼き 晩酌 おうち居酒屋"
+    # 5. 卓上鍋・おでん・自動調理器
+    "cooking_nabe": [
+        "電気おでん鍋 卓上 おでん 仕切り付き 保温", "自動調理鍋 電気圧力鍋 レシピ付き 時短",
+        "卓上 電気鍋 一人鍋 小型 マルチクッカー", "スロークッカー 電気調理鍋 煮込み料理 保温"
     ],
 
-    # 4. 便利な小型家具（15%配分・季節不問の通年便利アイテム）
-    "compact_furniture": [
-        "サイドテーブル キャスター付き コの字 ソファ横",
-        "ネストテーブル ローテーブル 円形 北欧 木製",
-        "キッチンワゴン スリム キャスター付き 3段 天板付き",
-        "隙間収納 幅15cm 幅20cm 洗面所 スリムチェスト",
-        "ハンガーラック スリム 木製 省スペース コートハンガー",
-        "折りたたみ ローテーブル 木目調 ミニテーブル",
-        "ベッドサイドテーブル ワイヤレス充電 引き出し付き",
-        "壁掛け 飾り棚 ウォールシェルフ 賃貸 石膏ボード 無痕"
+    # 6. 卓上焼き・揚げ調理家電
+    "cooking_grill": [
+        "卓上 串揚げ機 フライヤー 卓上 電気 家庭用", "減煙 焼肉プレート 卓上 無煙 ホットプレート",
+        "コンパクト ホットプレート たこ焼き プレート付き", "卓上 焼き鳥器 網焼き 晩酌 おうち居酒屋"
     ],
 
-    # 5. ふるさと納税（10%配分・厳選人気返礼品）
-    "furusato_nouzei": [
-        "ふるさと納税 黒毛和牛 すき焼き 切り落とし",
-        "ふるさと納税 訳あり ホタテ 貝柱 1kg",
-        "ふるさと納税 もつ鍋セット 博多 本場 3〜4人前",
-        "ふるさと納税 お米 20kg 新米 食べ比べ",
-        "ふるさと納税 カニ カット生ずわいがに 1kg 鍋",
+    # 7. 小型テーブル・キッチンワゴン（通年便利家具）
+    "furniture_table": [
+        "サイドテーブル キャスター付き コの字 ソファ横", "ネストテーブル ローテーブル 円形 北欧 木製",
+        "キッチンワゴン スリム キャスター付き 3段 天板付き", "折りたたみ ローテーブル 木目調 ミニテーブル"
+    ],
+
+    # 8. 省スペース収納・ラック（通年便利家具）
+    "furniture_storage": [
+        "隙間収納 幅15cm 幅20cm 洗面所 スリムチェスト", "ハンガーラック スリム 木製 省スペース コートハンガー",
+        "ベッドサイドテーブル ワイヤレス充電 引き出し付き", "壁掛け 飾り棚 ウォールシェルフ 賃貸 石膏ボード 無痕"
+    ],
+
+    # 9. ふるさと納税（お肉・鍋セット）
+    "furusato_meat": [
+        "ふるさと納税 黒毛和牛 すき焼き 切り落とし", "ふるさと納税 もつ鍋セット 博多 本場 3〜4人前",
         "ふるさと納税 豚肉 切り落とし 国産 4kg 大容量"
+    ],
+
+    # 10. ふるさと納税（海鮮・お米・スイーツ）
+    "furusato_seafood_rice": [
+        "ふるさと納税 訳あり ホタテ 貝柱 1kg", "ふるさと納税 お米 20kg 新米 食べ比べ",
+        "ふるさと納税 カニ カット生ずわいがに 1kg 鍋",
+        "ふるさと納税 バスクチーズケーキ 濃厚 スイーツ",
+        "ふるさと納税 アイス ジェラート 詰め合わせ",
+        "ふるさと納税 生チョコ ガトーショコラ ケーキ"
+    ],
+
+    # 11. 暮らしを快適にする便利家電・時短雑貨（幅拡大）
+    "lifestyle_gadgets": [
+        "電動コーヒーミル コードレス 臼式 挽きたて", "ハンディクリーナー コードレス 車用 卓上 強力",
+        "LEDデスクライト クランプ 目に優しい 調光", "自動 ソープディスペンサー 泡 充電式 防水"
     ]
 }
 
 CATEGORY_NAMES = {
-    "heating_appliances": "一人用ヒーター・暖房器具",
-    "blanket_fleece": "電気ブランケット・着る毛布",
-    "cooking_appliances": "自動調理器・温まる小型調理家電",
-    "compact_furniture": "暮らしを便利にする小型家具",
-    "furusato_nouzei": "ふるさと納税 厳選返礼品"
+    "heating_desk": "足元・デスク下暖房",
+    "heating_room": "一人用こたつ・小型ヒーター",
+    "blanket_electric": "電気ブランケット・電気毛布",
+    "blanket_wearable": "着る毛布・極暖ブランケット",
+    "cooking_nabe": "自動調理鍋・卓上おでん鍋",
+    "cooking_grill": "卓上焼肉・串揚げ・たこ焼き器",
+    "furniture_table": "小型サイドテーブル・ワゴン",
+    "furniture_storage": "省スペース隙間収納・ラック",
+    "furusato_meat": "ふるさと納税 お肉・鍋返礼品",
+    "furusato_seafood_rice": "ふるさと納税 海鮮・お米・スイーツ返礼品",
+    "lifestyle_gadgets": "暮らしの時短・便利家電雑貨"
 }
 
 CATEGORY_THEME_GENRES = {
-    "heating_appliances": "200", # パソコン・家電
-    "blanket_fleece": "600",     # 生活・インテリア
-    "cooking_appliances": "200", # パソコン・家電
-    "compact_furniture": "600",  # 生活・インテリア
-    "furusato_nouzei": "300"     # 料理・食べ物
+    "heating_desk": "200",
+    "heating_room": "200",
+    "blanket_electric": "200",
+    "blanket_wearable": "600",
+    "cooking_nabe": "200",
+    "cooking_grill": "200",
+    "furniture_table": "600",
+    "furniture_storage": "600",
+    "furusato_meat": "300",
+    "furusato_seafood_rice": "300",
+    "lifestyle_gadgets": "200"
 }
 
 # 関連ジャンルID
@@ -172,27 +198,33 @@ def increment_today_post_count() -> int:
         print(f"Notice: Failed to save {DAILY_POSTS_FILE}: {e}")
     return count
 
-# 各カテゴリーの出現確率比率（ユーザー指定）
-# 一人用暖房40%, 電気毛布/着る毛布20%, 自動調理・温まる小型調理家電15%, 小型家具15%, ふるさと納税10%
+# 各カテゴリーの出現確率比率（1日23件の中で全11ジャンルがバランス良く散らばる配分）
 CATEGORY_WEIGHTS = {
-    "heating_appliances": 0.40,
-    "blanket_fleece": 0.20,
-    "cooking_appliances": 0.15,
-    "compact_furniture": 0.15,
-    "furusato_nouzei": 0.10
+    "heating_desk": 0.14,
+    "heating_room": 0.16,
+    "blanket_electric": 0.10,
+    "blanket_wearable": 0.08,
+    "cooking_nabe": 0.09,
+    "cooking_grill": 0.09,
+    "furniture_table": 0.09,
+    "furniture_storage": 0.09,
+    "furusato_meat": 0.05,
+    "furusato_seafood_rice": 0.05,
+    "lifestyle_gadgets": 0.06
 }
 
 def generate_diverse_keyword(excluded_categories: list = None) -> tuple:
     """
-    指定比率（暖房20%, 毛布20%, スイーツ20%, おせち10%, 入浴剤10%, 加湿器10%, コスメ10%）に基づき、
-    直近のカテゴリー連続を回避しながら最適なジャンルとキーワードを選定する。
+    1日23件の中で同じ商品ジャンルが重ならないよう、直近のカテゴリー履歴（最大9件）を除外して
+    全11カテゴリーを順番に散らしながら最適なジャンルとキーワードを選定する。
     戻り値: (category_id, keyword)
     """
     all_categories = list(EXPANDED_CATEGORIES.keys())
     recent_cats = load_json_history(RECENT_CATEGORIES_FILE)
     
-    # 直近1〜2件のカテゴリーを除外対象とする（完全に同じジャンルが連続しないようにする）
-    exclude_set = set(recent_cats[-2:]) if recent_cats else set()
+    # 直近9件のカテゴリーを除外対象とする（ほぼ全ジャンルを1周するまで同じジャンルを出さない）
+    exclude_count = max(1, len(all_categories) - 2)
+    exclude_set = set(recent_cats[-exclude_count:]) if recent_cats else set()
     if excluded_categories:
         exclude_set.update(excluded_categories)
         
@@ -587,14 +619,15 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
     if not target_item:
         print("Warning: Standard search limit reached. Executing emergency diverse fall-through search...")
         fallback_kws = [
-            ("heating_appliances", "一人用 こたつ テーブル コンパクト"),
-            ("heating_appliances", "デスク下 パネルヒーター 省エネ"),
-            ("blanket_fleece", "電気ブランケット USB 洗える ひざ掛け 大判"),
-            ("cooking_appliances", "電気おでん鍋 卓上 おでん 仕切り付き 保温"),
-            ("cooking_appliances", "卓上 串揚げ機 フライヤー 卓上 電気 家庭用"),
-            ("cooking_appliances", "減煙 焼肉プレート 卓上 無煙 ホットプレート"),
-            ("compact_furniture", "サイドテーブル キャスター付き コの字 ソファ横"),
-            ("furusato_nouzei", "ふるさと納税 黒毛和牛 すき焼き 切り落とし")
+            ("heating_room", "一人用 こたつ テーブル コンパクト"),
+            ("heating_desk", "デスク下 パネルヒーター 省エネ"),
+            ("blanket_electric", "電気ブランケット USB 洗える ひざ掛け 大判"),
+            ("cooking_nabe", "電気おでん鍋 卓上 おでん 仕切り付き 保温"),
+            ("cooking_grill", "減煙 焼肉プレート 卓上 無煙 ホットプレート"),
+            ("furniture_table", "サイドテーブル キャスター付き コの字 ソファ横"),
+            ("furniture_storage", "隙間収納 幅15cm 幅20cm 洗面所 スリムチェスト"),
+            ("furusato_meat", "ふるさと納税 黒毛和牛 すき焼き 切り落とし"),
+            ("lifestyle_gadgets", "電動コーヒーミル コードレス 臼式 挽きたて")
         ]
         for fb_cat, fb_kw in fallback_kws:
             items = fetch_rakuten_items(rakuten_app_id, rakuten_access_key, rakuten_affiliate_id, fb_kw)
@@ -691,7 +724,7 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
 
         save_cache(target_item["itemCode"])
         posted_cache.add(target_item["itemCode"])
-        save_json_history(RECENT_CATEGORIES_FILE, selected_cat, max_items=5)
+        save_json_history(RECENT_CATEGORIES_FILE, selected_cat, max_items=10)
         save_json_history(RECENT_KEYWORDS_FILE, keyword, max_items=25)
         print(f"Updated genre rotation history: logged [{CATEGORY_NAMES.get(selected_cat, selected_cat)}]")
         return True
