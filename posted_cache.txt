@@ -3294,3 +3294,4 @@ himarishop:10002180
 eleking:10043952
 gakidirect:10000069
 f012068-kushiro:10001756
+limited2nd:10002780
