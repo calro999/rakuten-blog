@@ -3285,3 +3285,4 @@ ksk-store:10000204
 f016101-shinhidaka:10000105
 classort:10001276
 f454044-kijo:10000470
+importshopaqua:10003204
