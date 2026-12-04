@@ -3293,3 +3293,4 @@ nishima:10000009
 himarishop:10002180
 eleking:10043952
 gakidirect:10000069
+f012068-kushiro:10001756
