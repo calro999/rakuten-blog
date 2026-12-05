@@ -507,6 +507,9 @@ def generate_room_comment_with_llm(item) -> str:
 
 def post_to_rakuten_room(item_code: str, comment: str, session_b64: str) -> bool:
     """楽天ROOMへの自動投稿 (コレ！)"""
+    # [コレ！停止 2026-12-05] 社長指示により自動コレ！のみ停止中（記事投稿など他の処理は継続）。再開時はこの3行を削除する
+    print("[ROOM] 自動コレ！停止中のため、コレ！のみスキップします")
+    return False
     if not session_b64:
         print("No session b64 provided for Rakuten Room. Skipping.")
         return False
