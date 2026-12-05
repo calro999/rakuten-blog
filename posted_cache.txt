@@ -3300,3 +3300,4 @@ mirara520:10003404
 gmy-company:10000412
 s-marche:10005269
 k-kitchen:10123093
+f401005-kitakyushu:10000240
