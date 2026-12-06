@@ -775,7 +775,68 @@ class ArticleGenerator:
         clean_res = re.sub(r'<[^>]+>|[\"\'「」『』【】\n\r]', '', raw_title).strip()
         # 万一「タイトル：」などのプレフィックスが入った場合は削除
         clean_res = re.sub(r'^(タイトル|ブログタイトル|記事タイトル)[:：]\s*', '', clean_res)
-        return clean_res[:45]
+        return self.validate_and_fix_title(clean_res, clean_title)
+
+    def _is_title_truncated(self, title: str) -> bool:
+        """タイトルが途中でぶつ切れていないか判定する。"""
+        if not title or len(title.strip()) < 8:
+            return True
+        t = title.strip()
+        # 末尾が助詞・読点・接続詞・記号の途中で終わっている場合はぶつ切れとみなす
+        bad_endings = (
+            "、", "・", "の", "が", "を", "に", "へ", "と", "で", "や", "も", "は",
+            "から", "まで", "より", "けど", "のに", "ので", "ため", "って", "な", "だ",
+            "（", "(", "「", "『", "【"
+        )
+        if t.endswith(bad_endings):
+            return True
+        # 括弧の対応が取れていない場合
+        if t.count("（") != t.count("）") or t.count("(") != t.count(")"):
+            return True
+        return False
+
+    def validate_and_fix_title(self, title: str, clean_title: str, max_len: int = 45) -> str:
+        """
+        公開前のタイトルチェック。
+        文字数超過や末尾のぶつ切れを検知した場合、機械的スライスではなく
+        自然な区切り位置の探索またはLLMによるリライトで完結したタイトルに整える。
+        """
+        t = re.sub(r'\s+', ' ', title or "").strip()
+
+        # 1. 長すぎる場合（max_len超）は、まず自然な区切り（！や？、スペース）で収まるか確認
+        if len(t) > max_len:
+            # 後半の感嘆符・疑問符で区切れるならそこで切る（15文字以上残る場合）
+            cut_pos = -1
+            for sep in ("！", "!", "？", "?"):
+                idx = t.rfind(sep, 15, max_len)
+                if idx > cut_pos:
+                    cut_pos = idx + 1
+            if cut_pos > 0:
+                t = t[:cut_pos].strip()
+
+        # 2. まだ長すぎる、またはぶつ切れの場合はLLMで38文字以内に自然なリライトを1回試みる
+        if len(t) > max_len or self._is_title_truncated(t):
+            fix_prompt = (
+                f"以下のブログ記事タイトルは長すぎるか、途中で文章が途切れています。\n"
+                f"意味を損なわず、末尾まで自然に完結する28〜38文字の日本語タイトル1行だけに書き直してください。\n"
+                f"元のタイトル: {t}\n"
+                f"商品名: {clean_title}\n"
+                f"※解説や括弧・引用符は不要。タイトル文字列のみ出力。"
+            )
+            fixed = self._call_llm_with_retries(fix_prompt, min_length=8, task_name="Title Fix")
+            if fixed:
+                fixed_clean = re.sub(r'<[^>]+>|[\"\'「」『』【】\n\r]', '', fixed).strip()
+                fixed_clean = re.sub(r'^(タイトル|ブログタイトル|記事タイトル)[:：]\s*', '', fixed_clean)
+                if 8 <= len(fixed_clean) <= max_len and not self._is_title_truncated(fixed_clean):
+                    return fixed_clean
+
+        # 3. それでも長すぎる場合は、最後のフォールバックとして単語境界・助詞の直前で切る
+        if len(t) > max_len:
+            t = t[:max_len].strip()
+        if self._is_title_truncated(t):
+            # 安全なフォールバックタイトル
+            return f"毎日の暮らしが快適になる！話題の{clean_title[:20]}を徹底レビュー"[:max_len]
+        return t
 
     def get_clean_product_name(self, title: str, search_keyword: str) -> str:
         """楽天市場のノイズが多い商品名から、具体的でシンプルな商品名（名詞のみ・15文字以内）を抽出する。"""

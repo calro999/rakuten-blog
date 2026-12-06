@@ -683,6 +683,11 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
     )
     time.sleep(2)
     blog_title = article_gen.generate_blog_title(generator_input_item)
+    # 公開前タイトル最終チェック（ぶつ切れ・文字数超過の防止）
+    checked_title = article_gen.validate_and_fix_title(blog_title, clean_title)
+    if checked_title != blog_title:
+        print(f"🔧 Title adjusted before publish: '{blog_title}' -> '{checked_title}'")
+        blog_title = checked_title
     print(f"Generated Title: {blog_title}")
 
     # 1日23件上限チェック ＆ 下書き50件上限判定
