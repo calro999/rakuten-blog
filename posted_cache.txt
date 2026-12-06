@@ -3337,3 +3337,4 @@ thinkrich:10211931
 f401005-kitakyushu:10000772
 d-dish:10001979
 e-price:10030842
+hagimonoya:10000522
