@@ -3355,3 +3355,5 @@ vecelo-japanshop:10000099
 ichibankanshop:10790584
 f262064-kameoka:10000279
 lock110:10018950
+marusiyou:10004560
+yamazenkaden:10005541
