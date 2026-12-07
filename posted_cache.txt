@@ -3352,3 +3352,4 @@ hypowell:10000186
 snailax-shop:10000076
 fa-fe:10002824
 vecelo-japanshop:10000099
+ichibankanshop:10790584
