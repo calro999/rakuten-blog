@@ -3398,3 +3398,4 @@ yamasoro:10006920
 yamazenkaden:10002006
 five-season:10015489
 lafuture:10000262
+f401005-kitakyushu:10000200
