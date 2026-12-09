@@ -3395,3 +3395,4 @@ shibaden:10001392
 tamatoshi:10007202
 signally-japan:10033657
 yamasoro:10006920
+yamazenkaden:10002006
