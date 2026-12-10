@@ -3418,3 +3418,4 @@ rennkou-syouji:10008556
 eiso2:10000672
 albon:10000119
 rcmdse:16026397
+alascorp:10011614
