@@ -566,9 +566,12 @@ class ArticleGenerator:
 
         from datetime import datetime
         today_str = datetime.now().strftime("%-m/%-d")
-        price_label = f"{price}円" if price and str(price).isdigit() else (str(price) if price else "最安値")
+        if price and str(price).replace(",", "").isdigit():
+            price_label = f"{int(str(price).replace(',', '')):,}円"
+        else:
+            price_label = str(price) if price else "価格要確認"
 
-        prompt = f"""あなたは商品のスペックと口コミ・評判を冷静に分析し、読者が「自分に合うか・失敗しないか」を記事内で判断できるように整理する誠実なレビュー編集者です。
+        prompt = f"""あなたは商品のスペックと公式情報をもとに、読者が「自分に合うか・失敗しないか」を記事内で判断できるように整理する誠実なレビュー編集者です。
 以下の商品情報をもとに、指定された構成で商品解説・購入判断記事を作成してください。
 
 【商品情報】
@@ -582,18 +585,22 @@ class ArticleGenerator:
 【執筆ルール（厳守）】
 1. 毎回完全にオリジナルの文章で書くこと。テンプレートの使い回しや「いかがでしょうか」「劇的に変える」「極上の」「至福の」のようなAI臭い定型句・感覚の誇張は禁止。
 2. です・ます調で、誇張のない落ち着いたテンポの文章にすること。
-3. 実際に使用していない場合は体験談を装わず、商品説明の事実（寸法、重量、容量、機能、素材、レビュー傾向など）をもとに「失敗しないための確認ポイント」を具体的に書くこと。書かれていないスペックを捏造しないこと。
-4. 出力は必ず以下のJSON形式のみを出力してください（マークダウンのコードブロック ```json などは不要、純粋なJSONのみ）。
+3. 実際に使用していない場合は体験談を装わず、商品説明の事実（寸法、重量、耐荷重、機能、素材、型番、カラーなど）をもとに「失敗しないための確認ポイント」を具体的に書くこと。書かれていないスペックを捏造しないこと。
+4. 「口コミ・評判」の引用や件数・出典が無い場合は、口コミを装った記述をしないこと。
+5. FAQや本文で「裾が床につかない」「迷わず組み立てられる」「賃貸でも安心」のような数値・出典なしの断定は禁止。
+6. 出力は必ず以下のJSON形式のみを出力してください（マークダウンのコードブロック ```json などは不要、純粋なJSONのみ）。
 
 {{
-  "lead": "結論（誰に合う・誰に合わないかを2〜3文で端的に提示。商品名・型番と価格感を冒頭で明記。改行は\\n\\nで表現）",
+  "lead": "結論（『どんな人に向くか』と『どんな人に向かないか』を必ず対で2〜3文で端的に提示。商品名・型番と価格{price_label}（{today_str}時点）を冒頭で明記。改行は\\n\\nで表現）",
   "sec1_title": "価格・基本スペックの整理（■は不要）",
-  "sec1_body": "価格（{today_str}時点の{price_label}）、サイズ・重量・容量・主要機能など、購入前に確認すべき客観スペックを箇条書き風に整理（1項目1行、改行は\\n\\nで区切る）",
+  "spec_rows": [
+    {{"item": "項目名（幅・奥行き・高さ・重量・耐荷重・型番・カラー・送料・価格など取得できたもの）", "value": "取得データに基づく具体的な値"}}
+  ],
   "sec2_title": "メリット・デメリットと失敗しないための注意点（■は不要）",
-  "sec2_body": "この商品の強みと、逆に購入後に後悔しやすいポイント（サイズ感、音、手入れ、向かない用途など）を正直に比較して解説（2〜3段落、段落間は\\n\\nで区切る）",
+  "sec2_body": "この商品の強みと、逆に購入後に後悔しやすいポイント（耐荷重、サイズ感、組立・工具の有無、向かない用途など）を正直に比較して解説（2〜3段落、段落間は\\n\\nで区切る）",
   "sec3_title": "同ジャンルの他モデル・競合品と比べたときの選び方（■は不要）",
   "sec3_body": "価格帯や機能面で迷いやすい一般的な競合・代替品と比べたとき、どんな基準でこちらを選ぶべきかを整理（2段落程度、段落間は\\n\\nで区切る）",
-  "faq_body": "よくある質問（Q&A形式で2〜3問。購入前の疑問や不安を解消する内容。改行は\\n\\nで区切る）",
+  "faq_body": "よくある質問（Q&A形式で3問。数値や出典がある事実のみで回答し、根拠のない断定はしない。改行は\\n\\nで区切る）",
   "summary_body": "まとめ（最終的な購入判断のまとめと、納得できた人向けの自然な一言。1〜2段落、段落間は\\n\\nで区切る）"
 }}"""
 
@@ -643,9 +650,7 @@ class ArticleGenerator:
 
         def make_img_html(img_url: str, alt_text: str) -> str:
             return (
-                f'<p><a href="{affiliate_url}" target="_blank" rel="nofollow sponsored noopener">'
-                f'<img src="{img_url}" alt="{alt_text}" style="max-width:100%;height:auto;" />'
-                f'</a></p>\n'
+                f'<p><img src="{img_url}" alt="{alt_text}" style="max-width:100%;height:auto;" /></p>\n'
             )
 
         def make_cta_html(label: str) -> str:
@@ -690,11 +695,19 @@ class ArticleGenerator:
         parts.append(to_p_tags(data.get("lead", "")))
         if len(clean_images) >= 1:
             parts.append(make_img_html(clean_images[0], f"{clean_title} {alt_suffixes[0]}"))
-        parts.append(make_cta_html(f"楽天で最安値と送料を確認する（{today_str}時点 {price_label}）"))
+        parts.append(make_cta_html(f"楽天市場で価格・送料を確認する（{today_str}時点 {price_label}）"))
 
-        # 2. 価格・基本スペックの整理 ＋ 画像2
+        # 2. 価格・基本スペック表 ＋ 画像2
         parts.append(make_h2(data.get("sec1_title", f"{clean_title}の価格と基本スペック")))
-        parts.append(to_p_tags(data.get("sec1_body", "")))
+        spec_rows = data.get("spec_rows")
+        if isinstance(spec_rows, list) and spec_rows:
+            parts.append('<table style="width:100%;border-collapse:collapse;margin:16px 0;">\n<tbody>\n')
+            for row in spec_rows:
+                if isinstance(row, dict):
+                    parts.append(f'<tr><th style="border:1px solid #ddd;padding:8px;background:#f7f7f7;text-align:left;width:35%;">{row.get("item","")}</th><td style="border:1px solid #ddd;padding:8px;">{row.get("value","")}</td></tr>\n')
+            parts.append('</tbody>\n</table>\n')
+        else:
+            parts.append(to_p_tags(data.get("sec1_body", "")))
         if len(clean_images) >= 2:
             parts.append(make_img_html(clean_images[1], f"{clean_title} {alt_suffixes[1]}"))
 
@@ -703,7 +716,7 @@ class ArticleGenerator:
         parts.append(to_p_tags(data.get("sec2_body", "")))
         if len(clean_images) >= 3:
             parts.append(make_img_html(clean_images[2], f"{clean_title} {alt_suffixes[2]}"))
-        parts.append(make_cta_html(f"楽天で{clean_title}の口コミ・在庫を見る（{today_str}時点 {price_label}）"))
+        parts.append(make_cta_html(f"楽天市場で{clean_title}の在庫・カラー展開を見る（{today_str}時点 {price_label}）"))
 
         # 4. 競合・他モデルとの比較ポイント
         parts.append(make_h2(data.get("sec3_title", "他モデルと比べたときの選び方")))
@@ -720,10 +733,7 @@ class ArticleGenerator:
         # 6. まとめ ＋ CTA3（末尾）
         parts.append(make_h2("まとめ"))
         parts.append(to_p_tags(data.get("summary_body", "")))
-        parts.append(make_cta_html(f"楽天で{clean_title}の詳細を確認する（{today_str}時点 {price_label}）"))
-
-        # 7. ブロ活広告タグ
-        parts.append('<pointad pointad-id="div-plaza-point-ad" pointad-text="#ブロ活広告#" />')
+        parts.append(make_cta_html(f"楽天市場で{clean_title}の詳細を確認する（{today_str}時点 {price_label}）"))
 
         return "".join(parts)
 
@@ -748,7 +758,7 @@ class ArticleGenerator:
 1. 【商品名・型番の明記（必須）】:
    「{clean_title}」または「{search_keyword}」に含まれる具体的な商品名・ブランド名・型番を必ず冒頭〜前半に含めてください。
 2. 【価格・判断材料の明記】:
-   価格情報（{price_str}）がある場合はタイトルに自然に含め、「口コミ」「評判」「向く人・向かない人」「違い」など購入判断に直結する切り口を入れてください。
+   価格情報（{price_str}）がある場合はタイトルに自然に含め、「スペック」「価格」「注意点」「向く人・向かない人」など本文と一致する切り口を入れてください。口コミの引用・件数が本文に無い場合は「口コミ」「評判」「使い心地」をタイトルに入れないでください。
 3. 【誇張・AI臭い表現の禁止】:
    「劇的に変わる」「極上」「至福」「QOL爆上がり」「徹底比較」「おすすめ○選」などの誇張や定型句は禁止です。
 4. 【文字数とフォーマット】:
