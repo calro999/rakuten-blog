@@ -564,35 +564,37 @@ class ArticleGenerator:
 
         genre = self._detect_genre(clean_title, search_keyword, caption)
 
-        prompt = f"""あなたは読者に寄り添い、商品の魅力だけでなく注意点やスペックも分かりやすく伝える暮らしブロガーです。
-以下の商品情報をもとに、指定された構成で商品紹介記事を作成してください。
+        from datetime import datetime
+        today_str = datetime.now().strftime("%-m/%-d")
+        price_label = f"{price}円" if price and str(price).isdigit() else (str(price) if price else "最安値")
+
+        prompt = f"""あなたは商品のスペックと口コミ・評判を冷静に分析し、読者が「自分に合うか・失敗しないか」を記事内で判断できるように整理する誠実なレビュー編集者です。
+以下の商品情報をもとに、指定された構成で商品解説・購入判断記事を作成してください。
 
 【商品情報】
-- 商品名: {clean_title}
+- 商品名・型番: {clean_title}
 - 元のタイトル: {title}
 - 検索キーワード: {search_keyword}
-- 価格情報: {price if price else "楽天市場で確認"}
+- 価格情報: {price_label}（{today_str}時点）
 - ショップ名: {shop_name if shop_name else "楽天市場"}
 - 商品説明・特徴: {caption}
 
 【執筆ルール（厳守）】
-1. 毎回完全にオリジナルの文章で書くこと。テンプレートの使い回しや「いかがでしょうか」「徹底解説します！」のようなAI臭い定型句は禁止。
-2. です・ます調で、自然で読みやすいテンポの文章にすること。
-3. 商品説明にある事実（サイズ、容量、機能、カラバリ、受賞歴やメディア紹介実績など）を具体的に盛り込むこと。書かれていないスペックを捏造しないこと。
-4. 「正直な注意点」では、その商品の特性上向かない用途やサイズ感・連続使用時間などの現実的なポイントを正直かつ前向きに1つ書くこと。
-5. 出力は必ず以下のJSON形式のみを出力してください（マークダウンのコードブロック ```json などは不要、純粋なJSONのみ）。
+1. 毎回完全にオリジナルの文章で書くこと。テンプレートの使い回しや「いかがでしょうか」「劇的に変える」「極上の」「至福の」のようなAI臭い定型句・感覚の誇張は禁止。
+2. です・ます調で、誇張のない落ち着いたテンポの文章にすること。
+3. 実際に使用していない場合は体験談を装わず、商品説明の事実（寸法、重量、容量、機能、素材、レビュー傾向など）をもとに「失敗しないための確認ポイント」を具体的に書くこと。書かれていないスペックを捏造しないこと。
+4. 出力は必ず以下のJSON形式のみを出力してください（マークダウンのコードブロック ```json などは不要、純粋なJSONのみ）。
 
 {{
-  "lead": "導入文（2〜3文。商品の意外性や一番の魅力、どんな悩みに合うかを簡潔に。改行は\\n\\nで表現）",
-  "sec1_title": "見出し1（例: 〇〇という発想、デザインやコンセプトの魅力。■は不要）",
-  "sec1_body": "見出し1の本文（2段落程度。段落間は\\n\\nで区切る）",
-  "sec2_title": "見出し2（例: 注目される理由や基本性能・実力について。■は不要）",
-  "sec2_body": "見出し2の本文（2段落程度。段落間は\\n\\nで区切る）",
-  "sec3_title": "見出し3（例: 使い勝手や便利な機能・活用シーン。■は不要）",
-  "sec3_body": "見出し3の本文（2段落程度。段落間は\\n\\nで区切る）",
-  "spec_body": "スペックまとめ（サイズ、容量、重量、電源、機能、価格目安などを簡潔に1項目1行で記載。改行は\\n\\nで区切る）",
-  "caution_body": "正直な注意点（1〜2段落。どんな人・環境に向いているか、逆に合わないケースを正直に書く）",
-  "summary_body": "まとめ（2段落程度。全体の総括と、気になった人への自然な一言。段落間は\\n\\nで区切る）"
+  "lead": "結論（誰に合う・誰に合わないかを2〜3文で端的に提示。商品名・型番と価格感を冒頭で明記。改行は\\n\\nで表現）",
+  "sec1_title": "価格・基本スペックの整理（■は不要）",
+  "sec1_body": "価格（{today_str}時点の{price_label}）、サイズ・重量・容量・主要機能など、購入前に確認すべき客観スペックを箇条書き風に整理（1項目1行、改行は\\n\\nで区切る）",
+  "sec2_title": "メリット・デメリットと失敗しないための注意点（■は不要）",
+  "sec2_body": "この商品の強みと、逆に購入後に後悔しやすいポイント（サイズ感、音、手入れ、向かない用途など）を正直に比較して解説（2〜3段落、段落間は\\n\\nで区切る）",
+  "sec3_title": "同ジャンルの他モデル・競合品と比べたときの選び方（■は不要）",
+  "sec3_body": "価格帯や機能面で迷いやすい一般的な競合・代替品と比べたとき、どんな基準でこちらを選ぶべきかを整理（2段落程度、段落間は\\n\\nで区切る）",
+  "faq_body": "よくある質問（Q&A形式で2〜3問。購入前の疑問や不安を解消する内容。改行は\\n\\nで区切る）",
+  "summary_body": "まとめ（最終的な購入判断のまとめと、納得できた人向けの自然な一言。1〜2段落、段落間は\\n\\nで区切る）"
 }}"""
 
         raw_article = self._call_llm_with_retries(
@@ -681,50 +683,46 @@ class ArticleGenerator:
             alt_suffixes = ["全体像", "使用イメージ", "機能・ディテール", "活用シーン"]
 
         parts = []
-        # 1. リード文 ＋ 画像1 ＋ CTA1
+        # 0. PR表記（冒頭に配置）
+        parts.append("<p>※この記事はアフィリエイトリンクを含むPR記事です。</p>\n")
+
+        # 1. 結論（リード文）＋ 画像1 ＋ CTA1（冒頭）
         parts.append(to_p_tags(data.get("lead", "")))
         if len(clean_images) >= 1:
             parts.append(make_img_html(clean_images[0], f"{clean_title} {alt_suffixes[0]}"))
-        parts.append(make_cta_html(f"{clean_title}を楽天市場でチェックする"))
+        parts.append(make_cta_html(f"楽天で最安値と送料を確認する（{today_str}時点 {price_label}）"))
 
-        # 2. セクション1 ＋ 画像2
-        parts.append(make_h2(data.get("sec1_title", f"{clean_title}の特徴")))
+        # 2. 価格・基本スペックの整理 ＋ 画像2
+        parts.append(make_h2(data.get("sec1_title", f"{clean_title}の価格と基本スペック")))
         parts.append(to_p_tags(data.get("sec1_body", "")))
         if len(clean_images) >= 2:
             parts.append(make_img_html(clean_images[1], f"{clean_title} {alt_suffixes[1]}"))
 
-        # 3. セクション2
-        parts.append(make_h2(data.get("sec2_title", "機能と実力")))
+        # 3. メリット・デメリットと注意点 ＋ 画像3 ＋ CTA2（中盤）
+        parts.append(make_h2(data.get("sec2_title", "メリット・デメリットと失敗しない注意点")))
         parts.append(to_p_tags(data.get("sec2_body", "")))
-
-        # 4. セクション3 ＋ 画像3 ＋ CTA2
-        parts.append(make_h2(data.get("sec3_title", "使い勝手と活用シーン")))
-        parts.append(to_p_tags(data.get("sec3_body", "")))
         if len(clean_images) >= 3:
             parts.append(make_img_html(clean_images[2], f"{clean_title} {alt_suffixes[2]}"))
-        parts.append(make_cta_html("価格とカラバリを楽天市場で見る"))
+        parts.append(make_cta_html(f"楽天で{clean_title}の口コミ・在庫を見る（{today_str}時点 {price_label}）"))
 
-        # 5. スペックまとめ
-        parts.append(make_h2("スペックまとめ"))
-        spec_raw = str(data.get("spec_body", "")).strip()
-        if "<p>" in spec_raw:
-            parts.append(spec_raw + "\n")
-        else:
-            parts.append(f"<p>{spec_raw}</p>\n")
+        # 4. 競合・他モデルとの比較ポイント
+        parts.append(make_h2(data.get("sec3_title", "他モデルと比べたときの選び方")))
+        parts.append(to_p_tags(data.get("sec3_body", "")))
 
-        # 6. 正直な注意点 ＋ 画像4
-        parts.append(make_h2("正直な注意点"))
-        parts.append(to_p_tags(data.get("caution_body", "")))
+        # 5. よくある質問（FAQ）＋ 画像4
+        faq_text = data.get("faq_body") or data.get("caution_body") or ""
+        if faq_text:
+            parts.append(make_h2("よくある質問（FAQ）"))
+            parts.append(to_p_tags(faq_text))
         if len(clean_images) >= 4:
             parts.append(make_img_html(clean_images[3], f"{clean_title} {alt_suffixes[3]}"))
 
-        # 7. まとめ ＋ CTA3
+        # 6. まとめ ＋ CTA3（末尾）
         parts.append(make_h2("まとめ"))
         parts.append(to_p_tags(data.get("summary_body", "")))
-        parts.append(make_cta_html(f"{clean_title}を楽天市場で購入する"))
+        parts.append(make_cta_html(f"楽天で{clean_title}の詳細を確認する（{today_str}時点 {price_label}）"))
 
-        # 8. PR表記 ＋ ブロ活広告タグ
-        parts.append("<p>※この記事はアフィリエイトリンクを含むPR記事です。</p>\n")
+        # 7. ブロ活広告タグ
         parts.append('<pointad pointad-id="div-plaza-point-ad" pointad-text="#ブロ活広告#" />')
 
         return "".join(parts)
@@ -734,42 +732,27 @@ class ArticleGenerator:
         search_keyword = item.get("search_keyword", "")
         clean_title = item.get("clean_title") or self.get_clean_product_name(title, search_keyword)
         caption = item.get("caption", "")
+        price = item.get("price", "")
+        price_str = f"{price}円" if price and str(price).isdigit() else (str(price) if price else "")
 
-        system_prompt = "あなたは読者の目を引き、クリック率（CTR）と検索流入（SEO）を最大化するブログ記事タイトルを作成する超一流のコピーライターです。読者の日常の悩み解決や具体的なベネフィットをダイレクトに伝え、日本語で余計な説明なしにタイトルテキストのみを1行で出力してください。"
+        system_prompt = "あなたは検索意図（SEO）とクリック率（CTR）を両立するブログ記事タイトルを作成する編集者です。商品名・型番・価格などの具体情報を必ず含め、日本語で余計な説明なしにタイトルテキストのみを1行で出力してください。"
 
-        prompt = f"""以下の商品情報を元に、読者の悩み解決や生活の変化がひと目でわかり、思わずクリックしたくなる魅力的なブログ記事タイトルを1つだけ生成してください。
-「【徹底比較】〜おすすめ○選」のような比較形式や定型テンプレート、使い回しの構文は絶対に禁止です。
-この商品1つだけの固有の魅力・具体的なベネフィット（悩み解消・至福の体験）を捉えたオリジナルのタイトルにしてください。
+        prompt = f"""以下の商品情報をもとに、指名検索（商品名・型番＋口コミ/評判/価格）に強く、読者が「自分の探している商品だ」と一目でわかる記事タイトルを1つだけ生成してください。
 
-【商品名】: {clean_title}
+【商品名・型番】: {clean_title}
+【価格】: {price_str if price_str else "記載なし"}
 【商品説明】: {caption}
 【検索キーワード】: {search_keyword}
 
-【タイトル作成のお手本（トーン＆マナー）】:
-・一人用暖房: 「真冬の冷え切った足元が30秒でポカポカ！デスク下で手放せない省エネパネルヒーター」
-・一人用こたつ: 「狭い部屋でも置けて即あたたまる！コンパクトな一人用こたつで至福のぬくもり空間」
-・電気毛布: 「一度包まれたら朝まで出られない暖かさ！USB給電で丸洗いできる大判電気ブランケット」
-・調理家電（おでん・串揚げ・焼肉・たこ焼き・自動調理）:
-  - おでん: 「おうち居酒屋気分で熱々が染み渡る！仕切り付き卓上電気おでん鍋で贅沢晩酌」
-  - 串揚げ: 「揚げたてサクサクを食卓で楽しめる！油ハネを抑えて家族で盛り上がる卓上串揚げフライヤー」
-  - 焼肉: 「煙やニオイを気にせずおうちで極上焼肉！油が落ちてヘルシーな減煙焼肉プレート」
-  - 自動調理: 「材料を入れてほったらかすだけでプロの味！共働きや忙しい日の救世主になる自動調理鍋」
-・便利な小型家具: 「ソファ横の隙間やベッドサイドの散らかりが一瞬で消える！コの字型キャスター付きサイドテーブル」
-・ふるさと納税: 「年末の駆け込みでも絶対に外さない！圧倒的な旨味とボリュームに感動する黒毛和牛すき焼き」
-
 【タイトル作成ルール（厳格遵守）】:
-1. 【悩み解決・具体的ベネフィット・生活の変化】:
-   「肩こりや疲れが消える」「喉の乾燥がゼロに」「真冬の足元が30秒でポカポカ」「手荒れに悩まない」など、読者が抱える具体的な悩みや、使った後の感動・変化を冒頭〜前半に強く打ち出してください。
-2. 【商品名・主要キーワードの明記】:
-   検索流入（SEO）のため、「{clean_title}」または「{search_keyword}」に含まれる商品名詞（例：薬用重炭酸入浴剤、ハイブリッド加湿器、セラミックヒーター、高保湿ハンドクリーム等）を必ずタイトルに含めてください。
-3. 【比較記事の完全禁止】:
-   「徹底比較」「おすすめ○選」「人気○選」「まとめ」「比較」などの複数商品を連想させる表現は一切禁止です。1つの商品に徹底的にフォーカスしてください。
-4. 【文字数】:
-   スマホ画面で一目で読め、検索結果でも途切れにくい28〜38文字程度に収めてください。
-5. 【記号・陳腐表現の禁止】:
-   【】や『』、「」などの不自然な囲み記号の多用や、「QOL爆上がり」「生活の質向上」「おすすめ商品」などの陳腐な定型句は禁止。「！」は1〜2回程度で感情と勢いを表現してください。
-6. 【出力フォーマット】:
-   余計な前置きや解説（「タイトル案：」等）は一切含めず、タイトル文字列のみを1行で出力してください。
+1. 【商品名・型番の明記（必須）】:
+   「{clean_title}」または「{search_keyword}」に含まれる具体的な商品名・ブランド名・型番を必ず冒頭〜前半に含めてください。
+2. 【価格・判断材料の明記】:
+   価格情報（{price_str}）がある場合はタイトルに自然に含め、「口コミ」「評判」「向く人・向かない人」「違い」など購入判断に直結する切り口を入れてください。
+3. 【誇張・AI臭い表現の禁止】:
+   「劇的に変わる」「極上」「至福」「QOL爆上がり」「徹底比較」「おすすめ○選」などの誇張や定型句は禁止です。
+4. 【文字数とフォーマット】:
+   28〜42文字程度に収め、余計な前置きや【】『』「」の多用は避け、タイトル文字列のみを1行で出力してください。
 """
         raw_title = self._call_llm_with_retries(prompt, system_prompt=system_prompt, min_length=20, task_name="Blog Title", item_context={**item, "clean_title": clean_title})
         clean_res = re.sub(r'<[^>]+>|[\"\'「」『』【】\n\r]', '', raw_title).strip()
