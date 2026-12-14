@@ -13,7 +13,7 @@ import urllib.parse
 from typing import Dict, Any, Optional
 
 def sanitize_title_words(t):
-    for a,b in [('使い心地','魅力'),('実感する','分かる'),('実感できる','分かる'),('使ってみて',''),('試してみた',''),('実際に使','使')]:
+    for a,b in [('使い心地',''),('実感する',''),('実感できる',''),('使ってみて',''),('試してみた',''),('実際に使','使')]:
         t=t.replace(a,b)
     return t
 
@@ -92,12 +92,10 @@ class ArticleGenerator:
         """
         api_flow = [
             ("Gemini API (Auto-Discovered)", lambda p, s: self._generate_with_gemini(p, s)),
-            ("Gemini API (Auto-Discovered)", lambda p, s: self._generate_with_gemini(p, s)),
-            ("Gemini API (Auto-Discovered)", lambda p, s: self._generate_with_gemini(p, s)),
         ]
 
         # 最大3ラウンド試行（モデル切替＋待機）
-        for attempt_round in range(1, 4):
+        for attempt_round in range(1, 3):
             print(f"--- 【{task_name}】LLM生成ラウンド {attempt_round}/3 開始 ---")
             for model_label, fn in api_flow:
                 try:
@@ -315,7 +313,7 @@ class ArticleGenerator:
 【最重要執筆ルール（離脱防止・CVR最大化・完全脱テンプレ）】:
 1. 【「アプリで検索し直される」スキを与えない（最重要）】:
    ・記事内で具体的な「商品名」「価格」「特典内容（ポイント倍率・プレゼント等）」をすべて書ききってしまうと、読者は「あとでいつものアプリで検索して買おう」と離脱してしまいます。
-   ・具体的な商品名や価格・セール特典はあえて本文中に書かず、製品の「圧倒的な魅力・使い心地・生活の変化・スペックの凄さ」のみを熱量高く伝えてください（※一般的なカテゴリー名・機能名は記載して問題ありません）。
+   ・商品名と楽天API価格は本文冒頭に明記し、製品の「圧倒的な魅力・使い心地・生活の変化・スペックの凄さ」のみを熱量高く伝えてください（※一般的なカテゴリー名・機能名は記載して問題ありません）。
    ・読者に「いまの在庫や最新価格、限定特典はどうなっているんだろう？」とリンク先を確認したくなる動機（理由）を残してください。
 
 2. 【中性的（ジェンダーレス）かつ少しフレンドリーな口調】:
@@ -398,7 +396,7 @@ class ArticleGenerator:
 【最重要執筆ルール（徹底的なポジティブ比較・アプリ検索離脱防止）】:
 1. 【「アプリで検索し直される」スキを与えない（最重要）】:
    ・記事内で具体的な「商品名」「価格」「特典内容」をすべて書ききってしまうと、読者は「なるほど、あとでいつものアプリで検索して買おう」と離脱してしまいます。
-   ・具体的な商品名や価格・セール特典はあえて本文中に書かず、製品の「圧倒的な魅力・使い心地・生活の変化・スペックの強み」のみを熱量高く伝えてください（※型番や品番、一般的な機能名・カテゴリー名は記載して問題ありません）。
+   ・商品名と楽天API価格は本文冒頭に明記し、製品の「圧倒的な魅力・使い心地・生活の変化・スペックの強み」のみを熱量高く伝えてください（※型番や品番、一般的な機能名・カテゴリー名は記載して問題ありません）。
    ・読者に「いまの在庫や最新価格、限定特典はどうなっているんだろう？」とリンク先を確認したくなる動機（理由）を残してください。
 2. 【デメリットは書かず、各商品の『ここが圧倒的に優れている』という強みを明確に】:
    ・「〇〇はここが惜しい」といった欠点探し・ネガティブな減点方式は完全に禁止です。
@@ -490,7 +488,7 @@ class ArticleGenerator:
                 if len(clean_images) >= 4:
                     break
         if not clean_images:
-            clean_images = ["https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&auto=format&fit=crop&q=80"]
+            clean_images = []
 
         genre = self._detect_genre(clean_title, search_keyword, caption)
 
@@ -501,9 +499,6 @@ class ArticleGenerator:
         else:
             _d=re.sub(r"[^0-9]","",str(price))
             price_label=f"{int(_d):,}円" if _d and int(_d)>0 else "0円"
-        if price_label in ("0円", "円", ""):
-            _m = re.search(r"([1-9][0-9,]{2,})円", title + " " + caption)
-            if _m: price_label = _m.group(1) + "円"
 
         prompt = f"""あなたは商品のスペックと公式情報をもとに、読者が「自分に合うか・失敗しないか」を記事内で判断できるように整理する誠実なレビュー編集者です。
 以下の商品情報をもとに、指定された構成で商品解説・購入判断記事を作成してください。
@@ -532,9 +527,9 @@ class ArticleGenerator:
   ],
   "sec2_title": "メリット・デメリットと失敗しないための注意点（■は不要）",
   "sec2_body": "この商品の強みと、逆に購入後に後悔しやすいポイント（耐荷重、サイズ感、組立・工具の有無、向かない用途など）を正直に比較して解説（2〜3段落、段落間は\\n\\nで区切る）",
-  "sec3_title": "同ジャンルの他モデル・競合品と比べたときの選び方（■は不要）",
+  "sec3_title": "同ジャンルの他モデル・競合品との比較ポイント（■は不要）",
   "sec3_body": "価格帯や機能面で迷いやすい一般的な競合・代替品と比べたとき、どんな基準でこちらを選ぶべきかを整理（2段落程度、段落間は\\n\\nで区切る）",
-  "faq_body": "よくある質問（Q&A形式で3問。数値や出典がある事実のみで回答し、根拠のない断定はしない。改行は\\n\\nで区切る）",
+  "faq_body": "よくある質問（必ずQ1.質問文 A1.回答文 Q2.質問文 A2.回答文 Q3.質問文 A3.回答文の形式で3組。数値や出典がある事実のみで回答し、根拠のない断定はしない。改行は\\n\\nで区切る）",
   "summary_body": "まとめ（最終的な購入判断のまとめと、納得できた人向けの自然な一言。1〜2段落、段落間は\\n\\nで区切る）"
 }}"""
 
@@ -795,14 +790,14 @@ class ArticleGenerator:
             errors.append("空の箇条書きがある")
         anchors = _re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', html, _re.S | _re.I)
         ctas = [(h, _re.sub(r"<[^>]+>", "", i).strip()) for h, i in anchors if any(w in _re.sub(r"<[^>]+>", "", i) for w in ["楽天", "Amazon", "Yahoo", "チェック", "見る", "購入"])]
-        if len(ctas) > 3:
+        if len(ctas) > 4:
             errors.append(f"CTAが多すぎる: {len(ctas)}箇所")
         if not ctas:
             errors.append("CTAがない")
         for href, label in ctas:
-            if "rakuten.co.jp" not in href.lower():
+            if "rakuten.co.jp" not in href.lower() and "amazon.co.jp" not in href.lower():
                 errors.append(f"CTA不一致: 楽天ブログなのに非楽天リンク {href[:60]}")
-            if "Amazon" in label or "Yahoo" in label:
+            if ("Amazon" in label and label.strip() != "Amazonでも同じ商品を探す") or "Yahoo" in label:
                 errors.append(f"CTA不一致: ラベル {label[:30]}")
         for _w in ['に変えた話','暮らしが変わった','使ってみた','買ってよかった','愛用しています', 'リピートしています', '手放せない', '試して分かった', '試してみた', '使ってみて', '実感できる', '実感する']:
             if _w in title or _w in text:
@@ -881,7 +876,7 @@ class ArticleGenerator:
                             if "1.5" in m_name:
                                 continue
                             # TTSや画像モデルなどテキスト生成に不適なモデルを除外
-                            if any(ex in m_name.lower() for ex in ["tts", "image", "embedding", "aqa"]):
+                            if not re.fullmatch(r"gemini-[0-9.]+-flash(-lite)?|gemini-flash(-lite)?-latest", m_name):
                                 continue
                             if m_name and (ver, m_name) not in valid_models:
                                 valid_models.append((ver, m_name))
@@ -905,19 +900,13 @@ class ArticleGenerator:
         else:
             # 最新対応モデルのローテーション（Gemini 4系優先）
             model_candidates = [
-                ("v1beta", "gemini-4-hydrogen"),
-                ("v1beta", "gemini-4-neon"),
-                ("v1beta", "gemini-4-carbon"),
-                ("v1beta", "gemini-4-argon"),
                 ("v1beta", "gemini-3.8-flash"),
                 ("v1beta", "gemini-3.7-flash"),
                 ("v1beta", "gemini-3.6-flash"),
                 ("v1beta", "gemini-3.5-flash"),
                 ("v1beta", "gemini-3.5-flash-lite"),
-                ("v1beta", "gemini-3.1-pro-preview"),
                 ("v1beta", "gemini-3.1-flash-lite"),
                 ("v1beta", "gemini-3-flash-preview"),
-                ("v1beta", "gemini-2.5-pro"),
                 ("v1beta", "gemini-2.5-flash"),
                 ("v1beta", "gemini-2.5-flash-lite"),
             ]
@@ -956,7 +945,7 @@ class ArticleGenerator:
 # === dai確定ルール品質ゲート (2026-12-15) ===
 import re as _re2
 from urllib.parse import quote as _quote2
-_BANNED2=["使い心地","選び方","使ってみ","試してみ","実際に使","購入し","買ってみ","我が家","体験","レビュー","検証","チェックした","分かった","実感","おすすめ","徹底解説","完全ガイド","ランキング","掘り下げ","買いなのか","気になる","必見","人気アイテム","話題の","最新モデル","2026年","今年の","の魅力","まとめ","劇的"]
+_BANNED2=["使い心地","選び方","使ってみ","試してみ","実際に使","購入し","買ってみ","暮らし","体験","レビュー","検証","チェックした","分かった","実感","おすすめ","徹底解説","完全ガイド","ランキング","掘り下げ","買いなのか","気になる","必見","人気アイテム","話題の","最新モデル","2026年","今年の","の魅力","まとめ","劇的"]
 _GENERIC2=["購入前に確認すべき","配送や返品","公式ページでご確認","仕様や付属品は","在庫や価格は変動","一般的な注意点","販売ページでご確認","メーカー保証","返品・交換の条件","送料や配送"]
 def _strip2(h):
  return _re2.sub(r"<[^>]+>"," ",h or "")
@@ -1018,7 +1007,7 @@ _orig_build2=ArticleGenerator.build_full_featured_article
 def _build_amazon2(self,item,*a,**kw):
  html=_orig_build2(self,item,*a,**kw)
  if "Amazonでも同じ商品を探す" not in html:
-  name=(item or {}).get("name") or (item or {}).get("itemName") or ""
+  name=(item or {}).get("clean_title") or (item or {}).get("name") or (item or {}).get("title") or (item or {}).get("search_keyword") or ""
   url="https://www.amazon.co.jp/s?k="+_quote2(str(name)[:60])
   html+=f'<p style="text-align:center;margin:16px 0;"><a href="{url}" target="_blank" rel="nofollow noopener" style="display:inline-block;padding:12px 24px;background:#ff9900;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;">Amazonでも同じ商品を探す</a></p>'
  return html
