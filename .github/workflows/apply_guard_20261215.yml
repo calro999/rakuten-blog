@@ -1,0 +1,46 @@
+name: Apply Guard 20261215
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Apply patch and verify
+        run: |
+          python fix_20261215_guard.py
+          python -m py_compile post_guard.py article_generator.py rakuten_blog_api.py auto_poster.py batch_runner.py test_generate.py
+          python - <<'PY'
+          import post_guard, json, os, time
+          # JST reset / cap logic unit check (no posting)
+          print('MAX', post_guard.DAILY_MAX_POSTS, 'MIN', post_guard.MIN_POST_INTERVAL_SEC, 'JITTER', post_guard.POST_JITTER_MAX_SEC)
+          assert post_guard.DAILY_MAX_POSTS == 20
+          assert post_guard.MIN_POST_INTERVAL_SEC >= 1800
+          st = post_guard.load_state(); print('state', st)
+          from article_generator import ArticleGenerator
+          g = ArticleGenerator.__new__(ArticleGenerator)
+          t = g.validate_and_fix_title('テストタイトルです', {'title': '電気ケトル', 'search_keyword': '電気ケトル', 'genre': 'キッチン用品'})
+          print('validate dict-item title:', t)
+          assert isinstance(t, str) and t
+          PY
+          grep -n "DAILY_MAX_POSTS\|MIN_POST_INTERVAL_SEC\|daily_posts.json" .github/workflows/rakuten_blog_auto_poster.yml .github/workflows/rakuten_blog_batch_poster.yml || true
+          grep -rn "reviewCount.*>= *30\|reviewAverage.*>= *4" auto_poster.py batch_runner.py || echo 'no review thresholds'
+      - name: Commit
+        run: |
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git add -A
+          git diff --cached --stat
+          if ! git diff --cached --quiet; then
+            git commit -m "fix: 30min+jitter interval, daily MAX 20 guard, title dict crash, remove review thresholds [skip ci]"
+            git pull --rebase origin main || true
+            git push origin main
+          fi
