@@ -28,7 +28,7 @@ for i, ln in enumerate(lines):
 s = ''.join(lines)
 # spec supplement before return res_html (build_full)
 anchor = '\n        return res_html\n'
-if '基本スペック' not in s and anchor in s:
+if '基本スペッ</h3>ク' not in s and anchor in s:
     ins = '\n        if "スペック" not in res_html and "<table" not in res_html:\n            res_html += f"<h3>基本スペック</h3><p>商品名：{clean_title}<br>価格：{price_label}（{today_str}時点）<br>販売元：{shop_name or \'楽天市場\'}<br>サイズ・重量・素材・型番などの詳細は販売ページの仕様欄で確認してください。</p>"\n'
     s = s.replace(anchor, ins + anchor, 1); print('spec supplement inserted')
 # validate strengthening
