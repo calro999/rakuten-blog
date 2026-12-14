@@ -1,0 +1,32 @@
+name: Apply Quality Fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Apply patch and syntax check
+        run: |
+          python fix_quality.py
+          python -m py_compile article_generator.py auto_poster.py audit_today.py
+          python - <<'PY'
+          from article_generator import ArticleGenerator
+          g = ArticleGenerator.__new__(ArticleGenerator)
+          ok, errs = g.validate_article_quality('テスト商品 3980円', '<p>PR</p>' + '本文'*400 + '<p>参考価格：0円</p>', {})
+          print('zero-yen gate:', ok, errs)
+          assert not ok
+          PY
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add article_generator.py audit_today.py .github/workflows/rakuten_blog_batch_poster.yml .github/workflows/rakuten_blog_auto_poster.yml
+          git diff --cached --stat
+          git diff --cached --quiet || git commit -m 'fix: sec1_body fallback, 0yen price parse, FAQ Q/A gate'
+          git push
