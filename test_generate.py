@@ -1,7 +1,16 @@
-import json,os,pathlib,sys,requests
+import json,os,pathlib,sys,requests,re
 from article_generator import ArticleGenerator
-from auto_poster import extract_image_urls,clean_product_name
 KEYWORDS=[("電気ケトル","キッチン家電"),("サーキュレーター","季節家電"),("電動歯ブラシ","美容家電"),("炊飯器","キッチン家電"),("空気清浄機","生活家電"),("除湿機","季節家電"),("掃除機","生活家電")]
+def extract_image_urls(raw):
+ urls=[]
+ for k in ("mediumImageUrls","smallImageUrls"):
+  for x in raw.get(k) or []:
+   u=x.get("imageUrl") if isinstance(x,dict) else x
+   if u: urls.append(u.split("?")[0])
+ return list(dict.fromkeys(urls))
+def clean_product_name(name):
+ s=re.sub(r"【[^】]*】|\[[^]]*\]","",name)
+ return re.sub(r"\s+"," ",s).strip()[:80]
 def fetch(kw):
  params={"applicationId":os.environ["RAKUTEN_APP_ID"],"affiliateId":os.getenv("RAKUTEN_AFFILIATE_ID",""),"keyword":kw,"hits":30,"sort":"-reviewCount","imageFlag":1,"format":"json"}
  if os.getenv("RAKUTEN_ACCESS_KEY"): params["accessKey"]=os.environ["RAKUTEN_ACCESS_KEY"]
