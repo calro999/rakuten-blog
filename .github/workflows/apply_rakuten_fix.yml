@@ -13,7 +13,7 @@ jobs:
           python-version: '3.11'
       - name: Apply patches
         run: |
-          python fix2.py
+          python fix3.py
           python -m py_compile article_generator.py auto_poster.py batch_runner.py audit_rakuten.py repair_rakuten2.py
           echo COMPILE_OK
       - name: Commit
@@ -23,5 +23,5 @@ jobs:
           git checkout -- .github/workflows || true
           git add -A
           git diff --cached --stat
-          git diff --cached --quiet || git commit -m "fix2: actual rakuten generator/poster/batch, price_label order, front image-price-performance"
+          git diff --cached --quiet || git commit -m "fix3: corrected rakuten patch"
           git push
