@@ -86,7 +86,7 @@ def main():
             title, html, genre, kw = got
             from datetime import datetime as _dt, timezone as _tz, timedelta as _td
             _d = _dt.now(_tz(_td(hours=9))).strftime("%Y%m%d")
-            edit_url = f"https://my.plaza.rakuten.co.jp/diary/update/public/?d_date={_d}&d_seq={seq}"
+            edit_url = f"https://my.plaza.rakuten.co.jp/diary/update/public/?d_date={_d}&d_seq={row['seq']}"
             print(f"編集画面へ: {edit_url}")
             page.goto(edit_url, wait_until="domcontentloaded", timeout=60000)
             page.wait_for_timeout(3000)
