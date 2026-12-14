@@ -37,7 +37,7 @@ def audit(url):
         if _ti > 0:
             text = text[:_ti]
     art = BeautifulSoup(html, "html.parser")
-    half = html[:len(html) // 2]
+    half = html[:int(len(html) * 0.7)]
     p = []
     if re.search(r'[0-9],[0-9][0-9][0-9][0-9],[0-9][0-9][0-9]円', text):
         p.append('malformed-price')

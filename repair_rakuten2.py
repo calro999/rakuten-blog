@@ -42,7 +42,7 @@ def generate_replacement(existing_titles, seed):
     for ci in range(len(cats)):
         genre, keywords = cats[(seed + ci) % len(cats)]
         for kw in keywords:
-            for item in fetch_rakuten_items(kw):
+            for item in fetch_rakuten_items(os.environ.get("RAKUTEN_APP_ID", ""), os.environ.get("RAKUTEN_ACCESS_KEY", ""), os.environ.get("RAKUTEN_AFFILIATE_ID", ""), kw):
                 if item["title"][:24] in " ".join(existing_titles):
                     continue
                 image_urls = extract_rakuten_highres_images(item, max_images=3)
