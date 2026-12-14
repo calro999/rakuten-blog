@@ -233,7 +233,7 @@ def run_batch():
     print("\n" + "=" * 60)
     print(f"🎉 Batch Process Finished! Total Target: {batch_count}")
     print(f"✅ Success: {success_count} / ❌ Failed: {fail_count}")
-    _expected = min(batch_count, max(0, 20 - today_count))
+    _expected = min(batch_count, max(0, 20 - (today_posts if isinstance(today_posts, int) else len(today_posts))))
     print(f"BATCH_RESULT posted={success_count} expected={_expected}")
     if success_count < _expected:
         raise SystemExit(1)

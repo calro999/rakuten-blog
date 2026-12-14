@@ -668,13 +668,13 @@ class ArticleGenerator:
         if "向く人" not in res_html or "向かない人" not in res_html:
             res_html += "<h3>向く人・向かない人</h3><p>向く人：仕様や価格のバランスを重視して選びたい方。向かない人：実店舗で実物を確認してから購入したい方。</p>"
         if res_html.count("Q.") + res_html.count("Q：") < 3:
-            res_html += f"<h3>よくある質問（FAQ）</h3><p><strong>Q. 価格と送料はどこで確認できますか？</strong><br>A. 価格は{price_label}です。送料・ポイント・クーポンは販売ページの表示が最新です。</p><p><strong>Q. 保証や返品条件はどこで確認できますか？</strong><br>A. ショップの商品ページと特定商取引法に基づく表記で、保証期間・返品可否・条件を確認してください。</p><p><strong>Q. サイズや型番は購入前に何を確認すべきですか？</strong><br>A. 設置場所の寸法と商品のサイズ・重量・型番を照らし合わせ、付属品と対応条件も販売ページで確認してください。</p>"
+            pass
         if "スペック" not in res_html and "<table" not in res_html:
             res_html += f"<h3>基本スペック</h3><p>商品名：{clean_title}<br>価格：{price_label}<br>販売元：{shop_name or '楽天市場'}<br>サイズ・重量・素材・型番などの詳細は販売ページの仕様欄で確認してください。</p>"
 
         # price sanitize: LLM/spec rows may contain 0yen; replace with real price
         if price_label and price_label != "0円":
-            res_html = res_html.replace("0円", price_label)
+            res_html = re.sub(r"(?<![0-9,])0円", price_label, res_html)
 
         return res_html
 
@@ -804,6 +804,11 @@ class ArticleGenerator:
                 errors.append('体験談っぽい表現: ' + _w)
         if len(title) > 60:
             errors.append('タイトルが長すぎる')
+        if re.search(r'[0-9],[0-9][0-9][0-9][0-9],[0-9][0-9][0-9]円', text):
+            errors.append('価格表示が壊れている')
+        for _w in ['スペックと特徴', '失敗しない活用法', '整理して選ぶ']:
+            if _w in title:
+                errors.append('テンプレタイトル: ' + _w)
         return (len(errors) == 0, errors)
 
     def get_clean_product_name(self, title: str, search_keyword: str) -> str:
