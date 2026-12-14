@@ -18,14 +18,7 @@ jobs:
         run: |
           pip install -q -r requirements.txt || pip install -q requests
           python fix_20261215_guard.py
-          python - <<'PY'
-          import re, pathlib
-          p = pathlib.Path('article_generator.py'); s = p.read_text(encoding='utf-8')
-          if s.count('isinstance(clean_title, dict)') < 2:
-              coerce = "        if isinstance(clean_title, dict):\n            _it = clean_title\n            clean_title = _it.get('clean_title') or _it.get('title') or ''\n            genre = ''\n            keyword = _it.get('search_keyword', '') or _it.get('keyword', '')\n        clean_title = str(clean_title or '')\n"
-              s, n = re.subn(r"(def validate_and_fix_title\(self[^)]*\)[^\n]*:\n)", r"\1" + coerce, s, count=1)
-              print('validate second pass inserted', n); p.write_text(s, encoding='utf-8')
-          PY
+          python fix_20261215_banned.py
           python -m py_compile post_guard.py article_generator.py rakuten_blog_api.py auto_poster.py batch_runner.py test_generate.py
           python - <<'PY'
           import post_guard
@@ -46,7 +39,7 @@ jobs:
           git add -A -- ':!.github/workflows'
           git diff --cached --stat
           if ! git diff --cached --quiet; then
-            git commit -m "fix: 30min+jitter interval, daily MAX 20 guard, title dict crash, remove review thresholds [skip ci]"
+            git commit -m "fix: banned title words coupon/experience [skip ci]"
             git pull --rebase origin main || true
             git push origin main
           fi
