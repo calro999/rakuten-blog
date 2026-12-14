@@ -23,7 +23,7 @@ CACHE_FILE = "posted_cache.txt"
 RECENT_CATEGORIES_FILE = "recent_categories.json"
 RECENT_KEYWORDS_FILE = "recent_keywords.json"
 DAILY_POSTS_FILE = "daily_posts.json"
-DAILY_MAX_PUBLIC_POSTS = 23
+DAILY_MAX_PUBLIC_POSTS = 20
 
 # 高需要・高成約率 厳選11カテゴリー（1日23件の中で同じジャンルが重ならないよう細分化＆幅拡大）
 EXPANDED_CATEGORIES = {
@@ -398,15 +398,30 @@ def extract_rakuten_highres_images(item: dict, max_images: int = 6) -> list:
         except Exception as e:
             print(f"Notice: Product page high-res image extraction skipped or timed out: {e}")
 
-    # 最低3枚、最大6枚に調整
-    if not images:
-        images = ["https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&auto=format&fit=crop&q=80"]
-    while len(images) < 3:
-        # 3枚未満の場合は既存画像を再利用
-        images.append(images[len(images) % len(images)])
+    # 画像URLの生存確認（HTTP 200 かつ Content-Type: image/*）
+    verified_images = []
+    for img_url in images:
+        try:
+            resp = requests.head(img_url, timeout=5, allow_redirects=True)
+            if resp.status_code == 405:
+                resp = requests.get(img_url, timeout=5, stream=True, allow_redirects=True)
+            ct = resp.headers.get("Content-Type", "").lower()
+            if resp.status_code == 200 and ct.startswith("image/"):
+                verified_images.append(img_url)
+            else:
+                print(f"Skipping broken image URL ({resp.status_code}, {ct}): {img_url}")
+        except Exception as e:
+            print(f"Skipping unreachable image URL ({e}): {img_url}")
 
-    print(f"Successfully prepared {len(images[:max_images])} high-resolution images for article.")
-    return images[:max_images]
+    if not verified_images:
+        print("Warning: No verified Rakuten product images found for this item.")
+        return []
+
+    while len(verified_images) < 3:
+        verified_images.append(verified_images[len(verified_images) % len(verified_images)])
+
+    print(f"Successfully prepared {len(verified_images[:max_images])} verified high-resolution images for article.")
+    return verified_images[:max_images]
 
 def get_mock_items(keyword: str) -> list:
     """ドライラン用のモックデータを生成。"""

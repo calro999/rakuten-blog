@@ -619,6 +619,12 @@ class RakutenBlogAPI:
                     self.last_post_type = "draft"
                 
                 confirm_selectors = [
+                    'button:has-text("このまま公開")',
+                    'a:has-text("このまま公開")',
+                    'input[value*="このまま公開"]',
+                    '.ui-dialog button:has-text("公開")',
+                    '[role="dialog"] button:has-text("公開")',
+                    '.modal button:has-text("公開")',
                     'input[type="submit"][value*="掲載"]',
                     'input[type="submit"][value*="登録"]',
                     'button:has-text("掲載")',
@@ -627,6 +633,21 @@ class RakutenBlogAPI:
                     'input[value*="公開"]'
                 ]
                 
+                # ブロ活広告確認モーダルが出ている場合の確実なクリック
+                if "ブロ活広告の設置をお忘れではないですか" in page.locator('body').inner_text():
+                    print("Detected Brokatsu ad confirmation modal. Clicking modal '公開する' button...")
+                    modal_pub = page.locator('button:has-text("公開する"), a:has-text("公開する"), input[value="公開する"]').last
+                    if modal_pub.is_visible(timeout=3000):
+                        modal_pub.scroll_into_view_if_needed()
+                        time.sleep(0.5)
+                        modal_pub.click(force=True)
+                        try:
+                            page.wait_for_load_state("domcontentloaded", timeout=15000)
+                        except Exception:
+                            pass
+                        time.sleep(6)
+                        current_url = page.url
+
                 for selector in confirm_selectors:
                     try:
                         btn = page.locator(selector).first
@@ -656,12 +677,12 @@ class RakutenBlogAPI:
                     print("Diary post completed successfully (confirmed by UI message)!")
                 else:
                     # Look for potential error messages on the page
-                    error_msg = page.locator('.error, .error-msg, .alert-danger, .err_msg').first
+                    error_msg = page.locator('.error, .error-msg, .alert-danger, .err_msg, .modErr, .errTxt, [class*="error"], [class*="err"]').first
                     if error_msg.is_visible(timeout=2000):
                         print(f"Error detected on page: {error_msg.text_content().strip()}")
                     else:
                         # ページ内のテキストを一部ログ出力してデバッグしやすくする
-                        body_snippet = page.locator('body').inner_text()[:400].replace('\n', ' ')
+                        body_snippet = page.locator('body').inner_text()[:600].replace('\n', ' ')
                         print(f"Notice: Success keyword not explicitly matched. Page body snippet: {body_snippet}")
                         # URLが変わっているか、あるいはフォーム送信後にエラーが表示されていなければ成功と判定
                         if "write" not in current_url or "success" in current_url.lower():
