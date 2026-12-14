@@ -5,6 +5,11 @@ on:
     # 毎日0:00(JST) = 15:00(UTC) に開始し、20分ごとに実行 (*/20)
     - cron: '*/20 * * * *'
   workflow_dispatch: # 手動実行も可能にします
+    inputs:
+      post_mode:
+        description: '投稿モード（publish または draft）'
+        required: false
+        default: 'publish'
 
 jobs:
   post:
@@ -45,6 +50,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           HF_API_KEY: ${{ secrets.HF_API_KEY }}
+          POST_MODE: ${{ github.event.inputs.post_mode || 'publish' }}
         run: |
           python auto_poster.py
 

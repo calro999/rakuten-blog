@@ -724,6 +724,9 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
             post_mode = "draft"
             allow_publish_fallback = False
 
+    if os.environ.get("POST_MODE", "").strip().lower() == "draft":
+        post_mode = "draft"
+        allow_publish_fallback = False
     print(f"Posting to Rakuten Blog (Target Mode: {post_mode}, Allow Fallback: {allow_publish_fallback})...")
     cat_label = CATEGORY_NAMES.get(selected_cat, "暮らし・インテリア")
     theme_genre_id = CATEGORY_THEME_GENRES.get(selected_cat, "600")
