@@ -1,0 +1,26 @@
+name: Audit Rakuten Today
+on:
+  workflow_dispatch:
+    inputs:
+      target_date:
+        description: 'YYYYMMDD (blank=today JST)'
+        required: false
+        default: ''
+      strict:
+        description: '1=require exactly 20 all pass'
+        required: false
+        default: '0'
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests beautifulsoup4
+      - name: Audit
+        env:
+          TARGET_DATE: ${{ inputs.target_date }}
+          STRICT: ${{ inputs.strict }}
+        run: python -u audit_today.py
