@@ -83,20 +83,12 @@ class ArticleGenerator:
 
     def _call_llm_with_retries(self, prompt: str, system_prompt: Optional[str] = None, min_length: int = 100, task_name: str = "Generation", item_context: Optional[Dict[str, Any]] = None) -> str:
         """
-        Gemini（動的自動検出モデル）、OpenRouter（最新無料モデル群）、GitHub Models、HuggingFaceの
         複数のAIプロバイダを順次自動切替しながら、成功するまで粘り強く再試行する。
         """
         api_flow = [
             ("Gemini API (Auto-Discovered)", lambda p, s: self._generate_with_gemini(p, s)),
-            ("OpenRouter (nemotron-3.5-lightning:free)", lambda p, s: self._generate_with_openrouter(p, s, model_name="nvidia/nemotron-3.5-lightning:free")),
-            ("OpenRouter (gemma-4-26b-a4b-it:free)", lambda p, s: self._generate_with_openrouter(p, s, model_name="google/gemma-4-26b-a4b-it:free")),
-            ("OpenRouter (gemma-4-31b-it:free)", lambda p, s: self._generate_with_openrouter(p, s, model_name="google/gemma-4-31b-it:free")),
-            ("OpenRouter (liquid-lfm-2.5:free)", lambda p, s: self._generate_with_openrouter(p, s, model_name="liquid/lfm-2.5-2.6b:free")),
-            ("GitHub Models (gpt-4o-mini)", lambda p, s: self._generate_with_github_models(p, s, model_name="gpt-4o-mini")),
-            ("GitHub Models (gpt-4o)", lambda p, s: self._generate_with_github_models(p, s, model_name="gpt-4o")),
-            ("GitHub Models (Phi-3.5-mini)", lambda p, s: self._generate_with_github_models(p, s, model_name="Phi-3.5-mini-instruct")),
-            ("HuggingFace (Qwen-2.5-72B)", self._generate_with_huggingface),
-            ("Pollinations AI (Fast)", self._generate_with_pollinations),
+            ("Gemini API (Auto-Discovered)", lambda p, s: self._generate_with_gemini(p, s)),
+            ("Gemini API (Auto-Discovered)", lambda p, s: self._generate_with_gemini(p, s)),
         ]
 
         # 最大3ラウンド試行（モデル切替＋待機）
@@ -945,146 +937,3 @@ class ArticleGenerator:
                 print(f"DEBUG: 【Gemini API ({ver}/{model})】通信エラー: {e}")
         return None
 
-    def _generate_with_openrouter(self, prompt: str, system_prompt: Optional[str] = None, model_name: Optional[str] = None) -> Optional[str]:
-        api_key = os.environ.get("OPENROUTER_API_KEY")
-        if not api_key:
-            return None
-        
-        sys_msg = system_prompt or "あなたは読者の日常の悩みに寄り添い、商品のリアルな使い心地・具体的なメリット・注意点を本音で伝える凄腕の暮らしブロガーです。AI特有の抽象的な美辞麗句や説明書のような機械的表現は完全に排除し、自然で説得力のある日本語のHTML本文のみを出力します。"
-        url = "https://openrouter.ai/api/v1/chat/completions"
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-        models = [model_name] if model_name else [
-            "nvidia/nemotron-3.5-lightning:free",
-            "liquid/lfm-2.5-2.6b:free",
-            "google/gemma-4-26b-a4b-it:free",
-            "google/gemma-4-31b-it:free",
-            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
-        ]
-        
-        for model in models:
-            payload = {
-                "model": model,
-                "messages": [
-                    {"role": "system", "content": sys_msg},
-                    {"role": "user", "content": prompt}
-                ],
-                "temperature": 0.7
-            }
-            try:
-                resp = requests.post(url, headers=headers, json=payload, timeout=30)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    try:
-                        content = data["choices"][0]["message"]["content"]
-                        if content and len(content.strip()) > 5:
-                            return content
-                    except KeyError:
-                        pass
-                else:
-                    err_msg = self._translate_error_message(f"OpenRouter ({model})", resp.status_code, resp.text)
-                    print(f"DEBUG: {err_msg}")
-            except Exception as e:
-                print(f"DEBUG: OpenRouter ({model}) 通信エラー: {e}")
-        return None
-
-    def _generate_with_github_models(self, prompt: str, system_prompt: Optional[str] = None, model_name: str = "gpt-4o-mini") -> Optional[str]:
-        token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-        if not token:
-            return None
-        
-        sys_msg = system_prompt or "あなたは読者の日常の悩みに寄り添い、商品のリアルな使い心地・具体的なメリット・注意点を本音で伝える凄腕の暮らしブロガーです。AI特有の抽象的な美辞麗句や説明書のような機械的表現は完全に排除し、自然で説得力のある日本語のHTML本文のみを出力します。"
-        url = "https://models.github.ai/inference/chat/completions"
-        headers = {
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/json"
-        }
-        payload = {
-            "model": model_name,
-            "messages": [
-                {"role": "system", "content": sys_msg},
-                {"role": "user", "content": prompt}
-            ],
-            "temperature": 0.7
-        }
-        try:
-            resp = requests.post(url, headers=headers, json=payload, timeout=30)
-            if resp.status_code == 200:
-                try:
-                    return resp.json()["choices"][0]["message"]["content"]
-                except (KeyError, IndexError):
-                    return None
-            else:
-                err_msg = self._translate_error_message(f"GitHub Models ({model_name})", resp.status_code, resp.text)
-                print(f"DEBUG: {err_msg}")
-        except Exception as e:
-            print(f"DEBUG: GitHub Models ({model_name}) 通信エラー: {e}")
-        return None
-
-    def _generate_with_huggingface(self, prompt: str, system_prompt: Optional[str] = None) -> Optional[str]:
-        api_key = os.environ.get("HF_API_KEY") or os.environ.get("HF_TOKEN")
-        if not api_key:
-            return None
-        
-        sys_msg = system_prompt or "あなたは読者の日常の悩みに寄り添い、商品のリアルな使い心地・具体的なメリット・注意点を本音で伝える凄腕の暮らしブロガーです。AI特有の抽象的な美辞麗句や説明書のような機械的表現は完全に排除し、自然で説得力のある日本語のHTML本文のみを出力します。"
-        model_id = "Qwen/Qwen2.5-72B-Instruct"
-        url = f"https://api-inference.huggingface.co/models/{model_id}"
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-        payload = {
-            "inputs": f"<|im_start|>system\n{sys_msg}<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
-            "parameters": {
-                "max_new_tokens": 1500,
-                "temperature": 0.7
-            }
-        }
-        try:
-            resp = requests.post(url, headers=headers, json=payload, timeout=45)
-            if resp.status_code == 200:
-                data = resp.json()
-                try:
-                    text = data[0]["generated_text"]
-                    if "assistant\n" in text:
-                        return text.split("assistant\n")[-1]
-                    return text
-                except (KeyError, IndexError):
-                    return None
-        except Exception:
-            pass
-        return None
-
-    def _generate_with_pollinations(self, prompt: str, system_prompt: Optional[str] = None) -> Optional[str]:
-        sys_msg = system_prompt or "あなたは読者の日常の悩みに寄り添い、商品のリアルな使い心地・具体的なメリット・注意点を本音で伝える凄腕の暮らしブロガーです。AI特有の抽象的な美辞麗句や説明書のような機械的表現は完全に排除し、自然で説得力のある日本語のHTML本文のみを出力します。"
-        url = "https://text.pollinations.ai/"
-        payload = {
-            "messages": [
-                {"role": "system", "content": sys_msg},
-                {"role": "user", "content": prompt}
-            ],
-            "model": "openai-fast"
-        }
-        try:
-            resp = requests.post(url, json=payload, timeout=40)
-            if resp.status_code == 200:
-                text = resp.text.strip()
-                # JSONラッパーやreasoningが含まれる場合のクレンジング
-                if text.startswith("{") and "content" in text:
-                    try:
-                        parsed = json.loads(text, strict=False)
-                        if isinstance(parsed, dict) and "content" in parsed:
-                            text = str(parsed["content"]).strip()
-                    except Exception:
-                        m = re.search(r'"content"\s*:\s*"(.*?)"(?:\s*,\s*"[a-zA-Z_]+":|\s*})', text, flags=re.DOTALL)
-                        if m:
-                            text = m.group(1).replace(r'\"', '"').replace(r'\n', '\n')
-                # 思考タグの除去
-                text = re.sub(r'<think>.*?</think>', '', text, flags=re.DOTALL).strip()
-                if text and len(text) > 10:
-                    return text
-        except Exception as e:
-            print(f"DEBUG: Pollinations AI failed: {e}")
-        return None
