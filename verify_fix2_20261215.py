@@ -35,6 +35,13 @@ for line in ['.env','session.json','session_base64.txt','__pycache__/','test_out
 write('.gitignore',gi)
 print('CHANGED',changed)
 
+s=read('article_generator.py')
+s=re.sub(r'.*if price_label in \("0円".*\n','',s)
+write('article_generator.py',s);print('PRICE_FALLBACK_REMOVED')
+
+
+
+
 p='article_generator.py';s=read(p)
 s=s.replace('if any(ex in m_name.lower() for ex in ["tts", "image", "embedding", "aqa"]):','if not re.fullmatch(r"gemini-[0-9.]+-flash(-lite)?|gemini-flash(-lite)?-latest", m_name):')
 s=re.sub(r'.*"(?:gemini-4-[^"]+|gemini-[^"]*pro[^"]*)".*\n','',s)
