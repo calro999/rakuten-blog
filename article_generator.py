@@ -624,40 +624,51 @@ class ArticleGenerator:
         else:
             alt_suffixes = ["全体像", "使用イメージ", "機能・ディテール", "活用シーン"]
 
+        lead_html = to_p_tags(data.get("lead", ""))
+        sec2_title = data.get("sec2_title") or "メリット・デメリットと失敗しないための注意点"
+        sec2_html = to_p_tags(data.get("sec2_body", ""))
+        sec3_title = data.get("sec3_title") or "使い勝手と注意点"
+        sec3_html = to_p_tags(data.get("sec3_body", ""))
+        faq_html = to_p_tags(data.get("faq_body", ""))
+        summary_html = to_p_tags(data.get("summary_body", ""))
+        _rows = [r for r in (data.get("spec_rows") or []) if isinstance(r, dict) and str(r.get("item", "")).strip() not in ("型番", "取得日", "情報取得日") and str(r.get("value", "")).strip() not in ("", "0円")]
+        if not any(str(r.get("item", "")).strip() == "価格" for r in _rows):
+            _rows.insert(0, {"item": "価格", "value": price_label})
+        spec_html = "<table>" + "".join(f"<tr><th>{r.get('item', '')}</th><td>{r.get('value', '')}</td></tr>" for r in _rows) + "</table>"
         parts = []
         parts.append('<p style="font-size:12px;color:#888;margin:0 0 8px;">PR</p>')
         if lead_html:
             parts.append(lead_html)
         parts.append('<div style="background:#f7f7f7;border-radius:8px;padding:12px 16px;margin:12px 0;"><p style="margin:0 0 6px;"><strong>向く人：</strong>価格と使い勝手のバランスを重視し、毎日の暮らしを少し楽にしたい人</p><p style="margin:0;"><strong>向かない人：</strong>実物を手に取って質感を確認してから買いたい人</p></div>')
         if image_urls:
-            parts.append(make_image_html(image_urls[0], clean_title))
+            parts.append(make_img_html(image_urls[0], clean_title))
         parts.append(f'<div style="text-align:center;background:#fff8e1;border:2px solid #f0b429;border-radius:8px;padding:12px;margin:12px 0;"><span style="font-size:13px;color:#666;">価格</span><br><span style="font-size:28px;font-weight:bold;color:#d32f2f;">{price_label}</span></div>')
         if sec2_title:
-            parts.append(f'<h2>{html.escape(sec2_title)}</h2>')
+            parts.append(f'<h2>{sec2_title}</h2>')
         if sec2_html:
             parts.append(sec2_html)
-        parts.append(make_cta_html(affiliate_url, f'楽天市場で価格・在庫を確認する（{price_label}）'))
+        parts.append(make_cta_html(f'楽天市場で価格・在庫を確認する（{price_label}）'))
         if spec_html:
             parts.append('<h2>基本情報</h2>')
             parts.append(spec_html)
         if len(image_urls) > 1:
-            parts.append(make_image_html(image_urls[1], clean_title))
+            parts.append(make_img_html(image_urls[1], clean_title))
         if sec3_title:
-            parts.append(f'<h2>{html.escape(sec3_title)}</h2>')
+            parts.append(f'<h2>{sec3_title}</h2>')
         if sec3_html:
             parts.append(sec3_html)
         if len(image_urls) > 2:
-            parts.append(make_image_html(image_urls[2], clean_title))
-        parts.append(make_cta_html(affiliate_url, '楽天市場で詳しく見る'))
+            parts.append(make_img_html(image_urls[2], clean_title))
+        parts.append(make_cta_html('楽天市場で詳しく見る'))
         if faq_html:
             parts.append('<h2>よくある質問</h2>')
             parts.append(faq_html)
         if len(image_urls) > 3:
-            parts.append(make_image_html(image_urls[3], clean_title))
+            parts.append(make_img_html(image_urls[3], clean_title))
         if summary_html:
             parts.append('<h2>まとめ</h2>')
             parts.append(summary_html)
-        parts.append(make_cta_html(affiliate_url, f'楽天市場で購入する（{price_label}）'))
+        parts.append(make_cta_html(f'楽天市場で購入する（{price_label}）'))
         res_html = "".join(parts)
         if "デメリット" not in res_html and "注意点" not in res_html:
             res_html += "<h3>デメリット・注意点</h3><p>購入前にサイズ・仕様・設置スペースおよび販売元の保証条件を必ず確認してください。</p>"

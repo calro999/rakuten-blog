@@ -160,6 +160,8 @@ def run_batch():
         )
 
         time.sleep(2)
+        if gen_input.get("llm_failed"):
+            print("LLM failed, skip product"); posted_cache.add(target_item["itemCode"]); fail_count += 1; continue
         blog_title = article_gen.generate_blog_title(gen_input)
         print(f"Generated Title: {blog_title}")
 
