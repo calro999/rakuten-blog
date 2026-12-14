@@ -1,0 +1,31 @@
+name: Fix Batch Runner
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch batch_runner (cap 20, replenish until target)
+        run: |
+          python - <<'PY'
+          import pathlib
+          p = pathlib.Path('batch_runner.py'); s = p.read_text()
+          s = s.replace('if batch_count > 5:', 'if batch_count > 20:')
+          s = s.replace('batch_count = 5', 'batch_count = 20')
+          old = 'for i in range(1, batch_count + 1):'
+          new = 'for i in range(1, batch_count * 3 + 1):\n        if success_count >= batch_count:\n            break'
+          assert old in s
+          s = s.replace(old, new)
+          p.write_text(s); print('patched')
+          PY
+          python -m py_compile batch_runner.py
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add batch_runner.py
+          git diff --cached --quiet || git commit -m 'fix: batch cap 20 and replenish until target count'
+          git push
