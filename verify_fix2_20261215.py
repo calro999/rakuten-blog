@@ -34,6 +34,24 @@ for line in ['.env','session.json','session_base64.txt','__pycache__/','test_out
  if line not in gi.splitlines(): gi+=line+'\n'
 write('.gitignore',gi)
 print('CHANGED',changed)
+
+p='article_generator.py';s=read(p)
+s=s.replace('if any(ex in m_name.lower() for ex in ["tts", "image", "embedding", "aqa"]):','if not re.fullmatch(r"gemini-[0-9.]+-flash(-lite)?|gemini-flash(-lite)?-latest", m_name):')
+s=re.sub(r'.*"(?:gemini-4-[^"]+|gemini-[^"]*pro[^"]*)".*\n','',s)
+s=re.sub(r'([^\n]*Auto-Discovered[^\n]*\n)(\1)+',r'\1',s)
+s=s.replace('for attempt_round in range(1, 4):','for attempt_round in range(1, 3):')
+s=s.replace("('使い心地','魅力')","('使い心地','')").replace("('実感する','分かる')","('実感する','')").replace("('実感できる','分かる')","('実感できる','')")
+s=s.replace('具体的な商品名や価格・セール特典はあえて本文中に書かず、','商品名と楽天API価格は本文冒頭に明記し、')
+s=re.sub(r'clean_images = \["https://images\.unsplash\.com[^]]*\]','clean_images = []',s)
+s=re.sub(r'.*_m = re\.search.*\n','',s)
+s=re.sub(r'.*if _m: price_label.*\n','',s)
+s=s.replace('よくある質問（Q&A形式で3問。','よくある質問（必ずQ1.質問文 A1.回答文 Q2.質問文 A2.回答文 Q3.質問文 A3.回答文の形式で3組。')
+s=s.replace('同ジャンルの他モデル・競合品と比べたときの選び方','同ジャンルの他モデル・競合品との比較ポイント')
+s=s.replace('if len(ctas) > 3:','if len(ctas) > 4:')
+s=s.replace('if "rakuten.co.jp" not in href.lower():','if "rakuten.co.jp" not in href.lower() and "amazon.co.jp" not in href.lower():')
+s=s.replace('if "Amazon" in label or "Yahoo" in label:','if ("Amazon" in label and label.strip() != "Amazonでも同じ商品を探す") or "Yahoo" in label:')
+s=s.replace('name=(item or {}).get("name") or (item or {}).get("itemName") or ""','name=(item or {}).get("clean_title") or (item or {}).get("name") or (item or {}).get("title") or (item or {}).get("search_keyword") or ""')
+write(p,s);print('RAKUTEN_PATCH2_DONE')
 GATE=r'''
 # === dai確定ルール品質ゲート (2026-12-15) ===
 import re as _re2
