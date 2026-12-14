@@ -13,7 +13,7 @@ MODE = os.environ.get("MODE", "repair")
 def collect_today():
     import audit_rakuten
     rows = []; missing = 0; seen = {}
-    for seq in range(1, 81):
+    for seq in range(0, 81):
         url = f"https://plaza.rakuten.co.jp/{audit_rakuten.BLOG}/diary/{DATE}{seq:04d}/"
         try:
             res = audit_rakuten.audit(url)
@@ -50,7 +50,7 @@ def generate_replacement(existing_titles, seed):
                 gen_input["search_keyword"] = kw
                 gen_input["existing_titles"] = existing_titles
                 clean_title = gen._extract_clean_title(item["title"])
-                title = gen.generate_blog_title(gen_input, genre, kw)
+                title = gen.generate_blog_title(gen_input)
                 title = gen.validate_and_fix_title(title, clean_title, gen_input)
                 html = gen.build_full_featured_article(gen_input, image_urls, item["affiliateUrl"])
                 ok, errs = gen.validate_article_quality(title, html, gen_input)

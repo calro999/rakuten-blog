@@ -75,7 +75,7 @@ def audit(url):
 def main():
     total = passed = missing = 0
     seen_sigs = {}
-    for seq in range(1, 81):
+    for seq in range(0, 81):
         url = f"https://plaza.rakuten.co.jp/{BLOG}/diary/{DATE}{seq:04d}/"
         try:
             res = audit(url)
