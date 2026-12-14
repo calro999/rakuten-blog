@@ -1,0 +1,32 @@
+name: Test Generate (no publish)
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: count
+        default: '3'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests beautifulsoup4
+      - name: Generate only (no publish)
+        env:
+          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID }}
+          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY }}
+          RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TEST_COUNT: ${{ inputs.count }}
+        run: python test_generate.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-articles
+          path: test_output/
