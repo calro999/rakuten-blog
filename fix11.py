@@ -28,3 +28,15 @@ for f in ['auto_poster.py','batch_runner.py']:
     open(f,'w',encoding='utf-8').write(t)
     print(f,'thresholds removed')
 print('FIX11 DONE')
+b=open('batch_runner.py',encoding='utf-8').read()
+if 'BATCH_RESULT' not in b:
+    out=[]
+    for ln in b.splitlines():
+        out.append(ln)
+        if 'Batch finished' in ln:
+            ind=ln[:len(ln)-len(ln.lstrip())]
+            out.append(ind+'print(f"BATCH_RESULT posted={success_count} expected={count}")')
+            out.append(ind+'if success_count < count:')
+            out.append(ind+'    raise SystemExit(1)')
+    open('batch_runner.py','w',encoding='utf-8').write(chr(10).join(out)+chr(10))
+    print('batch exit patched')
