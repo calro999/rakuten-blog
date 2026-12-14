@@ -258,6 +258,16 @@ class ArticleGenerator:
         return [p.strip() for p in paras if p.strip()]
 
     def _build_safe_genre_title(self, item, clean_title=None, genre='', keyword=''):
+        if isinstance(clean_title, dict):
+            _it = clean_title
+            clean_title = _it.get('clean_title') or _it.get('title') or ''
+            genre = genre or _it.get('genre', '') or _it.get('category', '')
+            keyword = keyword or _it.get('search_keyword', '') or _it.get('keyword', '')
+        if isinstance(genre, dict):
+            genre = genre.get('genre') or genre.get('name') or ''
+        if isinstance(keyword, dict):
+            keyword = keyword.get('search_keyword') or keyword.get('keyword') or keyword.get('name') or ''
+        clean_title = str(clean_title or ''); genre = str(genre or ''); keyword = str(keyword or '')
         clean_title = clean_title or self._extract_clean_title(item.get('title','')) or genre or '暮らしのアイテム'
         keyword = keyword or item.get('search_keyword') or genre
         import hashlib
@@ -723,6 +733,12 @@ class ArticleGenerator:
         return False
 
     def validate_and_fix_title(self, title: str, clean_title: str, max_len: int = 45) -> str:
+        if isinstance(clean_title, dict):
+            _it = clean_title
+            clean_title = _it.get('clean_title') or _it.get('title') or ''
+            genre = ''
+            keyword = _it.get('search_keyword', '') or _it.get('keyword', '')
+        clean_title = str(clean_title or '')
         title = re.sub(r'[【】\[\]]', '', title).strip()
         if len(title) > max_len:
             title = title[:max_len].rstrip("、。・ ")

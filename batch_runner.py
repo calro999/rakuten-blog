@@ -202,7 +202,7 @@ def run_batch():
                 success_count += 1
                 print("POST_INTERVAL wait 600s")
                 if success_count < batch_count:
-                    time.sleep(600)
+                    pass  # interval enforced by post_guard (30min+ jitter) in post_entry
                 used_titles.append(blog_title)
                 if blog_api.last_post_type == "publish":
                     new_count = increment_today_post_count()

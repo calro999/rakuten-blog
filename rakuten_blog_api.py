@@ -1,3 +1,4 @@
+import post_guard
 import os
 import time
 import base64
@@ -698,5 +699,7 @@ class RakutenBlogAPI:
             if session_path and session_path != self.session_file and os.path.exists(session_path):
                 os.remove(session_path)
 
+        if success:
+            post_guard.record_post(posted_as_publish=(getattr(self, 'last_post_type', post_mode) == 'publish'))
         return success
 
