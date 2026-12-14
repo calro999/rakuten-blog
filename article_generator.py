@@ -494,7 +494,8 @@ class ArticleGenerator:
         if price and str(price).replace(",", "").isdigit():
             price_label = f"{int(re.sub(r'[^0-9]', '', str(price)) or 0):,}円"
         else:
-            price_label = str(price) if price else "0円"
+            _d=re.sub(r"[^0-9]","",str(price))
+            price_label=f"{int(_d):,}円" if _d and int(_d)>0 else "0円"
         if price_label in ("0円", "円", ""):
             _m = re.search(r"([1-9][0-9,]{2,})円", title + " " + caption)
             if _m: price_label = _m.group(1) + "円"
