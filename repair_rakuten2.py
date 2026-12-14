@@ -35,10 +35,10 @@ def collect_today():
     return rows
 
 def generate_replacement(existing_titles, seed):
-    from auto_poster import SEARCH_CATEGORIES, fetch_rakuten_items, extract_image_urls
+    from auto_poster import EXPANDED_CATEGORIES, fetch_rakuten_items, extract_image_urls
     from article_generator import ArticleGenerator
     gen = ArticleGenerator()
-    cats = list(SEARCH_CATEGORIES.items())
+    cats = list(EXPANDED_CATEGORIES.items())
     for ci in range(len(cats)):
         genre, keywords = cats[(seed + ci) % len(cats)]
         for kw in keywords:
