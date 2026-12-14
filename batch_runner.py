@@ -200,6 +200,9 @@ def run_batch():
             if success:
                 print(f"✅ Article {i} saved/posted successfully!")
                 success_count += 1
+                print("POST_INTERVAL wait 600s")
+                if success_count < count:
+                    time.sleep(600)
                 used_titles.append(blog_title)
                 if blog_api.last_post_type == "publish":
                     new_count = increment_today_post_count()
