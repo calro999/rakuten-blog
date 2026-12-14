@@ -287,10 +287,13 @@ def fetch_rakuten_items(app_id: str, access_key: str, affiliate_id: str, keyword
 
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, context=ctx, timeout=15) as response:
+            print(f"[RakutenAPI] keyword={keyword} status={response.status}")
             data = json.loads(response.read().decode("utf-8"))
             items = []
             for entry in data.get("Items", []):
                 item_data = entry.get("Item", {})
+                if int(item_data.get("itemPrice") or 0) <= 0 or not item_data.get("mediumImageUrls"):
+                    continue
                 if item_data:
                     # 高解像度画像URLの収集（?_ex=... を除去して原寸高解像度化）
                     api_images = []
@@ -438,87 +441,18 @@ def get_mock_items(keyword: str) -> list:
     ]
 
 def generate_room_comment_with_llm(item) -> str:
-    title = item.get("title")
-    price = item.get("price")
-    
-    prompt = f"""以下の商品情報を基にして、思わず欲しくなる・目を引く「楽天ROOM用の魅力的な1〜3行の短い紹介文（キャッチコピー・煽り文）」を作成してください。
-【商品名】: {title[:60]}
-【価格】: {price}
-
-【必須ルール】
-1. 長さは改行を含めて厳格に1〜3行（60〜130文字程度）。長文やブログのコピペのような説明調は一切禁止。
-2. 読んだ瞬間に「これ欲しい！」「使ってみたい！」と直感的に思わせる魅力的なフック・感情を動かす煽りやベネフィットを入れること。
-3. 「詳細は楽天市場で」「こちらからチェック」などの案内文やURL誘導は一切入れないこと。
-4. 自然な絵文字を1〜3個使用。ハッシュタグは関連するものを2〜3個（末尾に #楽天市場 を含める）。
-5. 出力はコメント本文のみ（前置きや解説、引用符などは不要）。
-"""
-
-    system_message = (
-        "あなたは楽天ROOMで抜群の購買意欲をそそるカリスマインフルエンサーです。"
-        "無駄な説明を削ぎ落とし、商品の最大の魅力や使うことで得られる感動を凝縮した、"
-        "思わず欲しくなるような心惹かれる1〜3行のキャッチコピー・紹介文を作成してください。"
-    )
-
-    def clean_room_text(text):
-        cleaned = text.replace("```", "").strip().strip("\'\"")
-        for ban in ["詳細は楽天市場", "楽天市場でチェック", "詳細はこちら", "こちらからチェック", "チェックしてみてください"]:
-            cleaned = cleaned.replace(ban, "")
-        return cleaned.strip()
-
-    # 1. GitHub Models API
-    github_token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if github_token:
-        try:
-            print("Attempting to generate ROOM comment with GitHub Models API...")
-            headers = {
-                "Authorization": f"Bearer {github_token}",
-                "Content-Type": "application/json"
-            }
-            payload = {
-                "model": "openai/gpt-4o-mini",
-                "messages": [
-                    {"role": "system", "content": system_message},
-                    {"role": "user", "content": prompt}
-                ],
-                "temperature": 0.85,
-                "max_tokens": 200
-            }
-            response = requests.post("https://models.github.ai/inference/chat/completions", headers=headers, json=payload, timeout=25)
-            if response.status_code == 200:
-                text = clean_room_text(response.json()["choices"][0]["message"]["content"])
-                if len(text) >= 15:
-                    return text
-        except Exception as e:
-            print(f"GitHub Models API ROOM generation failed: {e}")
-
-    # 2. Pollinations AI
+    title = (item.get("title") or "")[:60]
+    price = item.get("price") or ""
     try:
-        print("Attempting to generate ROOM comment with Pollinations AI...")
-        response = requests.post(
-            "https://text.pollinations.ai/",
-            json={
-                "messages": [
-                    {"role": "system", "content": system_message},
-                    {"role": "user", "content": prompt}
-                ],
-                "model": "openai-fast"
-            },
-            timeout=25
-        )
-        if response.status_code == 200:
-            text = clean_room_text(response.text)
-            if len(text) >= 15:
-                return text
+        gen = ArticleGenerator()
+        prompt = "楽天ROOM用に、体験談を装わず魅力的な紹介文を2行とハッシュタグ3つで書いてください。商品: " + title + " 価格: " + str(price)
+        res = gen._generate_with_gemini(prompt)
+        if res and len(res.strip()) > 10:
+            return res.strip()
     except Exception as e:
-        print(f"Pollinations AI ROOM failed: {e}")
+        print(f"ROOM Gemini failed: {e}")
+    return "気になる一品をチェック✨" + chr(10) + title[:40] + chr(10) + "#おすすめ #楽天市場 #暮らし"
 
-    # Fallback
-    short_hooks = [
-        f"これひとつでお部屋や日常の気分が一気に上がる…！✨\n実用性もデザインも満点な注目アイテムです💫\n#おすすめ #楽天市場",
-        f"持っているだけで気分が高まる可愛さと機能性🤍\n自分へのご褒美やギフトにも間違いなく喜ばれます🎁\n#お気に入り #楽天市場",
-        f"日常がちょっと特別になる、大満足のクオリティ✨\n見つけたら即買いレベルの可愛さ＆使い勝手です！\n#買ってよかった #楽天市場"
-    ]
-    return random.choice(short_hooks)
 
 def post_to_rakuten_room(item_code: str, comment: str, session_b64: str) -> bool:
     """楽天ROOMへの自動投稿 (コレ！)"""

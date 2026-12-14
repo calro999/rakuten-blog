@@ -201,7 +201,7 @@ def run_batch():
                 print(f"✅ Article {i} saved/posted successfully!")
                 success_count += 1
                 print("POST_INTERVAL wait 600s")
-                if success_count < count:
+                if success_count < batch_count:
                     time.sleep(600)
                 used_titles.append(blog_title)
                 if blog_api.last_post_type == "publish":
@@ -233,6 +233,10 @@ def run_batch():
     print("\n" + "=" * 60)
     print(f"🎉 Batch Process Finished! Total Target: {batch_count}")
     print(f"✅ Success: {success_count} / ❌ Failed: {fail_count}")
+    _expected = min(batch_count, max(0, 20 - today_count))
+    print(f"BATCH_RESULT posted={success_count} expected={_expected}")
+    if success_count < _expected:
+        raise SystemExit(1)
     print("=" * 60)
 
 if __name__ == "__main__":

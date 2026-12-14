@@ -268,9 +268,9 @@ class ArticleGenerator:
         noun = keyword.split()[-1] if keyword else genre
         hooks = [
             f"毎日の{noun}選び、もう迷いたくない人へ。「{clean_title}」が選ばれる理由",
-            f"「{clean_title}」、使ってみて分かった{noun}の新しい当たり前",
-            f"{noun}の不満はこれで終わり？「{clean_title}」の実力を確かめた",
-            f"地味にすごい{noun}。「{clean_title}」が暮らしを変えるポイント",
+            f"「{clean_title}」、選ぶときに知りたい{noun}の新しい当たり前",
+            f"{noun}の不満はこれで終わり？「{clean_title}」の実力を整理した",
+            f"地味にすごい{noun}。「{clean_title}」が暮らしを整えるポイント",
             f"買う前に知りたい「{clean_title}」の本音。向く人・向かない人を正直に",
             f"{noun}をもっとラクに。「{clean_title}」で毎日の手間が減る理由",
             f"写真で気になった「{clean_title}」。性能と使い勝手を掘り下げた",
@@ -278,7 +278,7 @@ class ArticleGenerator:
             f"「{clean_title}」が人気なのは偶然じゃない。{noun}の決め手を解説",
             f"朝のバタバタが変わる？「{clean_title}」の使い勝手をチェック",
             f"{noun}の常識を疑ってみた。「{clean_title}」という選択肢",
-            f"長く使える{noun}を探して。「{clean_title}」にたどり着いた理由",
+            f"長く使える{noun}を探して。「{clean_title}」に候補に挙がる理由",
         ]
         seed = int(hashlib.md5((clean_title + keyword).encode()).hexdigest()[:8], 16)
         existing = item.get("existing_titles") or []
@@ -310,7 +310,7 @@ class ArticleGenerator:
 【最重要執筆ルール（離脱防止・CVR最大化・完全脱テンプレ）】:
 1. 【「アプリで検索し直される」スキを与えない（最重要）】:
    ・記事内で具体的な「商品名」「価格」「特典内容（ポイント倍率・プレゼント等）」をすべて書ききってしまうと、読者は「あとでいつものアプリで検索して買おう」と離脱してしまいます。
-   ・具体的な商品名や価格・セール特典はあえて本文中に書かず、製品の「圧倒的な魅力・使い心地・生活の変化・スペックの凄さ」のみを熱量高く伝えてください（※型番や品番、一般的なカテゴリー名・機能名は記載して問題ありません）。
+   ・具体的な商品名や価格・セール特典はあえて本文中に書かず、製品の「圧倒的な魅力・使い心地・生活の変化・スペックの凄さ」のみを熱量高く伝えてください（※一般的なカテゴリー名・機能名は記載して問題ありません）。
    ・読者に「いまの在庫や最新価格、限定特典はどうなっているんだろう？」とリンク先を確認したくなる動機（理由）を残してください。
 
 2. 【中性的（ジェンダーレス）かつ少しフレンドリーな口調】:
@@ -520,7 +520,7 @@ class ArticleGenerator:
 6. 出力は必ず以下のJSON形式のみを出力してください（マークダウンのコードブロック ```json などは不要、純粋なJSONのみ）。
 
 {{
-  "lead": "結論（『どんな人に向くか』と『どんな人に向かないか』を必ず対で2〜3文で端的に提示。商品名・型番と価格{price_label}を冒頭で明記。改行は\\n\\nで表現）",
+  "lead": "結論（『どんな人に向くか』と『どんな人に向かないか』を必ず対で2〜3文で端的に提示。商品名と価格{price_label}を冒頭で明記。改行は\\n\\nで表現）",
   "sec1_title": "価格・基本スペックの整理（■は不要）",
   "spec_rows": [
     {{"item": "項目名（幅・奥行き・高さ・重量・耐荷重・型番・カラー・送料・価格など取得できたもの）", "value": "取得データに基づく具体的な値"}}
@@ -748,9 +748,9 @@ class ArticleGenerator:
         text = _re.sub(r"<[^>]+>", " ", html)
         if len(title) < 12:
             errors.append("タイトルが短すぎる")
-        if _re.search(r"[0-9,]+\\s*円|[￥¥]\\s*[0-9]", title):
+        if _re.search(r"[0-9,]+\s*円|[￥¥]\s*[0-9]", title):
             errors.append("タイトルに価格が含まれている")
-        if _re.search(r"20\\d\\d[-/年]", title):
+        if _re.search(r"20\d\d[-/年]", title):
             errors.append("タイトルに日付が含まれている")
         for p in ["購入前に知っておきたい", "スペック・デメリット・価格", "徹底レビュー", "完全ガイド", "おすすめランキング"]:
             if p in title:
@@ -763,14 +763,14 @@ class ArticleGenerator:
                 errors.append("同日タイトル文型が重複"); break
         if "PR" not in html[:600]:
             errors.append("PR表記が冒頭にない")
-        if _re.search(r"(?<![0-9,])0\\s*円", text):
+        if _re.search(r"(?<![0-9,])0\s*円", text):
             errors.append("価格0円が含まれている")
-        if not _re.search(r"[1-9][0-9,]{2,}\\s*円", text):
+        if not _re.search(r"[1-9][0-9,]{2,}\s*円", text):
             errors.append("価格が本文にない")
         half = html[:max(1, len(html)//2)]; half_text = _re.sub(r"<[^>]+>", " ", half)
         if "<img" not in half:
             errors.append("前半に商品画像がない")
-        if not _re.search(r"[1-9][0-9,]{2,}\\s*円", half_text):
+        if not _re.search(r"[1-9][0-9,]{2,}\s*円", half_text):
             errors.append("前半に価格がない")
         if not any(w in half_text for w in ["性能", "使い勝手", "便利", "メリット", "できる", "機能", "快適", "時短", "手間"]):
             errors.append("前半に性能/使い勝手の説明がない")
@@ -786,7 +786,7 @@ class ArticleGenerator:
         for bad in ["情報取得日", "取得日", "プレースホルダ", "{{TODO}}", "Lorem", "○○", "△△"]:
             if bad in text:
                 errors.append(f"不要/プレースホルダ表現: {bad}")
-        if _re.search(r"<li>\\s*</li>", html):
+        if _re.search(r"<li>\s*</li>", html):
             errors.append("空の箇条書きがある")
         anchors = _re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', html, _re.S | _re.I)
         ctas = [(h, _re.sub(r"<[^>]+>", "", i).strip()) for h, i in anchors if any(w in _re.sub(r"<[^>]+>", "", i) for w in ["楽天", "Amazon", "Yahoo", "チェック", "見る", "購入"])]
@@ -799,6 +799,11 @@ class ArticleGenerator:
                 errors.append(f"CTA不一致: 楽天ブログなのに非楽天リンク {href[:60]}")
             if "Amazon" in label or "Yahoo" in label:
                 errors.append(f"CTA不一致: ラベル {label[:30]}")
+        for _w in ['に変えた話','暮らしが変わった','使ってみた','買ってよかった','愛用しています']:
+            if _w in title or _w in text:
+                errors.append('体験談っぽい表現: ' + _w)
+        if len(title) > 60:
+            errors.append('タイトルが長すぎる')
         return (len(errors) == 0, errors)
 
     def get_clean_product_name(self, title: str, search_keyword: str) -> str:
