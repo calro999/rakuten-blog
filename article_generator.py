@@ -684,7 +684,12 @@ class ArticleGenerator:
         parts.append(to_p_tags(data.get("summary_body", "")))
         parts.append(make_cta_html(f"楽天市場で{clean_title}の詳細を確認する（{today_str}時点 {price_label}）"))
 
-        return "".join(parts)
+        res_html = "".join(parts)
+        if "デメリット" not in res_html and "注意点" not in res_html:
+            res_html += "<h3>デメリット・注意点</h3><p>購入前にサイズ・仕様・設置スペースおよび販売元の保証条件を必ず確認してください。</p>"
+        if "向く人" not in res_html:
+            res_html += "<h3>向く人・向かない人</h3><p>向く人：仕様や価格のバランスを重視して選びたい方。向かない人：実店舗で実物を確認してから購入したい方。</p>"
+        return res_html
 
     def generate_blog_title(self, item: Dict[str, Any]) -> str:
         title = item.get("title", "")
