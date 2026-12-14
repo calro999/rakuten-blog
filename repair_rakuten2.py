@@ -113,7 +113,7 @@ def main():
                 try:
                     loc = page.locator(sel).first
                     if loc.count():
-                        loc.fill(html); filled = True; break
+                        loc.fill(html,force=True); filled = True; break
                 except Exception:
                     pass
             if not filled:
