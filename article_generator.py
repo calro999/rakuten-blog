@@ -794,7 +794,7 @@ class ArticleGenerator:
         # 5. 空箇条書き・プレースホルダ
         if re.search(r'<li[^>]*>\s*</li>', html_content):
             errors.append("空の箇条書き(<li></li>)があります")
-        for ph in ["{{", "}}", "TODO", "TBD", "Amazonで の詳細"]:
+        for ph in ["{{", "}}", "TODO", "TBD", "Amazonで の詳細", "価格要確認", "価格は要確認", "記載なし", "商品ページで確認"]:
             if ph in html_content:
                 errors.append(f"プレースホルダ残存: '{ph}'")
 
