@@ -694,6 +694,10 @@ class ArticleGenerator:
         if "スペック" not in res_html and "<table" not in res_html:
             res_html += f"<h3>基本スペック</h3><p>商品名：{clean_title}<br>価格：{price_label}（{today_str}時点）<br>販売元：{shop_name or '楽天市場'}<br>サイズ・重量・素材・型番などの詳細は販売ページの仕様欄で確認してください。</p>"
 
+        # price sanitize: LLM/spec rows may contain 0yen; replace with real price
+        if price_label and price_label != "0円":
+            res_html = res_html.replace("0円", price_label)
+
         return res_html
 
     def generate_blog_title(self, item: Dict[str, Any]) -> str:
