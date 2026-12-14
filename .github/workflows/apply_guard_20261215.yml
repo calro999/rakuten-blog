@@ -16,19 +16,26 @@ jobs:
           python-version: '3.11'
       - name: Apply patch and verify
         run: |
+          pip install -q -r requirements.txt || pip install -q requests
           python fix_20261215_guard.py
+          python - <<'PY'
+          import re, pathlib
+          p = pathlib.Path('article_generator.py'); s = p.read_text(encoding='utf-8')
+          if s.count('isinstance(clean_title, dict)') < 2:
+              coerce = "        if isinstance(clean_title, dict):\n            _it = clean_title\n            clean_title = _it.get('clean_title') or _it.get('title') or ''\n            genre = ''\n            keyword = _it.get('search_keyword', '') or _it.get('keyword', '')\n        clean_title = str(clean_title or '')\n"
+              s, n = re.subn(r"(def validate_and_fix_title\(self[^)]*\)[^\n]*:\n)", r"\1" + coerce, s, count=1)
+              print('validate second pass inserted', n); p.write_text(s, encoding='utf-8')
+          PY
           python -m py_compile post_guard.py article_generator.py rakuten_blog_api.py auto_poster.py batch_runner.py test_generate.py
           python - <<'PY'
           import post_guard
           print('MAX', post_guard.DAILY_MAX_POSTS, 'MIN', post_guard.MIN_POST_INTERVAL_SEC, 'JITTER', post_guard.POST_JITTER_MAX_SEC)
-          assert post_guard.DAILY_MAX_POSTS == 20
-          assert post_guard.MIN_POST_INTERVAL_SEC >= 1800
+          assert post_guard.DAILY_MAX_POSTS == 20 and post_guard.MIN_POST_INTERVAL_SEC >= 1800
           print('state', post_guard.load_state())
           from article_generator import ArticleGenerator
           g = ArticleGenerator.__new__(ArticleGenerator)
           t = g.validate_and_fix_title('テストタイトルです', {'title': '電気ケトル', 'search_keyword': '電気ケトル', 'genre': 'キッチン用品'})
-          print('validate dict-item title:', t)
-          assert isinstance(t, str) and t
+          print('validate dict-item title:', t); assert isinstance(t, str) and t
           PY
           grep -rn "reviewCount.*>= *30\|reviewAverage.*>= *4" auto_poster.py batch_runner.py || echo 'no review thresholds'
           git checkout -- .github/workflows || true
