@@ -1,0 +1,69 @@
+name: Cleanup Rakuten Today Entries (Maintenance)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_date:
+        description: '削除対象の日付（YYYYMMDD）'
+        required: true
+        default: '20261214'
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt && playwright install --with-deps chromium
+
+      - name: Delete target date entries
+        env:
+          RAKUTEN_BLOG_SESSION_B64: ${{ secrets.RAKUTEN_BLOG_SESSION_B64 }}
+          TARGET_DATE: ${{ github.event.inputs.target_date }}
+        run: |
+          python3 - << 'EOF'
+          import os, base64, json, time
+          from playwright.sync_api import sync_playwright
+
+          b64 = os.environ["RAKUTEN_BLOG_SESSION_B64"]
+          with open("session.json", "wb") as f:
+              f.write(base64.b64decode(b64))
+
+          tdate = os.environ["TARGET_DATE"]
+          tdate_jp = f"{tdate[:4]}年{tdate[4:6]}月{tdate[6:8]}日"
+          deleted = 0
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              context = browser.new_context(storage_state="session.json")
+              page = context.new_page()
+              page.on("dialog", lambda d: d.accept())
+              for _ in range(25):
+                  page.goto("https://my.plaza.rakuten.co.jp/diary/list/", wait_until="domcontentloaded", timeout=30000)
+                  del_link = page.locator(f'li:has-text("{tdate_jp}") a:has-text("削除"), tr:has-text("{tdate_jp}") a:has-text("削除")').first
+                  if del_link.count() == 0:
+                      break
+                  del_link.click(force=True)
+                  time.sleep(2)
+                  confirm = page.locator('button:has-text("削除"), input[value*="削除"]').first
+                  if confirm.is_visible(timeout=2000):
+                      confirm.click(force=True)
+                      time.sleep(2)
+                  deleted += 1
+              browser.close()
+          print(f"Deleted {deleted} entries for {tdate_jp}")
+          EOF
+          python3 -c "import json; json.dump({'date': '2026-12-14', 'count': 0}, open('daily_posts.json', 'w'), indent=2)"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]"
+          git add daily_posts.json
+          git commit -m "chore: reset daily_posts.json after cleanup [skip ci]" || true
+          git push origin main || true
