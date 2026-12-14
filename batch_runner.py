@@ -175,7 +175,7 @@ def run_batch():
 
             cat_label = CATEGORY_NAMES.get(selected_cat, "暮らし・インテリア")
             theme_genre_id = CATEGORY_THEME_GENRES.get(selected_cat, "600")
-            q_ok, q_errs = generator.validate_article_quality(blog_title, article_html, target_item)
+            q_ok, q_errs = article_gen.validate_article_quality(blog_title, article_html, target_item)
             if not q_ok:
                 print(f"Quality Gate FAILED for item! Skipping. Errors: {q_errs}")
                 continue
