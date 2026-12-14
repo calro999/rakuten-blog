@@ -256,7 +256,7 @@ class ArticleGenerator:
         try:
             price_str = f"{int(str(price).replace(',', '')):,}円"
         except Exception:
-            price_str = "価格要確認"
+            price_str = "0円"
         shop_name = item.get("shopName") or "楽天市場"
         p1 = f"<p><b>{clean_title}</b>（販売元：{shop_name}／参考価格：{price_str}）は、仕様や機能性を重視して選びたい方に向けて販売されている製品です。</p>"
         p2 = f"<p>商品ページで公開されている仕様によると、日常的な使い勝手や基本性能のバランスに配慮した設計が特徴です。サイズ感や対応規格、消費電力・素材などの詳細は購入前にスペック表で確認しておくことが重要です。</p>"
@@ -518,7 +518,7 @@ class ArticleGenerator:
         if price and str(price).replace(",", "").isdigit():
             price_label = f"{int(str(price).replace(',', '')):,}円"
         else:
-            price_label = str(price) if price else "価格要確認"
+            price_label = str(price) if price else "0円"
 
         prompt = f"""あなたは商品のスペックと公式情報をもとに、読者が「自分に合うか・失敗しないか」を記事内で判断できるように整理する誠実なレビュー編集者です。
 以下の商品情報をもとに、指定された構成で商品解説・購入判断記事を作成してください。
