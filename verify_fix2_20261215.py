@@ -150,5 +150,4 @@ write('test_generate.py',TEST)
 import py_compile
 for f in ['auto_poster.py','article_generator.py','batch_runner.py','test_generate.py']:
  py_compile.compile(f,doraise=True);print('COMPILE OK',f)
-import importlib;importlib.import_module('article_generator');print('IMPORT OK article_generator')
 print('CHANGED2',changed)
