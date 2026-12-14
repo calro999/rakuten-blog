@@ -13,9 +13,9 @@ jobs:
           python-version: '3.11'
       - name: Apply patches
         run: |
-          python fix11.py
-          python -c "s=open('article_generator.py',encoding='utf-8').read().lower(); assert 'groq' not in s and 'pollinations' not in s and 'openrouter' not in s; print('GEMINI_ONLY_OK')"
-          python -m py_compile article_generator.py auto_poster.py batch_runner.py audit_rakuten.py repair_rakuten2.py
+          python fix13.py
+          python -c "s=open('article_generator.py',encoding='utf-8').read().lower(); assert 'groq' not in s and 'openrouter' not in s and 'pollinations' not in s; print('GEMINI_ONLY_OK')"
+          python -m py_compile article_generator.py auto_poster.py batch_runner.py audit_rakuten.py repair_rakuten2.py fix13.py
           echo COMPILE_OK
       - name: Commit
         run: |
@@ -23,5 +23,5 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -- .github/workflows || true
           git add -A
-          git diff --cached --quiet || git commit -m "Gemini only, drop Groq and other providers"
+          git diff --cached --quiet || git commit -m "fix13 price regex, batch exit, rakuten api log"
           git push
