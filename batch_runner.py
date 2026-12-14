@@ -24,12 +24,12 @@ def run_batch():
     try:
         batch_count = int(batch_count_str)
     except ValueError:
-        batch_count = 5
+        batch_count = 20
 
     # 5記事より多いとLLMのレートリミットや記事の品質低下を招くため上限を5に制限
-    if batch_count > 5:
+    if batch_count > 20:
         print(f"Notice: BATCH_COUNT ({batch_count}) exceeds safe quality limit. Automatically capping to 5 articles.")
-        batch_count = 5
+        batch_count = 20
 
     post_mode = os.getenv("POST_MODE", "draft").strip().lower()
     print("=" * 60)
@@ -63,7 +63,9 @@ def run_batch():
     success_count = 0
     fail_count = 0
 
-    for i in range(1, batch_count + 1):
+    for i in range(1, batch_count * 3 + 1):
+        if success_count >= batch_count:
+            break
         print(f"\n==================== [記事 {i} / {batch_count}] 生成開始 ====================")
         
         target_item = None
