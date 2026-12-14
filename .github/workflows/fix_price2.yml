@@ -1,0 +1,34 @@
+name: Fix Price2
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip zero-price items and extract price from title
+        run: |
+          python - <<'PY'
+          import pathlib
+          p = pathlib.Path('auto_poster.py'); s = p.read_text()
+          s = s.replace('if code not in posted_cache and not is_forbidden_item(title, caption):', 'if code not in posted_cache and not is_forbidden_item(title, caption) and item.get("price") not in ("0\u5186", "\u5186", "", None):')
+          p.write_text(s)
+          p = pathlib.Path('article_generator.py'); s = p.read_text()
+          if 'price extract fallback' not in s:
+              anchor = '        today_str ='
+              ins = '        # price extract fallback\n        if price_label in ("0\u5186", "\u5186", ""):\n            _m = re.search(r"([1-9][0-9,]{2,})\u5186", title_raw + " " + caption)\n            if _m: price_label = _m.group(1) + "\u5186"\n'
+              assert anchor in s
+              s = s.replace(anchor, ins + anchor, 1)
+              p.write_text(s)
+          print('patched')
+          PY
+          python -m py_compile auto_poster.py article_generator.py
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add auto_poster.py article_generator.py
+          git diff --cached --quiet || git commit -m 'fix: skip zero-price items, extract price from title'
+          git push
