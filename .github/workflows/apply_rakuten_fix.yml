@@ -13,9 +13,8 @@ jobs:
           python-version: '3.11'
       - name: Apply patches
         run: |
-          python fix_fix.py
-          python fix_rakuten.py
-          python -m py_compile article_generator.py auto_poster.py batch_runner.py audit_rakuten.py repair_rakuten.py
+          python fix2.py
+          python -m py_compile article_generator.py auto_poster.py batch_runner.py audit_rakuten.py repair_rakuten2.py
           echo COMPILE_OK
       - name: Commit
         run: |
@@ -24,5 +23,5 @@ jobs:
           git checkout -- .github/workflows || true
           git add -A
           git diff --cached --stat
-          git diff --cached --quiet || git commit -m "fix: price_label order, title catchcopy/no-price, front image-price-performance, CTA rakuten match, review thresholds"
+          git diff --cached --quiet || git commit -m "fix2: actual rakuten generator/poster/batch, price_label order, front image-price-performance"
           git push
