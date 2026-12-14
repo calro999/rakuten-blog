@@ -46,7 +46,7 @@ def fix_batch(s):
 
 def fix_auto(s):
     if '[RakutenAPI]' not in s:
-        m = re.search(r'^( *)with urllib\.request\.urlopen\(req, timeout=15\) as response:', s, re.M)
+        m = re.search(r'^( *)with urllib\.request\.urlopen\(req, context=ctx, timeout=15\) as response:', s, re.M)
         print('urlopen found:', bool(m))
         if m:
             ind = m.group(1) + '    '
@@ -58,26 +58,31 @@ def fix_auto(s):
         print('review thresholds removed')
     s = s2
     if 'itemPrice) or 0) <= 0' not in s:
-        m = re.search(r'^( *)for item_data in data\.get\("Items", \[\]\):\n( *)item = item_data\.get\("Item", item_data\)', s, re.M)
+        m = re.search(r'^( *)for entry in data\.get\("Items", \[\]\):\n( *)item_data = entry\.get\("Item", \{\}\)', s, re.M)
         print('fetch loop found:', bool(m))
         if m:
             ind = m.group(2)
-            add = '\n' + ind + 'if int(item.get("itemPrice") or 0) <= 0 or not item.get("mediumImageUrls"):\n' + ind + '    continue'
+            add = '\n' + ind + 'if int(item_data.get("itemPrice") or 0) <= 0 or not item_data.get("mediumImageUrls"):\n' + ind + '    continue'
             s = s[:m.end()] + add + s[m.end():]
             print('price/image filter added')
-    if 'pollinations' in s.lower() or 'models.inference' in s.lower():
-        new_fn = ('def generate_room_comment_with_llm(title, caption, keyword):\n'
-                  '    try:\n'
-                  '        from article_generator import ArticleGenerator\n'
-                  '        gen = ArticleGenerator()\n'
-                  '        prompt = f"楽天ROOM用に、体験談を装わず魅力的な紹介文を2行とハッシュタグ3つで書いてください。商品: {title} キーワード: {keyword} 説明: {caption[:200]}"\n'
-                  '        res = gen._generate_with_gemini(prompt)\n'
-                  '        if res and len(res.strip()) > 10:\n'
-                  '            return res.strip()\n'
-                  '    except Exception as e:\n'
-                  '        print(f"ROOM Gemini生成失敗: {e}")\n'
-                  '    return f"気になる一品をチェック✨\\n{title[:40]}\\n#おすすめ #楽天市場 #暮らし"\n\n\n')
-        s2, cnt = re.subn(r'def generate_room_comment_with_llm\(.*?(?=\ndef post_to_rakuten_room)', new_fn, s, flags=re.S)
+    if 'pollinations' in s.lower() or 'models.github' in s.lower():
+        lines = [
+            'def generate_room_comment_with_llm(item) -> str:',
+            '    title = (item.get("title") or "")[:60]',
+            '    price = item.get("price") or ""',
+            '    try:',
+            '        gen = ArticleGenerator()',
+            '        prompt = "楽天ROOM用に、体験談を装わず魅力的な紹介文を2行とハッシュタグ3つで書いてください。商品: " + title + " 価格: " + str(price)',
+            '        res = gen._generate_with_gemini(prompt)',
+            '        if res and len(res.strip()) > 10:',
+            '            return res.strip()',
+            '    except Exception as e:',
+            '        print(f"ROOM Gemini failed: {e}")',
+            '    return "気になる一品をチェック✨" + chr(10) + title[:40] + chr(10) + "#おすすめ #楽天市場 #暮らし"',
+            '', '',
+        ]
+        new_fn = chr(10).join(lines)
+        s2, cnt = re.subn(r'def generate_room_comment_with_llm\(.*?(?=\ndef post_to_rakuten_room)', lambda m: new_fn, s, flags=re.S)
         print('room llm replaced:', cnt)
         s = s2
     s = s.replace('買ってよかった', '気になる')
@@ -103,7 +108,7 @@ assert not any('価格' in e for e in errs), errs
 ok0, errs0 = gen.validate_article_quality('朝の支度が軽くなる小さな相棒', html.replace('8,580円', '0円'), {})
 print('ZERO_PRICE_TEST ok=', ok0, 'errs=', errs0)
 assert not ok0 and any('価格' in e for e in errs0)
-oke, errse = gen.validate_article_quality('暮らしが変わった話', html, {})
+oke, errse = gen.validate_article_quality('暮らしが変わった話です', html, {})
 print('EXPERIENCE_TEST ok=', oke, 'errs=', errse)
 assert not oke
 print('FIX13_OK')
