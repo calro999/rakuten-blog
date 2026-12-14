@@ -12,7 +12,6 @@ on:
         default: '0'
 permissions:
   contents: write
-  models: read
 jobs:
   repair:
     runs-on: ubuntu-latest
@@ -22,22 +21,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: 'pip'
-      - run: pip install -r requirements.txt playwright
-      - run: python -m playwright install chromium --with-deps
-      - name: Audit or repair
+      - name: Install dependencies
+        run: |
+          pip install requests playwright beautifulsoup4 lxml
+          python -m playwright install --with-deps chromium
+      - name: Run repair/audit
         env:
-          MODE: ${{ github.event.inputs.mode }}
-          STRICT: ${{ github.event.inputs.strict }}
+          MODE: ${{ inputs.mode }}
+          STRICT: ${{ inputs.strict }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID }}
           RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY }}
           RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID }}
           RAKUTEN_BLOG_SESSION_B64: ${{ secrets.RAKUTEN_BLOG_SESSION_B64 }}
-          RAKUTEN_BLOG_ID: jack5555
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ "$MODE" = "audit" ]; then python audit_rakuten.py; else python repair_rakuten2.py; fi
+          if [ "$MODE" = "repair" ]; then python repair_rakuten2.py; else python audit_rakuten.py; fi
