@@ -1,0 +1,5 @@
+.env
+session.json
+session_base64.txt
+__pycache__/
+test_output/

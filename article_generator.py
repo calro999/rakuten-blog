@@ -953,3 +953,73 @@ class ArticleGenerator:
                 print(f"DEBUG: 【Gemini API ({ver}/{model})】通信エラー: {e}")
         return None
 
+# === dai確定ルール品質ゲート (2026-12-15) ===
+import re as _re2
+from urllib.parse import quote as _quote2
+_BANNED2=["使い心地","選び方","使ってみ","試してみ","実際に使","購入し","買ってみ","我が家","体験","レビュー","検証","チェックした","分かった","実感","おすすめ","徹底解説","完全ガイド","ランキング","掘り下げ","買いなのか","気になる","必見","人気アイテム","話題の","最新モデル","2026年","今年の","の魅力","まとめ","劇的"]
+_GENERIC2=["購入前に確認すべき","配送や返品","公式ページでご確認","仕様や付属品は","在庫や価格は変動","一般的な注意点","販売ページでご確認","メーカー保証","返品・交換の条件","送料や配送"]
+def _strip2(h):
+ return _re2.sub(r"<[^>]+>"," ",h or "")
+_orig_validate2=ArticleGenerator.validate_article_quality
+def _strong_validate2(self,title,html,item=None):
+ try:
+  ok,errs=_orig_validate2(self,title,html,item);errs=list(errs or [])
+ except Exception as e:
+  errs=["legacy validator error: "+str(e)]
+ t=(title or "").strip();h=html or "";text=_strip2(h);item=item or {}
+ if _re2.search(r"[0-9][0-9,]*\s*円|[¥￥]\s*[0-9]",t): errs.append("title contains price")
+ for w in _BANNED2:
+  if w in t: errs.append("title banned/template/experience: "+w)
+ for w in ["{{","}}","TODO","XXX","○○","□□","ここに","プレースホルダ","ダミー","example.com","価格未定","None円"]:
+  if w in h: errs.append("placeholder: "+w)
+ if _re2.search(r"(?<![0-9,])0\s*円",text): errs.append("price zero")
+ prices=[int(x.replace(",","")) for x in _re2.findall(r"([0-9][0-9,]*)\s*円",text)]
+ if not prices: errs.append("price missing in body")
+ ep=item.get("price") or item.get("itemPrice")
+ if ep:
+  if int(ep) not in prices: errs.append("price mismatch vs Rakuten API")
+  if any(p!=int(ep) for p in prices): errs.append("non-API price in body: "+str(prices))
+ if prices and not _re2.search(r"[0-9][0-9,]*\s*円",text[:1200]): errs.append("price not in opening")
+ imgs=_re2.findall(r'<img[^>]+src=["\']([^"\']*)',h,_re2.I)
+ if not imgs: errs.append("image missing")
+ for src in imgs:
+  if not src.startswith("http") or "placeholder" in src: errs.append("broken image")
+ ei=item.get("image_url") or item.get("imageUrl")
+ if ei and ei not in h: errs.append("image mismatch vs Rakuten API")
+ if imgs and h.find("<img")>len(h)//2: errs.append("image not in first half")
+ if len(_re2.findall(r"よくある質問|FAQ",text))==0: errs.append("FAQ heading missing")
+ if len(_re2.findall(r"よくある質問|FAQ",text))>2: errs.append("FAQ duplicated")
+ pairs=_re2.findall(r"Q\s*[0-9]+[.．:：]?\s*(.+?)\s*A\s*[0-9]+[.．:：]?\s*(.+?)(?=Q\s*[0-9]+[.．:：]|$)",text,_re2.S)
+ if len(pairs)<3: errs.append("FAQ pairs < 3: %d"%len(pairs))
+ seen=set()
+ for q,a in pairs:
+  if len(q.strip())<8: errs.append("FAQ question too short/empty")
+  if len(a.strip())<15: errs.append("FAQ answer too short/empty")
+  if q.strip() in seen: errs.append("FAQ duplicate")
+  seen.add(q.strip())
+  for g in _GENERIC2:
+   if g in q or g in a: errs.append("generic FAQ: "+g)
+ links=_re2.findall(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>',h,_re2.I|_re2.S)
+ amazon=[(u,_strip2(l).strip()) for u,l in links if "amazon." in u]
+ rakuten=[u for u,l in links if "rakuten." in u]
+ if len(amazon)!=1: errs.append("Amazon button must be exactly 1: %d"%len(amazon))
+ elif amazon[0][1]!="Amazonでも同じ商品を探す": errs.append("Amazon label mismatch: "+amazon[0][1])
+ if not rakuten: errs.append("Rakuten CTA missing")
+ for u,l in links:
+  lab=_strip2(l)
+  if "Amazon" in lab and "amazon." not in u: errs.append("CTA mismatch Amazon")
+  if "楽天" in lab and "rakuten." not in u: errs.append("CTA mismatch Rakuten")
+  if "Yahoo" in lab: errs.append("Yahoo link in public article")
+ cat=str(item.get("category") or item.get("genre_name") or "")
+ if cat and _re2.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 &._-]*",cat): errs.append("category not Japanese genre: "+cat)
+ errs=sorted(set(errs));return (not errs,errs)
+ArticleGenerator.validate_article_quality=_strong_validate2
+_orig_build2=ArticleGenerator.build_full_featured_article
+def _build_amazon2(self,item,*a,**kw):
+ html=_orig_build2(self,item,*a,**kw)
+ if "Amazonでも同じ商品を探す" not in html:
+  name=(item or {}).get("name") or (item or {}).get("itemName") or ""
+  url="https://www.amazon.co.jp/s?k="+_quote2(str(name)[:60])
+  html+=f'<p style="text-align:center;margin:16px 0;"><a href="{url}" target="_blank" rel="nofollow noopener" style="display:inline-block;padding:12px 24px;background:#ff9900;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;">Amazonでも同じ商品を探す</a></p>'
+ return html
+ArticleGenerator.build_full_featured_article=_build_amazon2

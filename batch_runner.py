@@ -226,7 +226,7 @@ def run_batch():
 
         # 連続投稿による負荷・ブロック防止のためインターバルを置く
         if success_count < batch_count:
-            wait_sec = random.randint(15, 25)
+            wait_sec=600
             print(f"Waiting {wait_sec} seconds before next post to ensure stability...")
             time.sleep(wait_sec)
 

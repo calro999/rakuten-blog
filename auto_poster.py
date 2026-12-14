@@ -775,7 +775,7 @@ def main():
             sys.exit(1)
 
         if art_idx < target_articles_in_run:
-            wait_sec = random.randint(15, 25)
+            wait_sec=600
             print(f"Waiting {wait_sec} seconds before next post in midnight run...")
             time.sleep(wait_sec)
 
