@@ -269,7 +269,9 @@ class ArticleGenerator:
         paras = re.findall(r'<p>(.*?)</p>', article_text, flags=re.DOTALL)
         return [p.strip() for p in paras if p.strip()]
 
-    def _build_safe_genre_title(self, item, clean_title, genre, keyword):
+    def _build_safe_genre_title(self, item, clean_title=None, genre='', keyword=''):
+        clean_title = clean_title or self._extract_clean_title(item.get('title','')) or genre or '暮らしのアイテム'
+        keyword = keyword or item.get('search_keyword') or genre
         import hashlib
         noun = keyword.split()[-1] if keyword else genre
         hooks = [
@@ -510,7 +512,7 @@ class ArticleGenerator:
 以下の商品情報をもとに、指定された構成で商品解説・購入判断記事を作成してください。
 
 【商品情報】
-- 商品名・型番: {clean_title}
+- 商品名: {clean_title}
 - 元のタイトル: {title}
 - 検索キーワード: {search_keyword}
 - 価格情報: {price_label}
