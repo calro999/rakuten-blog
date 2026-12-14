@@ -498,15 +498,14 @@ class ArticleGenerator:
         genre = self._detect_genre(clean_title, search_keyword, caption)
 
         from datetime import datetime
-        # price extract fallback
-        if price_label in ("0円", "円", ""):
-            _m = re.search(r"([1-9][0-9,]{2,})円", title_raw + " " + caption)
-            if _m: price_label = _m.group(1) + "円"
         today_str = datetime.now().strftime("%Y年%-m月%-d日")
         if price and str(price).replace(",", "").isdigit():
             price_label = f"{int(re.sub(r'[^0-9]', '', str(price)) or 0):,}円"
         else:
             price_label = str(price) if price else "0円"
+        if price_label in ("0円", "円", ""):
+            _m = re.search(r"([1-9][0-9,]{2,})円", title + " " + caption)
+            if _m: price_label = _m.group(1) + "円"
 
         prompt = f"""あなたは商品のスペックと公式情報をもとに、読者が「自分に合うか・失敗しないか」を記事内で判断できるように整理する誠実なレビュー編集者です。
 以下の商品情報をもとに、指定された構成で商品解説・購入判断記事を作成してください。
@@ -562,9 +561,10 @@ class ArticleGenerator:
 
         if not isinstance(data, dict) or not data.get("lead") or not data.get("spec_rows"):
             # フォールバック：安全な4段落から構成を組み立てる
+            item["llm_failed"] = True
             fallback_paras = self._build_safe_genre_paragraphs(item)
             data = {
-                "lead": fallback_paras[0] if len(fallback_paras) > 0 else f"{clean_title}は、毎日の暮らしをちょっと快適にしてくれる注目アイテムです。",
+                "lead": (fallback_paras[0] + "<p>向く人：価格と使い勝手のバランスを重視する人。向かない人：実物を確認してから買いたい人。</p>") if len(fallback_paras) > 0 else f"{clean_title}は、毎日の暮らしをちょっと快適にしてくれる注目アイテムです。",
                 "sec1_title": f"{clean_title}の魅力とデザイン",
                 "sec1_body": fallback_paras[1] if len(fallback_paras) > 1 else "お部屋に馴染みやすいデザインで、毎日使いたくなる仕上がりです。",
                 "sec2_title": "使いやすさと実用性",
@@ -572,7 +572,7 @@ class ArticleGenerator:
                 "sec3_title": "活用シーンと便利なポイント",
                 "sec3_body": "デスク周りやリビング、寝室など、使う場所を選ばず活躍してくれます。",
                 "spec_body": f"商品名：{clean_title}\n\n価格：{price if price else '楽天市場にてご確認ください'}",
-                "caution_body": "人気商品のため、カラーや在庫状況によっては早めのチェックがおすすめです。",
+                "spec_rows": [{"item": "商品名", "value": clean_title}, {"item": "価格", "value": price_label}, {"item": "販売元", "value": shop_name or "楽天市場"}], "faq_body": "Q. 価格と送料はどこで確認できますか？<br>A. 価格は" + price_label + "です。送料と在庫は販売ページで確認してください。<br><br>Q. サイズや仕様は購入前に確認できますか？<br>A. 商品説明とスペック表で寸法・素材・対応条件を確認してから選ぶのがおすすめです。<br><br>Q. どんな人に向いていますか？<br>A. 価格と使い勝手のバランスを重視する人に向いています。実物を見てから決めたい人は向いていません。", "caution_body": "人気商品のため、カラーや在庫状況によっては早めのチェックがおすすめです。",
                 "summary_body": fallback_paras[3] if len(fallback_paras) > 3 else f"機能性とデザイン性を兼ね備えた{clean_title}。気になった方はぜひチェックしてみてください。"
             }
 
@@ -696,9 +696,9 @@ class ArticleGenerator:
         price = item.get("price", "")
         price_str = f"{price}円" if price and str(price).isdigit() else (str(price) if price else "")
 
-        system_prompt = "あなたは検索意図（SEO）とクリック率（CTR）を両立するブログ記事タイトルを作成する編集者です。商品名・型番・価格などの具体情報を必ず含め、日本語で余計な説明なしにタイトルテキストのみを1行で出力してください。"
+        system_prompt = "あなたは検索意図（SEO）とクリック率（CTR）を両立するブログ記事タイトルを作成する編集者です。価格・日付・型番を入れず、読者の悩みや変化で惹きつける独自キャッチコピーにし、日本語で余計な説明なしにタイトルテキストのみを1行で出力してください。"
 
-        prompt = f"""以下の商品情報をもとに、指名検索（商品名・型番＋口コミ/評判/価格）に強く、読者が「自分の探している商品だ」と一目でわかる記事タイトルを1つだけ生成してください。
+        prompt = f"""以下の商品情報をもとに、読者の悩み・変化・得られる結果で惹きつける、記事ごとに文型の違う独自キャッチコピーのタイトルを1つだけ生成してください。
 
 【商品名・型番】: {clean_title}
 【価格】: {price_str if price_str else "記載なし"}
@@ -709,7 +709,7 @@ class ArticleGenerator:
 1. 【商品名・型番の明記（必須）】:
    「{clean_title}」または「{search_keyword}」に含まれる具体的な商品名・ブランド名・型番を必ず冒頭〜前半に含めてください。
 2. 【価格・判断材料の明記】:
-   価格情報（{price_str}）がある場合はタイトルに自然に含め、「スペック」「価格」「注意点」「向く人・向かない人」など本文と一致する切り口を入れてください。口コミの引用・件数が本文に無い場合は「口コミ」「評判」「使い心地」をタイトルに入れないでください。
+   価格はタイトルに入れず本文前半で明記するので、タイトルでは「スペック」「価格」「注意点」「向く人・向かない人」など本文と一致する切り口を入れてください。口コミの引用・件数が本文に無い場合は「口コミ」「評判」「使い心地」をタイトルに入れないでください。
 3. 【誇張・AI臭い表現の禁止】:
    「劇的に変わる」「極上」「至福」「QOL爆上がり」「徹底比較」「おすすめ○選」などの誇張や定型句は禁止です。
 4. 【文字数とフォーマット】:
@@ -747,8 +747,8 @@ class ArticleGenerator:
         title = re.sub(r'[【】\[\]]', '', title).strip()
         if len(title) > max_len:
             title = title[:max_len].rstrip("、。・ ")
-        if not title:
-            title = f"{clean_title}の仕様と注意点"
+        if not title or re.search(r"[0-9,]+\s*円|20\d\d[-/年]", title) or self._is_title_truncated(title):
+            return self._build_safe_genre_title({"title": clean_title, "search_keyword": clean_title}, clean_title)
         return title
 
     def validate_article_quality(self, title, html, item=None):

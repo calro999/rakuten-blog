@@ -315,7 +315,7 @@ def fetch_rakuten_items(app_id: str, access_key: str, affiliate_id: str, keyword
                         "itemCode": item_data.get("itemCode"),
                         "price": f"{item_data.get('itemPrice', '')}円",
                         "imageUrl": api_images[0] if api_images else "",
-                        "imageUrls": api_images
+                        "imageUrls": api_images, "reviewCount": item_data.get("reviewCount", 0), "reviewAverage": item_data.get("reviewAverage", 0), "shopName": item_data.get("shopName", "")
                     })
             return items
     except urllib.error.HTTPError as e:
@@ -628,7 +628,7 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
                 code = item["itemCode"]
                 title = item.get("title", "")
                 caption = item.get("itemCaption", "")
-                if code not in posted_cache and not is_forbidden_item(title, caption) and item.get("price") not in ("0円", "円", "", None):
+                if code not in posted_cache and not is_forbidden_item(title, caption) and int(item.get("reviewCount") or 0) >= 30 and float(item.get("reviewAverage") or 0) >= 4.0 and item.get("imageUrl") and item.get("price") not in ("0円", "円", "", None):
                     target_item = item
                     break
         if target_item:
@@ -650,7 +650,7 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
         for fb_cat, fb_kw in fallback_kws:
             items = fetch_rakuten_items(rakuten_app_id, rakuten_access_key, rakuten_affiliate_id, fb_kw)
             for item in items:
-                if item["itemCode"] not in posted_cache and not is_forbidden_item(item.get("title", "")):
+                if item["itemCode"] not in posted_cache and not is_forbidden_item(item.get("title", "")) and int(item.get("reviewCount") or 0) >= 30 and float(item.get("reviewAverage") or 0) >= 4.0 and item.get("imageUrl"):
                     target_item = item
                     selected_cat = fb_cat
                     keyword = fb_kw
@@ -697,6 +697,9 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
         affiliate_url=affiliate_url
     )
     time.sleep(2)
+    if generator_input_item.get("llm_failed"):
+        print("LLM failed, skip publish")
+        return False
     blog_title = article_gen.generate_blog_title(generator_input_item)
     # 公開前タイトル最終チェック（ぶつ切れ・文字数超過の防止）
     checked_title = article_gen.validate_and_fix_title(blog_title, clean_title)
