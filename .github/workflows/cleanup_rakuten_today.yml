@@ -48,7 +48,9 @@ jobs:
               page.on("dialog", lambda d: d.accept())
               for _ in range(25):
                   page.goto("https://my.plaza.rakuten.co.jp/diary/list/", wait_until="domcontentloaded", timeout=30000)
-                  del_link = page.locator(f'li:has-text("{tdate_jp}") a:has-text("削除"), tr:has-text("{tdate_jp}") a:has-text("削除")').first
+                  del_link = page.locator(f'a[href*="/diary/delete/"][href*="d_date={tdate}"]').first
+                  if del_link.count() == 0:
+                      del_link = page.locator(f'li:has-text("{tdate_jp}") a:has-text("削除")').first
                   if del_link.count() == 0:
                       break
                   del_link.click(force=True)
