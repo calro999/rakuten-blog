@@ -254,7 +254,7 @@ class ArticleGenerator:
 
         price = item.get("itemPrice") or item.get("price") or 0
         try:
-            price_str = f"{int(str(price).replace(',', '')):,}円"
+            price_str = f"{int(re.sub(r'[^0-9]', '', str(price)) or 0):,}円"
         except Exception:
             price_str = "0円"
         shop_name = item.get("shopName") or "楽天市場"
@@ -514,9 +514,9 @@ class ArticleGenerator:
         genre = self._detect_genre(clean_title, search_keyword, caption)
 
         from datetime import datetime
-        today_str = datetime.now().strftime("%-m/%-d")
+        today_str = datetime.now().strftime("%Y年%-m月%-d日")
         if price and str(price).replace(",", "").isdigit():
-            price_label = f"{int(str(price).replace(',', '')):,}円"
+            price_label = f"{int(re.sub(r'[^0-9]', '', str(price)) or 0):,}円"
         else:
             price_label = str(price) if price else "0円"
 
@@ -572,7 +572,7 @@ class ArticleGenerator:
             except Exception:
                 data = None
 
-        if not isinstance(data, dict) or not data.get("lead") or not data.get("sec1_body"):
+        if not isinstance(data, dict) or not data.get("lead") or not data.get("spec_rows"):
             # フォールバック：安全な4段落から構成を組み立てる
             fallback_paras = self._build_safe_genre_paragraphs(item)
             data = {
@@ -687,10 +687,13 @@ class ArticleGenerator:
         res_html = "".join(parts)
         if "デメリット" not in res_html and "注意点" not in res_html:
             res_html += "<h3>デメリット・注意点</h3><p>購入前にサイズ・仕様・設置スペースおよび販売元の保証条件を必ず確認してください。</p>"
-        if "向く人" not in res_html:
+        if "向く人" not in res_html or "向かない人" not in res_html:
             res_html += "<h3>向く人・向かない人</h3><p>向く人：仕様や価格のバランスを重視して選びたい方。向かない人：実店舗で実物を確認してから購入したい方。</p>"
-        if "Q." not in res_html and "Q：" not in res_html:
-            res_html += "<h3>よくある質問（FAQ）</h3><p><b>Q. 保証や返品条件はどこで確認できますか？</b><br>A. 各販売ショップの商品ページに記載されている保証規定・返品特約をご確認ください。</p>"
+        if res_html.count("Q.") + res_html.count("Q：") < 3:
+            res_html += f"<h3>よくある質問（FAQ）</h3><p><strong>Q. 価格と送料はどこで確認できますか？</strong><br>A. 価格は{price_label}（{today_str}時点）です。送料・ポイント・クーポンは販売ページの表示が最新です。</p><p><strong>Q. 保証や返品条件はどこで確認できますか？</strong><br>A. ショップの商品ページと特定商取引法に基づく表記で、保証期間・返品可否・条件を確認してください。</p><p><strong>Q. サイズや型番は購入前に何を確認すべきですか？</strong><br>A. 設置場所の寸法と商品のサイズ・重量・型番を照らし合わせ、付属品と対応条件も販売ページで確認してください。</p>"
+        if "スペック" not in res_html and "<table" not in res_html:
+            res_html += f"<h3>基本スペック</h3><p>商品名：{clean_title}<br>価格：{price_label}（{today_str}時点）<br>販売元：{shop_name or '楽天市場'}<br>サイズ・重量・素材・型番などの詳細は販売ページの仕様欄で確認してください。</p>"
+
         return res_html
 
     def generate_blog_title(self, item: Dict[str, Any]) -> str:
@@ -797,6 +800,16 @@ class ArticleGenerator:
             errors.append("向く人・向かない人セクションがありません")
         if "FAQ" not in text and "よくある質問" not in text and "Q." not in text and "Q：" not in text:
             errors.append("FAQセクションがありません")
+        if "0円" in text:
+            errors.append("価格0円が含まれています")
+        if text.count("Q.") + text.count("Q：") < 2:
+            errors.append("FAQの質問が2問未満です")
+        if text.count("A.") + text.count("A：") < 2:
+            errors.append("FAQの回答が2件未満です")
+        if "向かない人" not in text:
+            errors.append("向かない人がありません")
+        if "スペック" not in text and "仕様" not in text:
+            errors.append("スペック・仕様がありません")
 
         # 5. 空箇条書き・プレースホルダ
         if re.search(r'<li[^>]*>\s*</li>', html_content):

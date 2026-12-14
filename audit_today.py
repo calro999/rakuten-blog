@@ -39,7 +39,7 @@ def audit(url):
     imgs = []
     for im in art.find_all('img'):
         src = im.get('src') or ''
-        if src and 'icon' not in src and 'logo' not in src:
+        if src and any(k in src for k in ('r10s.jp', 'image.rakuten', 'unsplash', 'shop.r10s')):
             imgs.append(src)
     if not imgs: p.append('no-image')
     broken = 0
