@@ -13,6 +13,7 @@ jobs:
           python-version: '3.11'
       - name: Apply patch and syntax check
         run: |
+          pip install requests
           python fix_quality.py
           python -m py_compile article_generator.py auto_poster.py audit_today.py
           python - <<'PY'
