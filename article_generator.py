@@ -689,6 +689,8 @@ class ArticleGenerator:
             res_html += "<h3>デメリット・注意点</h3><p>購入前にサイズ・仕様・設置スペースおよび販売元の保証条件を必ず確認してください。</p>"
         if "向く人" not in res_html:
             res_html += "<h3>向く人・向かない人</h3><p>向く人：仕様や価格のバランスを重視して選びたい方。向かない人：実店舗で実物を確認してから購入したい方。</p>"
+        if "Q." not in res_html and "Q：" not in res_html:
+            res_html += "<h3>よくある質問（FAQ）</h3><p><b>Q. 保証や返品条件はどこで確認できますか？</b><br>A. 各販売ショップの商品ページに記載されている保証規定・返品特約をご確認ください。</p>"
         return res_html
 
     def generate_blog_title(self, item: Dict[str, Any]) -> str:
@@ -799,7 +801,7 @@ class ArticleGenerator:
         # 5. 空箇条書き・プレースホルダ
         if re.search(r'<li[^>]*>\s*</li>', html_content):
             errors.append("空の箇条書き(<li></li>)があります")
-        for ph in ["{{", "}}", "TODO", "TBD", "Amazonで の詳細", "価格要確認", "価格は要確認", "記載なし", "商品ページで確認"]:
+        for ph in ["{{", "}}", "TODO", "TBD", "Amazonで の詳細", "価格要確認", "価格は要確認", "記載なし", "商品ページで確認", "参考価格：0円", " 0円"]:
             if ph in html_content:
                 errors.append(f"プレースホルダ残存: '{ph}'")
 
