@@ -21,10 +21,16 @@ def fix_gen(s):
 def fix_batch(s):
     s = s.replace('if success_count < count:', 'if success_count < batch_count:')
     if 'BATCH_RESULT' not in s:
-        old = 'print(f"Batch finished: {success_count} succeeded, {fail_count} failed")'
-        new = old + '\n    _expected = min(batch_count, max(0, 20 - today_count))\n    print(f"BATCH_RESULT posted={success_count} expected={_expected}")\n    if success_count < _expected:\n        raise SystemExit(1)'
-        assert old in s, 'batch finished line not found'
-        s = s.replace(old, new, 1)
+        ms = list(re.finditer(r'^( *)print\([^\n]*success_count[^\n]*\)\s*$', s, re.M))
+        print('batch print candidates:', len(ms))
+        assert ms, 'no success_count print found'
+        m = ms[-1]
+        ind = m.group(1)
+        add = ('\n' + ind + '_expected = min(batch_count, max(0, 20 - today_count))'
+               '\n' + ind + 'print(f"BATCH_RESULT posted={success_count} expected={_expected}")'
+               '\n' + ind + 'if success_count < _expected:'
+               '\n' + ind + '    raise SystemExit(1)')
+        s = s[:m.end()] + add + s[m.end():]
         print('batch exit added')
     return s
 
@@ -53,7 +59,6 @@ patch('article_generator.py', fix_gen)
 patch('batch_runner.py', fix_batch)
 patch('auto_poster.py', fix_auto)
 
-# price path test: API itemPrice -> '8580円' -> price_label '8,580円' -> gate
 import article_generator as ag
 html = ('<p>【PR】紹介です</p><img src="https://example.com/a.jpg">'
         '<p>価格は8,580円です。性能と使い勝手が良く、毎日の手間が減ります。</p>'
