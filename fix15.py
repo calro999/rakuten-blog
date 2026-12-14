@@ -10,6 +10,7 @@ def fix_repair(s):
     s = s.replace('for seq in range(1, 81):', 'for seq in range(0, 81):')
     s = s.replace('title = gen.generate_blog_title(gen_input, genre, kw)',
                   'title = gen.generate_blog_title(gen_input)')
+    s = s.replace('SEARCH_CATEGORIES', 'EXPANDED_CATEGORIES')
     return s
 
 def fix_audit(s):
