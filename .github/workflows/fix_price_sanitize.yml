@@ -1,0 +1,30 @@
+name: Fix Price Sanitize
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sanitize 0yen in generated HTML to real price
+        run: |
+          python - <<'PY'
+          import pathlib
+          p = pathlib.Path('article_generator.py'); s = p.read_text()
+          if 'price sanitize' not in s:
+              anchor = '\n        return res_html\n'
+              assert anchor in s
+              ins = '\n        # price sanitize: LLM/spec rows may contain 0yen; replace with real price\n        if price_label and price_label != "0円":\n            res_html = res_html.replace("0円", price_label)\n'
+              s = s.replace(anchor, ins + anchor, 1)
+              p.write_text(s); print('patched')
+          PY
+          python -m py_compile article_generator.py
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add article_generator.py
+          git diff --cached --quiet || git commit -m 'fix: sanitize 0yen in generated HTML to real price'
+          git push
