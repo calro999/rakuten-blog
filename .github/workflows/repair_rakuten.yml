@@ -1,0 +1,45 @@
+name: Repair Rakuten Entries
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'audit / repair'
+        required: true
+        default: 'audit'
+      strict:
+        description: 'audit時 1で20件全件合格必須'
+        required: false
+        default: '0'
+permissions:
+  contents: write
+  models: read
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - run: python -m playwright install chromium --with-deps
+      - name: Audit or repair
+        env:
+          MODE: ${{ github.event.inputs.mode }}
+          STRICT: ${{ github.event.inputs.strict }}
+          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID }}
+          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY }}
+          RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID }}
+          RAKUTEN_USER_ID: ${{ secrets.RAKUTEN_USER_ID }}
+          RAKUTEN_PASSWORD: ${{ secrets.RAKUTEN_PASSWORD }}
+          RAKUTEN_COOKIES_JSON: ${{ secrets.RAKUTEN_COOKIES_JSON }}
+          RAKUTEN_BLOG_ID: jack5555
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$MODE" = "audit" ]; then python audit_rakuten.py; else python repair_rakuten.py; fi
