@@ -808,6 +808,9 @@ class ArticleGenerator:
             errors.append("向く人・向かない人セクションがありません")
         if "FAQ" not in text and "よくある質問" not in text and "Q." not in text and "Q：" not in text:
             errors.append("FAQセクションがありません")
+        if re.search(r"[0-9,]+\s*\u5186|￥|¥", title or ""): errors.append("title-price")
+        for _b in ["購入前に知っておきたい","実用アイテム","スペック・デメリット・価格","のスペックと使い心地","の使い心地とサイズ感レビュー"]:
+            if _b in (title or ""): errors.append("title-template")
         if "0円" in text:
             errors.append("価格0円が含まれています")
         if text.count("Q.") + text.count("Q：") < 2:
