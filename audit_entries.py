@@ -10,7 +10,9 @@ def audit_rakuten_today(date_str: str = "20261214", max_seq: int = 20):
             results.append({"seq": seq, "url": url, "http": r.status_code, "ok": False})
             continue
         html = r.text
-        text = re.sub(r"<[^>]+>", " ", html)
+        body_m = re.search(r'<div[^>]*class="[^"]*diaryText[^"]*"[^>]*>(.*?)</div>\s*<!--', html, re.S) or re.search(r'<div[^>]*id="diary_body"[^>]*>(.*?)</div>', html, re.S)
+        body = body_m.group(1) if body_m else html
+        text = re.sub(r"<[^>]+>", " ", body)
         has_pr = ("PR" in text[:600] or "アフィリエイト" in text[:600] or "プロモーション" in text[:600])
         has_price = bool(re.search(r"\d{1,3}(?:,\d{3})+円", text))
         has_date = ("時点" in text or "2026" in text)
