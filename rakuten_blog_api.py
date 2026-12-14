@@ -562,6 +562,14 @@ class RakutenBlogAPI:
                             time.sleep(1)
                             btn.click(force=True)
                             print(f"Clicked submit button with selector: {selector}")
+                            # クリック後に遷移しない場合に備え、JSクリックも試行
+                            time.sleep(2)
+                            if "/diary/write" in page.url:
+                                page.evaluate('''(sel) => {
+                                    if (typeof tinymce !== 'undefined') tinymce.triggerSave();
+                                    const el = document.querySelector(sel);
+                                    if (el) el.click();
+                                }''', selector)
                             submitted = True
                             break
                     except Exception:
