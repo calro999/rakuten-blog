@@ -19,14 +19,7 @@ def sanitize_title_words(t):
 
 class ArticleGenerator:
     def __init__(self, model_id: str = ""):
-        # ローカルの .env ファイルがあれば読み込む
-        if os.path.exists(".env"):
-            with open(".env", "r", encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if line and not line.startswith("#") and "=" in line:
-                        key, val = line.split("=", 1)
-                        os.environ[key.strip()] = val.strip().strip('"').strip("'")
+        pass
 
     def load_model(self):
         print("ArticleGenerator: Initialized using online APIs (Gemini / fallback).")
@@ -270,18 +263,14 @@ class ArticleGenerator:
         import hashlib
         noun = keyword.split()[-1] if keyword else genre
         hooks = [
-            f"毎日の{noun}選び、もう迷いたくない人へ。「{clean_title}」が選ばれる理由",
-            f"「{clean_title}」、選ぶときに知りたい{noun}の新しい当たり前",
-            f"{noun}の不満はこれで終わり？「{clean_title}」の実力を整理した",
-            f"地味にすごい{noun}。「{clean_title}」が暮らしを整えるポイント",
-            f"買う前に知りたい「{clean_title}」の本音。向く人・向かない人を正直に",
-            f"{noun}をもっとラクに。「{clean_title}」で毎日の手間が減る理由",
-            f"写真で気になった「{clean_title}」。性能と使い勝手を掘り下げた",
-            f"失敗したくない{noun}選び。「{clean_title}」は本当に買いなのか",
-            f"「{clean_title}」が人気なのは偶然じゃない。{noun}の決め手を解説",
-            f"朝のバタバタが変わる？「{clean_title}」の使い勝手をチェック",
-            f"{noun}の常識を疑ってみた。「{clean_title}」という選択肢",
-            f"長く使える{noun}を探して。「{clean_title}」に候補に挙がる理由",
+            f"朝の支度が少し軽くなる「{clean_title}」の小さな工夫",
+            f"置き場所から考えたい「{clean_title}」のサイズ感",
+            f"{noun}の手間を減らす「{clean_title}」の機能",
+            f"静かさと速さで選ぶ「{clean_title}」の性能",
+            f"毎日使う{noun}だから「{clean_title}」の耐久性",
+            f"収納まで含めて考える「{clean_title}」の形",
+            f"家族みんなで使える「{clean_title}」の分かりやすさ",
+            f"手入れのしやすさで比べる「{clean_title}」",
         ]
         seed = int(hashlib.md5((clean_title + keyword).encode()).hexdigest()[:8], 16)
         existing = item.get("existing_titles") or []
@@ -699,7 +688,7 @@ class ArticleGenerator:
 1. 【商品名・型番の明記（必須）】:
    「{clean_title}」または「{search_keyword}」に含まれる具体的な商品名・ブランド名・型番を必ず冒頭〜前半に含めてください。
 2. 【価格・判断材料の明記】:
-   価格はタイトルに入れず本文前半で明記するので、タイトルでは「スペック」「価格」「注意点」「向く人・向かない人」など本文と一致する切り口を入れてください。口コミの引用・件数が本文に無い場合は「口コミ」「評判」「使い心地」をタイトルに入れないでください。
+   価格はタイトルに入れず本文前半で明記するので、タイトルでは商品固有の性能や場面を具体的に表し、「スペック」「叶える」「使い勝手」「解説」「注意点」「向く人」「価格」などのテンプレ語は使わないでください。口コミの引用・件数が本文に無い場合は「口コミ」「評判」「使い心地」をタイトルに入れないでください。
 3. 【誇張・AI臭い表現の禁止】:
    「劇的に変わる」「極上」「至福」「QOL爆上がり」「徹底比較」「おすすめ○選」などの誇張や定型句は禁止です。
 4. 【文字数とフォーマット】:
