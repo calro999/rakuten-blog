@@ -84,21 +84,9 @@ def main():
             if not got:
                 print(f"再生成失敗 seq={row['seq']}"); continue
             title, html, genre, kw = got
-            page.goto("https://my.plaza.rakuten.co.jp/diary/list/", wait_until="domcontentloaded", timeout=60000)
-            page.wait_for_timeout(3000)
-            links = page.eval_on_selector_all("a", "els => els.map(e => [e.innerText.trim().slice(0,80), e.href])")
-            print("一覧リンク候補:", [l for l in links if "diary" in l[1]][:20])
-            edit_url = None
-            for text, href in links:
-                if row["title"][:20] and row["title"][:20] in text:
-                    edit_url = href; break
-            if not edit_url:
-                for text, href in links:
-                    if f"{DATE}{row['seq']:04d}" in href:
-                        edit_url = href; break
-            if not edit_url:
-                print(f"編集リンクが見つからない seq={row['seq']} title={row['title']}（削除はしない）")
-                continue
+            from datetime import datetime as _dt, timezone as _tz, timedelta as _td
+            _d = _dt.now(_tz(_td(hours=9))).strftime("%Y%m%d")
+            edit_url = f"https://my.plaza.rakuten.co.jp/diary/update/public/?d_date={_d}&d_seq={seq}"
             print(f"編集画面へ: {edit_url}")
             page.goto(edit_url, wait_until="domcontentloaded", timeout=60000)
             page.wait_for_timeout(3000)
