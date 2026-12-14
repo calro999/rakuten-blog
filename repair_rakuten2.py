@@ -49,9 +49,9 @@ def generate_replacement(existing_titles, seed):
                 gen_input = dict(item)
                 gen_input["search_keyword"] = kw
                 gen_input["existing_titles"] = existing_titles
-                clean_title = gen._extract_clean_title(item["title"])
+                clean_title = gen.get_clean_product_name(item["title"], kw)
                 title = gen.generate_blog_title(gen_input)
-                title = gen.validate_and_fix_title(title, clean_title, gen_input)
+                title = gen.validate_and_fix_title(title, clean_title)
                 html = gen.build_full_featured_article(gen_input, image_urls, item["affiliateUrl"])
                 ok, errs = gen.validate_article_quality(title, html, gen_input)
                 print(f"候補 genre={genre} kw={kw} title={title} ok={ok} errs={errs}")
