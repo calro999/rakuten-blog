@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: '3.11'
           cache: 'pip'
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt playwright
       - run: python -m playwright install chromium --with-deps
       - name: Audit or repair
         env:
