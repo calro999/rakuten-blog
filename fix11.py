@@ -40,3 +40,17 @@ if 'BATCH_RESULT' not in b:
             out.append(ind+'    raise SystemExit(1)')
     open('batch_runner.py','w',encoding='utf-8').write(chr(10).join(out)+chr(10))
     print('batch exit patched')
+b=open('batch_runner.py',encoding='utf-8').read()
+if 'POST_INTERVAL' not in b:
+    if 'import time' not in b:
+        b='import time\n'+b
+    out=[]
+    for ln in b.splitlines():
+        out.append(ln)
+        if 'success_count += 1' in ln or 'success_count+=1' in ln:
+            ind=ln[:len(ln)-len(ln.lstrip())]
+            out.append(ind+'print("POST_INTERVAL wait 600s")')
+            out.append(ind+'if success_count < count:')
+            out.append(ind+'    time.sleep(600)')
+    open('batch_runner.py','w',encoding='utf-8').write(chr(10).join(out)+chr(10))
+    print('post interval patched')
