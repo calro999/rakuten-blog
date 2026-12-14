@@ -523,6 +523,7 @@ class RakutenBlogAPI:
 
                 # Submit the post
                 print(f"Submitting post (Requested Mode: {post_mode})...")
+                page.on("dialog", lambda dialog: dialog.accept())
                 self._remove_overlays(page)
                 
                 # ボタンの選択（draftモードかpublishモードか）
