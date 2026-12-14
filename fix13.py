@@ -36,23 +36,25 @@ def fix_batch(s):
 
 def fix_auto(s):
     if '[RakutenAPI]' not in s:
-        old = '        if resp.status_code != 200:'
-        assert old in s
-        s = s.replace(old, '        print(f"[RakutenAPI] keyword={keyword} status={resp.status_code}")\n' + old, 1)
-        print('rakuten api log added')
+        m = re.search(r'^( *)if resp\.status_code != 200:', s, re.M)
+        print('status check found:', bool(m))
+        if m:
+            ind = m.group(1)
+            s = s[:m.start()] + ind + 'print(f"[RakutenAPI] keyword={keyword} status={resp.status_code}")\n' + s[m.start():]
+            print('rakuten api log added')
     s2 = re.sub(r'reviewCount[^\n]*?>=\s*\d+', 'True', s)
     s2 = re.sub(r'reviewAverage[^\n]*?>=\s*[0-9.]+', 'True', s2)
     if s2 != s:
         print('review thresholds removed')
     s = s2
     if 'itemPrice) or 0) <= 0' not in s:
-        old = '        for entry in data.get("Items", []):\n            item = entry.get("Item", entry)'
-        if old in s:
-            new = old + '\n            if int(item.get("itemPrice") or 0) <= 0 or not item.get("mediumImageUrls"):\n                continue'
-            s = s.replace(old, new, 1)
+        m = re.search(r'^( *)for entry in data\.get\("Items", \[\]\):\n( *)item = entry\.get\("Item", entry\)', s, re.M)
+        print('fetch loop found:', bool(m))
+        if m:
+            ind = m.group(2)
+            add = '\n' + ind + 'if int(item.get("itemPrice") or 0) <= 0 or not item.get("mediumImageUrls"):\n' + ind + '    continue'
+            s = s[:m.end()] + add + s[m.end():]
             print('price/image filter added')
-        else:
-            print('WARN fetch loop pattern not found')
     return s
 
 patch('article_generator.py', fix_gen)
