@@ -628,7 +628,7 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
                 code = item["itemCode"]
                 title = item.get("title", "")
                 caption = item.get("itemCaption", "")
-                if code not in posted_cache and not is_forbidden_item(title, caption):
+                if code not in posted_cache and not is_forbidden_item(title, caption) and item.get("price") not in ("0円", "円", "", None):
                     target_item = item
                     break
         if target_item:

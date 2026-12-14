@@ -514,6 +514,10 @@ class ArticleGenerator:
         genre = self._detect_genre(clean_title, search_keyword, caption)
 
         from datetime import datetime
+        # price extract fallback
+        if price_label in ("0円", "円", ""):
+            _m = re.search(r"([1-9][0-9,]{2,})円", title_raw + " " + caption)
+            if _m: price_label = _m.group(1) + "円"
         today_str = datetime.now().strftime("%Y年%-m月%-d日")
         if price and str(price).replace(",", "").isdigit():
             price_label = f"{int(re.sub(r'[^0-9]', '', str(price)) or 0):,}円"
