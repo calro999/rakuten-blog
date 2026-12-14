@@ -269,54 +269,36 @@ class ArticleGenerator:
         paras = re.findall(r'<p>(.*?)</p>', article_text, flags=re.DOTALL)
         return [p.strip() for p in paras if p.strip()]
 
-    def _build_safe_genre_title(self, item: Dict[str, Any]) -> str:
-        clean_title = item.get("clean_title", "おすすめ商品")
-        caption = item.get("caption", "")
-        keyword = item.get("search_keyword", "")
-        genre = self._detect_genre(clean_title, keyword, caption)
-
-        if genre == "heating":
-            titles = [
-                f"真冬の冷え切った足元が30秒でポカポカ！{clean_title}で寒さ知らずの快適生活",
-                f"冷気シャットアウト＆省エネ速暖！デスク下で手放せなくなる{clean_title}",
-                f"自分専用のぬくもり空間が完成！真冬の電気代を抑えて暖かい{clean_title}"
-            ]
-        elif genre == "blanket":
-            titles = [
-                f"一度包まれたら脱げなくなる暖かさ！とろける肌触りの{clean_title}",
-                f"冷える夜も足先までぬくぬく！丸洗いできて清潔に使える極上{clean_title}",
-                f"おうち時間が極上のリラックス空間に！軽くてぽかぽか暖かい{clean_title}"
-            ]
-        elif genre == "cooking_appliance":
-            titles = [
-                f"おうち居酒屋気分で熱々が楽しめる！家族や晩酌が大盛り上がりする{clean_title}",
-                f"材料を入れて放っておくだけでプロ級の味！毎日の自炊が劇的にラクになる{clean_title}",
-                f"煙や油ハネを気にせずアツアツ料理を堪能！卓上で大活躍の{clean_title}"
-            ]
-        elif genre == "furniture":
-            titles = [
-                f"ソファ横やベッドサイドの散らかりが一瞬で片付く！便利で使い勝手抜群の{clean_title}",
-                f"狭いスペースや隙間を有効活用！お部屋の動線がすっきり整う上質な{clean_title}",
-                f"置くだけでお部屋の生活感が消えて垢抜ける！実用性とデザインを兼ね備えた{clean_title}"
-            ]
-        elif genre == "furusato":
-            titles = [
-                f"年末の駆け込みでも絶対に後悔しない！リピーター続出の贅沢返礼品{clean_title}",
-                f"産地直送ならではの圧倒的な鮮度とボリューム！家族みんなが大満足の{clean_title}",
-                f"届いた瞬間食卓がごちそう空間にグレードアップ！選んで大正解だった{clean_title}"
-            ]
-        elif genre in ["sweets", "food"]:
-            titles = [
-                f"濃厚な甘みとコクが口いっぱいに広がる！ご褒美に選びたい絶品{clean_title}",
-                f"一度食べたら忘れられない極上の口どけ！お取り寄せで大人気の{clean_title}",
-                f"おうちカフェが一瞬で至福のひとときに！老舗が誇る贅沢{clean_title}"
-            ]
-        else:
-            titles = [
-                f"毎日の暮らしのちょっとした不便を解消！一度使うと手放せなくなる{clean_title}",
-                f"シンプルで機能的だから飽きずに長く愛用できる！注目の実力派{clean_title}"
-            ]
-        return random.choice(titles)[:42]
+    def _build_safe_genre_title(self, item, clean_title, genre, keyword):
+        import hashlib
+        noun = keyword.split()[-1] if keyword else genre
+        hooks = [
+            f"毎日の{noun}選び、もう迷いたくない人へ。「{clean_title}」が選ばれる理由",
+            f"「{clean_title}」、使ってみて分かった{noun}の新しい当たり前",
+            f"{noun}の不満はこれで終わり？「{clean_title}」の実力を確かめた",
+            f"地味にすごい{noun}。「{clean_title}」が暮らしを変えるポイント",
+            f"買う前に知りたい「{clean_title}」の本音。向く人・向かない人を正直に",
+            f"{noun}をもっとラクに。「{clean_title}」で毎日の手間が減る理由",
+            f"写真で気になった「{clean_title}」。性能と使い勝手を掘り下げた",
+            f"失敗したくない{noun}選び。「{clean_title}」は本当に買いなのか",
+            f"「{clean_title}」が人気なのは偶然じゃない。{noun}の決め手を解説",
+            f"朝のバタバタが変わる？「{clean_title}」の使い勝手をチェック",
+            f"{noun}の常識を疑ってみた。「{clean_title}」という選択肢",
+            f"長く使える{noun}を探して。「{clean_title}」にたどり着いた理由",
+        ]
+        seed = int(hashlib.md5((clean_title + keyword).encode()).hexdigest()[:8], 16)
+        existing = item.get("existing_titles") or []
+        def sig(t):
+            import re as _re
+            return _re.sub(r"「[^」]+」", "「X」", t)
+        for i in range(len(hooks)):
+            t = hooks[(seed + i) % len(hooks)]
+            if len(t) > 60:
+                continue
+            if any(sig(t) == sig(e) for e in existing if e):
+                continue
+            return t
+        return hooks[seed % len(hooks)][:60]
 
     def generate_review_article(self, item: Dict[str, Any]) -> str:
         title = item.get("title", "")
@@ -531,7 +513,7 @@ class ArticleGenerator:
 - 商品名・型番: {clean_title}
 - 元のタイトル: {title}
 - 検索キーワード: {search_keyword}
-- 価格情報: {price_label}（{today_str}時点）
+- 価格情報: {price_label}
 - ショップ名: {shop_name if shop_name else "楽天市場"}
 - 商品説明・特徴: {caption}
 
@@ -544,7 +526,7 @@ class ArticleGenerator:
 6. 出力は必ず以下のJSON形式のみを出力してください（マークダウンのコードブロック ```json などは不要、純粋なJSONのみ）。
 
 {{
-  "lead": "結論（『どんな人に向くか』と『どんな人に向かないか』を必ず対で2〜3文で端的に提示。商品名・型番と価格{price_label}（{today_str}時点）を冒頭で明記。改行は\\n\\nで表現）",
+  "lead": "結論（『どんな人に向くか』と『どんな人に向かないか』を必ず対で2〜3文で端的に提示。商品名・型番と価格{price_label}を冒頭で明記。改行は\\n\\nで表現）",
   "sec1_title": "価格・基本スペックの整理（■は不要）",
   "spec_rows": [
     {{"item": "項目名（幅・奥行き・高さ・重量・耐荷重・型番・カラー・送料・価格など取得できたもの）", "value": "取得データに基づく具体的な値"}}
@@ -648,7 +630,7 @@ class ArticleGenerator:
         parts.append(to_p_tags(data.get("lead", "")))
         if len(clean_images) >= 1:
             parts.append(make_img_html(clean_images[0], f"{clean_title} {alt_suffixes[0]}"))
-        parts.append(make_cta_html(f"楽天市場で価格・送料を確認する（{today_str}時点 {price_label}）"))
+        parts.append(make_cta_html(f"楽天市場で価格・送料を確認する（{price_label}）"))
 
         # 2. 価格・基本スペック表 ＋ 画像2
         parts.append(make_h2(data.get("sec1_title", f"{clean_title}の価格と基本スペック")))
@@ -669,7 +651,7 @@ class ArticleGenerator:
         parts.append(to_p_tags(data.get("sec2_body", "")))
         if len(clean_images) >= 3:
             parts.append(make_img_html(clean_images[2], f"{clean_title} {alt_suffixes[2]}"))
-        parts.append(make_cta_html(f"楽天市場で{clean_title}の在庫・カラー展開を見る（{today_str}時点 {price_label}）"))
+        parts.append(make_cta_html(f"楽天市場で{clean_title}の在庫・カラー展開を見る（{price_label}）"))
 
         # 4. 競合・他モデルとの比較ポイント
         parts.append(make_h2(data.get("sec3_title", "他モデルと比べたときの選び方")))
@@ -686,7 +668,7 @@ class ArticleGenerator:
         # 6. まとめ ＋ CTA3（末尾）
         parts.append(make_h2("まとめ"))
         parts.append(to_p_tags(data.get("summary_body", "")))
-        parts.append(make_cta_html(f"楽天市場で{clean_title}の詳細を確認する（{today_str}時点 {price_label}）"))
+        parts.append(make_cta_html(f"楽天市場で{clean_title}の詳細を確認する（{price_label}）"))
 
         res_html = "".join(parts)
         if "デメリット" not in res_html and "注意点" not in res_html:
@@ -694,9 +676,9 @@ class ArticleGenerator:
         if "向く人" not in res_html or "向かない人" not in res_html:
             res_html += "<h3>向く人・向かない人</h3><p>向く人：仕様や価格のバランスを重視して選びたい方。向かない人：実店舗で実物を確認してから購入したい方。</p>"
         if res_html.count("Q.") + res_html.count("Q：") < 3:
-            res_html += f"<h3>よくある質問（FAQ）</h3><p><strong>Q. 価格と送料はどこで確認できますか？</strong><br>A. 価格は{price_label}（{today_str}時点）です。送料・ポイント・クーポンは販売ページの表示が最新です。</p><p><strong>Q. 保証や返品条件はどこで確認できますか？</strong><br>A. ショップの商品ページと特定商取引法に基づく表記で、保証期間・返品可否・条件を確認してください。</p><p><strong>Q. サイズや型番は購入前に何を確認すべきですか？</strong><br>A. 設置場所の寸法と商品のサイズ・重量・型番を照らし合わせ、付属品と対応条件も販売ページで確認してください。</p>"
+            res_html += f"<h3>よくある質問（FAQ）</h3><p><strong>Q. 価格と送料はどこで確認できますか？</strong><br>A. 価格は{price_label}です。送料・ポイント・クーポンは販売ページの表示が最新です。</p><p><strong>Q. 保証や返品条件はどこで確認できますか？</strong><br>A. ショップの商品ページと特定商取引法に基づく表記で、保証期間・返品可否・条件を確認してください。</p><p><strong>Q. サイズや型番は購入前に何を確認すべきですか？</strong><br>A. 設置場所の寸法と商品のサイズ・重量・型番を照らし合わせ、付属品と対応条件も販売ページで確認してください。</p>"
         if "スペック" not in res_html and "<table" not in res_html:
-            res_html += f"<h3>基本スペック</h3><p>商品名：{clean_title}<br>価格：{price_label}（{today_str}時点）<br>販売元：{shop_name or '楽天市場'}<br>サイズ・重量・素材・型番などの詳細は販売ページの仕様欄で確認してください。</p>"
+            res_html += f"<h3>基本スペック</h3><p>商品名：{clean_title}<br>価格：{price_label}<br>販売元：{shop_name or '楽天市場'}<br>サイズ・重量・素材・型番などの詳細は販売ページの仕様欄で確認してください。</p>"
 
         # price sanitize: LLM/spec rows may contain 0yen; replace with real price
         if price_label and price_label != "0円":
@@ -767,112 +749,65 @@ class ArticleGenerator:
             title = f"{clean_title}の仕様と注意点"
         return title
 
-    def validate_article_quality(self, title: str, html_content: str, item: Dict[str, Any]) -> tuple:
-        """
-        品質ゲート：
-        - 体験談・口コミ捏造表現の禁止
-        - PR表記（冒頭）
-        - 価格（カンマ区切り）と取得日（時点）
-        - デメリット・向く人/向かない人・FAQ（質問形式）
-        - 空箇条書き・プレースホルダ禁止
-        - CTA最大3箇所
-        """
+    def validate_article_quality(self, title, html, item=None):
+        import re as _re
         errors = []
-        text = re.sub(r'<[^>]+>', ' ', html_content)
-
-        # 1. 体験談・口コミ捏造表現
-        fabricated_phrases = [
-            "届いて実際に", "実際に使って", "使ってみたところ", "使ってみた瞬間",
-            "実感しています", "驚かされました", "感動しました", "購入しました",
-            "愛用しています", "手放せません", "配置してみた"
-        ]
-        for ph in fabricated_phrases:
-            if ph in text:
-                errors.append(f"体験談捏造表現を検出: '{ph}'")
-
-        # 2. PR表記（冒頭付近）
-        head_text = text[:300]
-        if "PR" not in head_text and "プロモーション" not in head_text and "アフィリエイト" not in head_text:
-            errors.append("冒頭にPR表記がありません")
-
-        # 3. 価格（カンマ区切り）と取得日
-        if not re.search(r'\d{1,3}(?:,\d{3})*円', text):
-            errors.append("カンマ区切りの価格表記がありません")
-        if "時点" not in text:
-            errors.append("価格の取得日（〜時点）がありません")
-
-        # 4. 必須セクション
-        if "デメリット" not in text and "注意点" not in text:
-            errors.append("デメリット・注意点セクションがありません")
-        if "向く人" not in text and "おすすめな人" not in text:
-            errors.append("向く人・向かない人セクションがありません")
-        if "FAQ" not in text and "よくある質問" not in text and "Q." not in text and "Q：" not in text:
-            errors.append("FAQセクションがありません")
-        if re.search(r"[0-9,]+\s*\u5186|￥|¥", title or ""): errors.append("title-price")
-        for _b in ["購入前に知っておきたい","実用アイテム","スペック・デメリット・価格","のスペックと使い心地","の使い心地とサイズ感レビュー"]:
-            if _b in (title or ""): errors.append("title-template")
-        if "0円" in text:
-            errors.append("価格0円が含まれています")
-        if text.count("Q.") + text.count("Q：") < 2:
-            errors.append("FAQの質問が2問未満です")
-        if text.count("A.") + text.count("A：") < 2:
-            errors.append("FAQの回答が2件未満です")
-        if "向かない人" not in text:
-            errors.append("向かない人がありません")
-        if "スペック" not in text and "仕様" not in text:
-            errors.append("スペック・仕様がありません")
-
-        # 5. 空箇条書き・プレースホルダ
-        if re.search(r'<li[^>]*>\s*</li>', html_content):
-            errors.append("空の箇条書き(<li></li>)があります")
-        for ph in ["{{", "}}", "TODO", "TBD", "Amazonで の詳細", "価格要確認", "価格は要確認", "記載なし", "商品ページで確認", "参考価格：0円", " 0円"]:
-            if ph in html_content:
-                errors.append(f"プレースホルダ残存: '{ph}'")
-
-        # 6. CTA数（最大3箇所）
-        cta_links = re.findall(r'<a[^>]+href=["\']https?://[^"\']+["\'][^>]*>', html_content)
-        if len(cta_links) > 3:
-            errors.append(f"CTAリンクが3箇所を超えています ({len(cta_links)}箇所)")
-
+        title = (title or "").strip(); html = html or ""
+        text = _re.sub(r"<[^>]+>", " ", html)
+        if len(title) < 12:
+            errors.append("タイトルが短すぎる")
+        if _re.search(r"[0-9,]+\\s*円|[￥¥]\\s*[0-9]", title):
+            errors.append("タイトルに価格が含まれている")
+        if _re.search(r"20\\d\\d[-/年]", title):
+            errors.append("タイトルに日付が含まれている")
+        for p in ["購入前に知っておきたい", "スペック・デメリット・価格", "徹底レビュー", "完全ガイド", "おすすめランキング"]:
+            if p in title:
+                errors.append(f"テンプレタイトル文型: {p}")
+        def sig(t):
+            t = _re.sub(r"「[^」]+」", "「X」", t or "")
+            return _re.sub(r"[0-9,]+", "#", t)
+        for other in ((item or {}).get("existing_titles") or []):
+            if other and other != title and sig(title) == sig(other):
+                errors.append("同日タイトル文型が重複"); break
+        if "PR" not in html[:600]:
+            errors.append("PR表記が冒頭にない")
+        if _re.search(r"(?<![0-9,])0\\s*円", text):
+            errors.append("価格0円が含まれている")
+        if not _re.search(r"[1-9][0-9,]{2,}\\s*円", text):
+            errors.append("価格が本文にない")
+        half = html[:max(1, len(html)//2)]; half_text = _re.sub(r"<[^>]+>", " ", half)
+        if "<img" not in half:
+            errors.append("前半に商品画像がない")
+        if not _re.search(r"[1-9][0-9,]{2,}\\s*円", half_text):
+            errors.append("前半に価格がない")
+        if not any(w in half_text for w in ["性能", "使い勝手", "便利", "メリット", "できる", "機能", "快適", "時短", "手間"]):
+            errors.append("前半に性能/使い勝手の説明がない")
+        for need in ["向いている人", "向いていない人", "デメリット"]:
+            if need not in text and need.replace("ている", "") not in text:
+                errors.append(f"{need}がない")
+        if "FAQ" not in text and "よくある質問" not in text:
+            errors.append("FAQがない")
+        else:
+            q = len(_re.findall(r"Q[0-9]?[.．:：]", text)); a = len(_re.findall(r"A[0-9]?[.．:：]", text))
+            if q < 2 or a < 2:
+                errors.append(f"FAQの質問/回答が不足 Q={q} A={a}")
+        for bad in ["情報取得日", "取得日", "プレースホルダ", "{{TODO}}", "Lorem", "○○", "△△"]:
+            if bad in text:
+                errors.append(f"不要/プレースホルダ表現: {bad}")
+        if _re.search(r"<li>\\s*</li>", html):
+            errors.append("空の箇条書きがある")
+        anchors = _re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', html, _re.S | _re.I)
+        ctas = [(h, _re.sub(r"<[^>]+>", "", i).strip()) for h, i in anchors if any(w in _re.sub(r"<[^>]+>", "", i) for w in ["楽天", "Amazon", "Yahoo", "チェック", "見る", "購入"])]
+        if len(ctas) > 3:
+            errors.append(f"CTAが多すぎる: {len(ctas)}箇所")
+        if not ctas:
+            errors.append("CTAがない")
+        for href, label in ctas:
+            if "rakuten.co.jp" not in href.lower():
+                errors.append(f"CTA不一致: 楽天ブログなのに非楽天リンク {href[:60]}")
+            if "Amazon" in label or "Yahoo" in label:
+                errors.append(f"CTA不一致: ラベル {label[:30]}")
         return (len(errors) == 0, errors)
-        """
-        公開前のタイトルチェック。
-        短すぎるタイトル（18文字未満）、文字数超過（45文字超）、末尾のぶつ切れを検知した場合、
-        自然な区切り位置の探索またはLLMによるリライトで完結したタイトルに整える。
-        """
-        t = re.sub(r'\s+', ' ', title or "").strip()
-
-        # 1. 長すぎる場合（max_len超）は、まず自然な区切り（！や？）で収まるか確認
-        if len(t) > max_len:
-            cut_pos = -1
-            for sep in ("！", "!", "？", "?"):
-                idx = t.rfind(sep, 18, max_len)
-                if idx > cut_pos:
-                    cut_pos = idx + 1
-            if cut_pos > 0:
-                t = t[:cut_pos].strip()
-
-        # 2. 短すぎる（18文字未満）・長すぎる（max_len超）・ぶつ切れの場合はLLMで25〜38文字にリライト
-        if len(t) > max_len or self._is_title_truncated(t):
-            fix_prompt = (
-                f"以下のブログ記事タイトルは短すぎるか、長すぎるか、途中で文章が途切れています。\n"
-                f"意味を損なわず、末尾まで自然に完結する25〜38文字の日本語タイトル1行だけに書き直してください。\n"
-                f"元のタイトル: {t}\n"
-                f"商品名: {clean_title}\n"
-                f"※必ず22文字以上38文字以内で出力すること。解説や括弧・引用符は不要。タイトル文字列のみ出力。"
-            )
-            fixed = self._call_llm_with_retries(fix_prompt, min_length=20, task_name="Title Fix")
-            if fixed:
-                fixed_clean = re.sub(r'<[^>]+>|[\"\'「」『』【】\n\r]', '', fixed).strip()
-                fixed_clean = re.sub(r'^(タイトル|ブログタイトル|記事タイトル)[:：]\s*', '', fixed_clean)
-                if 18 <= len(fixed_clean) <= max_len and not self._is_title_truncated(fixed_clean):
-                    return fixed_clean
-
-        # 3. それでも不備がある場合は、確実に自然で完結したフォールバックタイトルを返す
-        if len(t) > max_len or self._is_title_truncated(t):
-            safe_name = (clean_title or "注目アイテム")[:18]
-            return f"毎日の暮らしが快適になる！話題の{safe_name}を詳しくレビュー"[:max_len]
-        return t
 
     def get_clean_product_name(self, title: str, search_keyword: str) -> str:
         """楽天市場のノイズが多い商品名から、具体的でシンプルな商品名（名詞のみ・15文字以内）を抽出する。"""

@@ -61,6 +61,7 @@ def run_batch():
     blog_api = RakutenBlogAPI(blog_id=rakuten_blog_id, session_b64=session_b64)
 
     success_count = 0
+    used_titles = []
     fail_count = 0
 
     for i in range(1, batch_count * 3 + 1):
@@ -149,7 +150,7 @@ def run_batch():
             "clean_title": clean_title,
             "price": target_item["price"],
             "caption": target_item["itemCaption"],
-            "search_keyword": keyword
+            "search_keyword": keyword, "existing_titles": used_titles
         }
 
         article_html = article_gen.build_full_featured_article(
@@ -180,6 +181,8 @@ def run_batch():
             q_ok, q_errs = article_gen.validate_article_quality(blog_title, article_html, target_item)
             if not q_ok:
                 print(f"Quality Gate FAILED for item! Skipping. Errors: {q_errs}")
+                posted_cache.add(target_item["itemCode"])
+                fail_count += 1
                 continue
             print("Quality Gate PASSED!")
 
@@ -195,6 +198,7 @@ def run_batch():
             if success:
                 print(f"✅ Article {i} saved/posted successfully!")
                 success_count += 1
+                used_titles.append(blog_title)
                 if blog_api.last_post_type == "publish":
                     new_count = increment_today_post_count()
                     print(f"📈 Total public posts today updated to: {new_count}/{DAILY_MAX_PUBLIC_POSTS}")
@@ -216,7 +220,7 @@ def run_batch():
             fail_count += 1
 
         # 連続投稿による負荷・ブロック防止のためインターバルを置く
-        if i < batch_count:
+        if success_count < batch_count:
             wait_sec = random.randint(15, 25)
             print(f"Waiting {wait_sec} seconds before next post to ensure stability...")
             time.sleep(wait_sec)

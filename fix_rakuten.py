@@ -34,7 +34,7 @@ def sub(path, old, new):
 
 def regex_sub(path, pattern, repl, flags=0):
     src = open(path, encoding="utf-8").read()
-    new, n = re.subn(pattern, repl, src, flags=flags)
+    new, n = re.subn(pattern, (lambda m: repl), src, flags=flags)
     if n:
         open(path, "w", encoding="utf-8").write(new); print(f"regex ok {path} x{n}: {pattern[:50]}")
     else:

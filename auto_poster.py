@@ -270,7 +270,7 @@ def fetch_rakuten_items(app_id: str, access_key: str, affiliate_id: str, keyword
         "applicationId": app_id,
         "affiliateId": affiliate_id,
         "keyword": keyword,
-        "sort": "standard",
+        "sort": "-reviewCount",
         "hits": 30,
         "format": "json"
     }
