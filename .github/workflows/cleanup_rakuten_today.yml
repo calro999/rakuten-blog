@@ -46,7 +46,7 @@ jobs:
               context = browser.new_context(storage_state="session.json")
               page = context.new_page()
               page.on("dialog", lambda d: d.accept())
-              for _ in range(25):
+              for _ in range(60):
                   page.goto("https://my.plaza.rakuten.co.jp/diary/list/", wait_until="domcontentloaded", timeout=30000)
                   del_link = page.locator(f'a[href*="/diary/delete/"][href*="d_date={tdate}"]').first
                   if del_link.count() == 0:
@@ -55,7 +55,7 @@ jobs:
                       break
                   del_link.click(force=True)
                   time.sleep(2)
-                  confirm = page.locator('button:has-text("削除"), input[value*="削除"]').first
+                  confirm = page.locator('a:text-is("\u524a\u9664"), button:has-text("削除"), input[value*="削除"]').last
                   if confirm.is_visible(timeout=2000):
                       confirm.click(force=True)
                       time.sleep(2)
