@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       count:
-        description: 'count (max 5)'
+        description: 'count (max 5 per batch; daily MAX 20 JST, interval 30min+ jitter)'
         required: true
         default: '5'
       post_mode:
@@ -14,10 +14,17 @@ on:
         options:
           - draft
           - publish
+env:
+  DAILY_MAX_POSTS: '20'
+  MIN_POST_INTERVAL_SEC: '1800'
+  POST_JITTER_MAX_SEC: '600'
+concurrency:
+  group: rakuten-posting
+  cancel-in-progress: false
 jobs:
   batch_post:
     runs-on: ubuntu-22.04
-    timeout-minutes: 360
+    timeout-minutes: 350
     permissions:
       contents: write
     steps:
@@ -47,6 +54,7 @@ jobs:
         run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git add posted_items.json || true
+          git add posted_items.json daily_posts.json || true
           git diff --cached --quiet || git commit -m 'chore: update posted cache [skip ci]'
+          git pull --rebase origin main || true
           git push || true
