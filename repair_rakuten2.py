@@ -36,7 +36,7 @@ def collect_today():
 
 def generate_replacement(existing_titles, seed):
     from auto_poster import EXPANDED_CATEGORIES, fetch_rakuten_items, extract_rakuten_highres_images
-    from article_generator import ArticleGenerator
+    from article_generator import sanitize_title_words, ArticleGenerator
     gen = ArticleGenerator()
     cats = list(EXPANDED_CATEGORIES.items())
     for ci in range(len(cats)):

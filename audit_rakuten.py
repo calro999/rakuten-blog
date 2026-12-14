@@ -37,7 +37,7 @@ def audit(url):
         if _ti > 0:
             text = text[:_ti]
     art = BeautifulSoup(html, "html.parser")
-    half = html[:int(len(html) * 0.7)]
+    half = text
     p = []
     if re.search(r'[0-9],[0-9][0-9][0-9][0-9],[0-9][0-9][0-9]円', text):
         p.append('malformed-price')
@@ -54,7 +54,7 @@ def audit(url):
     if "PR" not in text[:600]: p.append("no-PR-head")
     if re.search(r"(?<![0-9,])0円", text): p.append("price-0yen")
     if not re.search(r"[1-9][0-9,]{2,}円", text): p.append("no-price")
-    half = html[:len(html)//2]; half_text = BeautifulSoup(half, "html.parser").get_text(" ")
+    half = text
     if "<img" not in half: p.append("no-front-image")
     if not re.search(r"[1-9][0-9,]{2,}円", half_text): p.append("no-front-price")
     if not any(w in half_text for w in ["性能", "使い勝手", "便利", "メリット", "機能", "快適", "時短", "手間"]):

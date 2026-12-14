@@ -12,6 +12,11 @@ import random
 import urllib.parse
 from typing import Dict, Any, Optional
 
+def sanitize_title_words(t):
+    for a,b in [('使い心地','魅力'),('実感する','分かる'),('実感できる','分かる'),('使ってみて',''),('試してみた',''),('実際に使','使')]:
+        t=t.replace(a,b)
+    return t
+
 class ArticleGenerator:
     def __init__(self, model_id: str = ""):
         # ローカルの .env ファイルがあれば読み込む
