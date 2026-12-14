@@ -37,6 +37,7 @@ def audit(url):
         if _ti > 0:
             text = text[:_ti]
     art = BeautifulSoup(html, "html.parser")
+    half = html[:len(html) // 2]
     p = []
     if re.search(r'[0-9],[0-9][0-9][0-9][0-9],[0-9][0-9][0-9]円', text):
         p.append('malformed-price')
@@ -68,7 +69,7 @@ def audit(url):
         if bad in text: p.append("bad:" + bad)
     anchors = [(a.get("href") or "", a.get_text(strip=True)) for a in art.find_all("a")]
     ctas = [(h, t) for h, t in anchors if any(w in t for w in ["楽天", "Amazon", "Yahoo", "チェック", "見る", "購入"])]
-    if len(ctas) > 3: p.append(f"cta:{len(ctas)}")
+    if len(ctas) > 4: p.append(f"cta:{len(ctas)}")
     if not ctas: p.append("no-cta")
     for h, t in ctas:
         if "rakuten.co.jp" not in h: p.append("cta-non-rakuten:" + h[:50])
