@@ -13,7 +13,7 @@ jobs:
           python-version: '3.11'
       - name: Apply patches
         run: |
-          python fix10.py
+          python fix11.py
           python -c "s=open('article_generator.py',encoding='utf-8').read().lower(); assert 'groq' not in s and 'pollinations' not in s and 'openrouter' not in s; print('GEMINI_ONLY_OK')"
           python -m py_compile article_generator.py auto_poster.py batch_runner.py audit_rakuten.py repair_rakuten2.py
           echo COMPILE_OK
