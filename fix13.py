@@ -10,11 +10,21 @@ def fix_gen(s):
     n = s.count('\\\\s') + s.count('\\\\d')
     s = s.replace('\\\\s', '\\s').replace('\\\\d', '\\d')
     print('double-escaped regex fixed:', n)
-    s = s.replace('使ってみて', '選んで').replace('暮らしを変える', '暮らしを整える')
-    s = s.replace('に変えた話', 'の話').replace('暮らしが変わった', '暮らしが整う')
+    for a, b in [('使ってみて分かった', '選ぶときに知りたい'), ('使ってみて', '選んで'),
+                 ('暮らしを変える', '暮らしを整える'), ('実力を確かめた', '実力を整理した'),
+                 ('たどり着いた理由', '候補に挙がる理由'), ('に変えた話', 'の話'),
+                 ('暮らしが変わった', '暮らしが整う'), ('商品名・型番と価格', '商品名と価格'),
+                 ('型番や品番、一般的なカテゴリー名', '一般的なカテゴリー名')]:
+        s = s.replace(a, b)
     if '体験談っぽい表現' not in s:
-        gate = "    for _w in ['に変えた話','暮らしが変わった','使ってみた','買ってよかった','愛用しています']:\n        if _w in title or _w in text:\n            errors.append('体験談っぽい表現: ' + _w)\n    if len(title) > 60:\n        errors.append('タイトルが長すぎる')\n"
-        s = s.replace('    return len(errors) == 0, errors', gate + '    return len(errors) == 0, errors', 1)
+        gate = ("        for _w in ['に変えた話','暮らしが変わった','使ってみた','買ってよかった','愛用しています']:\n"
+                "            if _w in title or _w in text:\n"
+                "                errors.append('体験談っぽい表現: ' + _w)\n"
+                "        if len(title) > 60:\n"
+                "            errors.append('タイトルが長すぎる')\n")
+        old = '        return (len(errors) == 0, errors)'
+        assert old in s, 'validate return not found'
+        s = s.replace(old, gate + old, 1)
         print('experience gate added')
     return s
 
@@ -36,25 +46,41 @@ def fix_batch(s):
 
 def fix_auto(s):
     if '[RakutenAPI]' not in s:
-        m = re.search(r'^( *)if resp\.status_code != 200:', s, re.M)
-        print('status check found:', bool(m))
+        m = re.search(r'^( *)with urllib\.request\.urlopen\(req, timeout=15\) as response:', s, re.M)
+        print('urlopen found:', bool(m))
         if m:
-            ind = m.group(1)
-            s = s[:m.start()] + ind + 'print(f"[RakutenAPI] keyword={keyword} status={resp.status_code}")\n' + s[m.start():]
+            ind = m.group(1) + '    '
+            s = s[:m.end()] + '\n' + ind + 'print(f"[RakutenAPI] keyword={keyword} status={response.status}")' + s[m.end():]
             print('rakuten api log added')
-    s2 = re.sub(r'reviewCount[^\n]*?>=\s*\d+', 'True', s)
-    s2 = re.sub(r'reviewAverage[^\n]*?>=\s*[0-9.]+', 'True', s2)
+    s2 = re.sub(r'(?:int|float)\(item\.get\("review(?:Count|Average)"[^)]*\)\)\s*(?:>=|>)\s*[0-9.]+', 'True', s)
+    s2 = re.sub(r'item\.get\("review(?:Count|Average)"[^)]*\)\s*(?:>=|>)\s*[0-9.]+', 'True', s2)
     if s2 != s:
         print('review thresholds removed')
     s = s2
     if 'itemPrice) or 0) <= 0' not in s:
-        m = re.search(r'^( *)for entry in data\.get\("Items", \[\]\):\n( *)item = entry\.get\("Item", entry\)', s, re.M)
+        m = re.search(r'^( *)for item_data in data\.get\("Items", \[\]\):\n( *)item = item_data\.get\("Item", item_data\)', s, re.M)
         print('fetch loop found:', bool(m))
         if m:
             ind = m.group(2)
             add = '\n' + ind + 'if int(item.get("itemPrice") or 0) <= 0 or not item.get("mediumImageUrls"):\n' + ind + '    continue'
             s = s[:m.end()] + add + s[m.end():]
             print('price/image filter added')
+    if 'pollinations' in s.lower() or 'models.inference' in s.lower():
+        new_fn = ('def generate_room_comment_with_llm(title, caption, keyword):\n'
+                  '    try:\n'
+                  '        from article_generator import ArticleGenerator\n'
+                  '        gen = ArticleGenerator()\n'
+                  '        prompt = f"楽天ROOM用に、体験談を装わず魅力的な紹介文を2行とハッシュタグ3つで書いてください。商品: {title} キーワード: {keyword} 説明: {caption[:200]}"\n'
+                  '        res = gen._generate_with_gemini(prompt)\n'
+                  '        if res and len(res.strip()) > 10:\n'
+                  '            return res.strip()\n'
+                  '    except Exception as e:\n'
+                  '        print(f"ROOM Gemini生成失敗: {e}")\n'
+                  '    return f"気になる一品をチェック✨\\n{title[:40]}\\n#おすすめ #楽天市場 #暮らし"\n\n\n')
+        s2, cnt = re.subn(r'def generate_room_comment_with_llm\(.*?(?=\ndef post_to_rakuten_room)', new_fn, s, flags=re.S)
+        print('room llm replaced:', cnt)
+        s = s2
+    s = s.replace('買ってよかった', '気になる')
     return s
 
 patch('article_generator.py', fix_gen)
@@ -62,18 +88,22 @@ patch('batch_runner.py', fix_batch)
 patch('auto_poster.py', fix_auto)
 
 import article_generator as ag
-html = ('<p>【PR】紹介です</p><img src="https://example.com/a.jpg">'
+gen = ag.ArticleGenerator()
+html = ('<p>PR 紹介です</p><img src="https://example.com/a.jpg">'
         '<p>価格は8,580円です。性能と使い勝手が良く、毎日の手間が減ります。</p>'
-        '<h2>向いている人</h2><p>手間を減らしたい人</p>'
-        '<h2>向いていない人</h2><p>こだわりが強い人</p>'
+        '<h2>向く人</h2><p>手間を減らしたい人</p>'
+        '<h2>向かない人</h2><p>こだわりが強い人</p>'
         '<h2>デメリット</h2><p>置き場所が必要です</p>'
-        '<p>Q. 使い方は簡単ですか？</p><p>A. はい、簡単です。</p>'
+        '<p>よくある質問</p><p>Q. 使い方は簡単ですか？</p><p>A. はい、簡単です。</p>'
         '<p>Q. お手入れは？</p><p>A. 拭くだけです。</p>'
         '<a href="https://item.rakuten.co.jp/shop/item/">楽天市場で確認する</a>')
-ok, errs = ag.validate_article_quality('朝の支度が軽くなる小さな相棒', html, {})
+ok, errs = gen.validate_article_quality('朝の支度が軽くなる小さな相棒', html, {})
 print('PRICE_PATH_TEST ok=', ok, 'errs=', errs)
 assert not any('価格' in e for e in errs), errs
-ok0, errs0 = ag.validate_article_quality('朝の支度が軽くなる小さな相棒', html.replace('8,580円', '0円'), {})
+ok0, errs0 = gen.validate_article_quality('朝の支度が軽くなる小さな相棒', html.replace('8,580円', '0円'), {})
 print('ZERO_PRICE_TEST ok=', ok0, 'errs=', errs0)
 assert not ok0 and any('価格' in e for e in errs0)
+oke, errse = gen.validate_article_quality('暮らしが変わった話', html, {})
+print('EXPERIENCE_TEST ok=', oke, 'errs=', errse)
+assert not oke
 print('FIX13_OK')
