@@ -45,7 +45,7 @@ def generate_replacement(existing_titles, seed):
             for item in fetch_rakuten_items(kw):
                 if item["title"][:24] in " ".join(existing_titles):
                     continue
-                image_urls = extract_image_urls(item)
+                image_urls = extract_rakuten_highres_images(item, max_images=3)
                 gen_input = dict(item)
                 gen_input["search_keyword"] = kw
                 gen_input["existing_titles"] = existing_titles

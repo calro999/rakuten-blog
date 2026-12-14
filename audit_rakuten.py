@@ -25,7 +25,26 @@ def audit(url):
     art = soup.find("article") or soup
     html = str(art)
     text = re.sub(r"\n{2,}", "\n", art.get_text("\n"))
+    _pi = html.find('【PR】')
+    if _pi >= 0:
+        html = html[_pi:]
+        text = text[text.find('【PR】'):] if '【PR】' in text else text
+    for _end in ['記事の感想', 'この記事へのトラックバック', 'コメントを書く']:
+        _ei = html.find(_end)
+        if _ei > 0:
+            html = html[:_ei]
+        _ti = text.find(_end)
+        if _ti > 0:
+            text = text[:_ti]
+    art = BeautifulSoup(html, "html.parser")
     p = []
+    if re.search(r'[0-9],[0-9][0-9][0-9][0-9],[0-9][0-9][0-9]円', text):
+        p.append('malformed-price')
+    for _w in ['スペックと特徴', '失敗しない活用法', '整理して選ぶ', 'に変えた話', '暮らしが変わった', '使ってみた', '買ってよかった', '愛用しています']:
+        if _w in title or _w in text:
+            p.append('template-or-experience:' + _w)
+    if 'よくある質問（FAQ）' in text:
+        p.append('generic-faq-dup')
     if re.search(r"[0-9,]+円|[￥¥][0-9]", title): p.append("title-price")
     if re.search(r"20\d\d[-/年]", title): p.append("title-date")
     for ph in ["購入前に知っておきたい", "スペック・デメリット・価格", "徹底レビュー", "完全ガイド"]:
