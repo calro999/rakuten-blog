@@ -799,7 +799,7 @@ class ArticleGenerator:
                 errors.append(f"CTA不一致: 楽天ブログなのに非楽天リンク {href[:60]}")
             if "Amazon" in label or "Yahoo" in label:
                 errors.append(f"CTA不一致: ラベル {label[:30]}")
-        for _w in ['に変えた話','暮らしが変わった','使ってみた','買ってよかった','愛用しています']:
+        for _w in ['に変えた話','暮らしが変わった','使ってみた','買ってよかった','愛用しています', 'リピートしています', '手放せない', '試して分かった', '試してみた', '使ってみて', '実感できる', '実感する']:
             if _w in title or _w in text:
                 errors.append('体験談っぽい表現: ' + _w)
         if len(title) > 60:
