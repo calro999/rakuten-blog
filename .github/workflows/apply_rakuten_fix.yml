@@ -13,7 +13,7 @@ jobs:
           python-version: '3.11'
       - name: Apply patches
         run: |
-          python fix4.py
+          python fix5.py
           python -m py_compile article_generator.py auto_poster.py batch_runner.py audit_rakuten.py repair_rakuten2.py
           echo COMPILE_OK
       - name: Commit
@@ -22,5 +22,5 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -- .github/workflows || true
           git add -A
-          git diff --cached --quiet || git commit -m "Apply fix4 price title review llm"
+          git diff --cached --quiet || git commit -m "Apply fix5 price box structure gate"
           git push
