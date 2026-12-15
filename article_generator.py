@@ -398,6 +398,10 @@ class ArticleGenerator:
    ・シンプルな段落（<p>タグ）3〜4つで構成してください。
    ・スマホで流し読みしても重要なスペックやメリットが目に飛び込んでくるよう、要所を <b> タグで太字にしてください。
    ・見出しタグ（<h1>〜<h3>）や <div>, <ul>, <li> は使わず、<p>タグのみの本文HTMLを出力してください。
+
+【7. よくある質問（FAQ）】
+・本文の最後に「よくある質問」セクションを必ず追加し、商品に関する実質問と回答をQ./A.形式でちょうど3組書いてください（必須）。
+・形式は <p>Q. 質問文</p><p>A. 回答文</p> を3組繰り返してください。FAQが3組に満たない記事は不合格です。
 """
         raw_article = self._call_llm_with_retries(prompt, min_length=150, task_name="Article Content", item_context={**item, "clean_title": clean_title})
 
