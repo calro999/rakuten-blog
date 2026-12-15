@@ -9,7 +9,7 @@ on:
 jobs:
   post:
     runs-on: ubuntu-22.04
-    timeout-minutes: 15 # 止まったままフリーズするのを防ぐタイムアウト設定
+    timeout-minutes: 25 # 止まったままフリーズするのを防ぐタイムアウト設定
     permissions:
       contents: write
 
@@ -42,8 +42,8 @@ jobs:
           RAKUTEN_BLOG_SESSION_B64: ${{ secrets.RAKUTEN_BLOG_SESSION_B64 }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DAILY_MAX_POSTS: '20'
-          MIN_POST_INTERVAL_SEC: '600'
-          POST_JITTER_MAX_SEC: '120'
+          MIN_POST_INTERVAL_SEC: '1800'
+          POST_JITTER_MAX_SEC: '600'
           # 予備の各種LLMトークン（設定している場合のみ有効になります）
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
