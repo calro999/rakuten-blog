@@ -975,21 +975,36 @@ class ArticleGenerator:
         if len(re.sub(r'<[^>]+>', '', html)) < 1000: errs.append('article too short')
         return (not errs, errs)
 
+    def _sanitize_html_tags(self, html: str) -> str:
+        """未閉鎖の基本タグを補正する。"""
+        for tag in ["b", "strong", "p", "h2", "h3", "li", "ul"]:
+            opens = len(re.findall(rf"<{tag}(?:\s[^>]*)?>", html, re.I))
+            closes = len(re.findall(rf"</{tag}>", html, re.I))
+            if opens > closes:
+                html += f"</{tag}>" * (opens - closes)
+        return html
+
     def final_review(self, title, price, content):
+        content = self._sanitize_html_tags(content)
         plain_len = len(re.sub(r'<[^>]+>', '', content).strip())
         if plain_len < 2200:
             print(f"[FinalReview] NG: plain_len={plain_len} < 2200")
             return False
+        if 'amazon' in content.lower():
+            print("[FinalReview] NG: Amazon link/mention found")
+            return False
+        if price and price not in content and (price + '円') not in content:
+            print(f"[FinalReview] NG: price mismatch ({price})")
+            return False
+        q_cnt = len(re.findall(r'Q\.', content))
+        if q_cnt != 3:
+            print(f"[FinalReview] NG: FAQ Q. count={q_cnt} != 3")
+            return False
         prompt = (
-            "次の楽天ブログ記事を固定チェックリストのみで審査してください。3000〜5000字等の独自基準は絶対に使わないでください。\n"
-            "【固定チェックリスト】\n"
-            f"1. 実文字数（プログラム算出）: {plain_len}字（2200字以上なので合格）\n"
-            f"2. 価格一致: {price} が本文に含まれること\n"
-            "3. FAQ: 商品固有の Q. / A. がちょうど3組含まれること\n"
-            "4. Amazonリンク・Amazon言及が含まれないこと\n"
-            "5. タイトルと本文の整合性があること\n"
-            "すべて満たせば「OK」、1つでも欠ければ「NG: 理由」と先頭に出力してください。\n"
-            f"タイトル:{title}\n価格:{price}\n本文:{content[:6000]}"
+            "次の楽天ブログ記事について、「タイトルと本文の内容が一致しているか」「文章構成が自然か」の2点のみを審査してください。\n"
+            "注意: 文字数・FAQ組数・価格一致・Amazon有無はすでにプログラムで合格判定済みのため、これらを理由にNGにしないでください。\n"
+            "問題なければ先頭に「OK」、タイトル不一致や構成崩壊がある場合のみ「NG: 理由」と出力してください。\n"
+            f"タイトル:{title}\n本文:{content[:6000]}"
         )
         for m in ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest']:
             r = self._generate_with_gemini(prompt, specific_model=m)
