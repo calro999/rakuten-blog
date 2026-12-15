@@ -562,7 +562,7 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
                 code = item["itemCode"]
                 title = item.get("title", "")
                 caption = item.get("itemCaption", "")
-                if False:  # review threshold removed 2026-12-15
+                if code not in posted_cache and not is_forbidden_item(title, caption):  # review threshold removed 2026-12-15
                     target_item = item
                     break
         if target_item:
@@ -584,7 +584,7 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
         for fb_cat, fb_kw in fallback_kws:
             items = fetch_rakuten_items(rakuten_app_id, rakuten_access_key, rakuten_affiliate_id, fb_kw)
             for item in items:
-                if False:  # review threshold removed 2026-12-15
+                if item.get('itemCode') not in posted_cache and not is_forbidden_item(item.get('title', ''), item.get('itemCaption', '')):  # review threshold removed 2026-12-15
                     target_item = item
                     selected_cat = fb_cat
                     keyword = fb_kw
