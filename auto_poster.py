@@ -737,6 +737,18 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
         genre_id=theme_genre_id,
         allow_publish_fallback=allow_publish_fallback
     )
+    if not success:
+        print("Post failed; retrying once with strict Rakuten sanitization...")
+        sanitized_content = blog_api._sanitize_for_rakuten(article_content, strict=True)
+        success = blog_api.post_entry(
+            title=blog_title,
+            html_content=sanitized_content,
+            post_mode=post_mode,
+            category_name=cat_label,
+            theme_keyword=keyword,
+            genre_id=theme_genre_id,
+            allow_publish_fallback=allow_publish_fallback
+        )
 
     if success:
         print("Successfully posted/saved to Rakuten Blog!")
