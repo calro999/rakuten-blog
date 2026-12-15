@@ -838,7 +838,8 @@ def main():
         if res == "DRAFT_LIMIT_REACHED":
             print("Draft limit reached (>=50). Exiting gracefully.")
             break
-        elif not res and art_idx == 1:
+        elif not res:
+            print(f"Article {art_idx} failed to post; exiting with non-zero status.")
             sys.exit(1)
 
         if art_idx < target_articles_in_run:
