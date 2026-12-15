@@ -304,7 +304,26 @@ class RakutenBlogAPI:
         except Exception as e:
             print(f"Warning: Failed to set category or kuchikomi theme: {e}")
 
+    def _sanitize_for_rakuten(self, text: str, strict: bool = False) -> str:
+        """楽天ブログの禁止タグ・NGワードを除去/置換する。"""
+        import re as _re
+        text = _re.sub(r'<(script|iframe|object|embed|form|input|button|style)[^>]*>.*?</\1>', '', text, flags=_re.I | _re.S)
+        text = _re.sub(r'<(script|iframe|object|embed|form|input|button)[^>]*/?>', '', text, flags=_re.I)
+        text = _re.sub(r'\s+on\w+\s*=\s*(["\']).*?\1', '', text, flags=_re.I | _re.S)
+        text = _re.sub(r'javascript:', '', text, flags=_re.I)
+        if strict:
+            allowed = {'p', 'br', 'b', 'strong', 'h2', 'h3', 'a', 'img', 'ul', 'li', 'div', 'span'}
+            def _clean_tag(m):
+                tag = m.group(1).lower()
+                if tag in allowed:
+                    return m.group(0)
+                return ''
+            text = _re.sub(r'</?([a-zA-Z0-9]+)(?:\s[^>]*)?>', _clean_tag, text)
+        return text
+
     def post_entry(self, title: str, html_content: str, post_mode: str = "draft", category_name: str = None, theme_keyword: str = None, genre_id: str = "600", allow_publish_fallback: bool = True) -> bool:
+        title = self._sanitize_for_rakuten(title, strict=True)
+        html_content = self._sanitize_for_rakuten(html_content, strict=False)
         """
         Posts a blog entry to Rakuten Blog using Playwright.
         post_mode: 'draft' (下書き保存) or 'publish' (即時公開)
