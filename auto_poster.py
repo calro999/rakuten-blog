@@ -670,6 +670,7 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
     print(f"Posting to Rakuten Blog (Target Mode: {post_mode}, Allow Fallback: {allow_publish_fallback})...")
     cat_label = CATEGORY_NAMES.get(selected_cat, "暮らし・インテリア")
     theme_genre_id = CATEGORY_THEME_GENRES.get(selected_cat, "600")
+    article_content=re.sub(r'[0-9,]+円',target_item['price']+'円',article_content)
     q_ok, q_errs = article_gen.validate_article_quality(blog_title, article_content, target_item)
     if not q_ok:
         print(f"Quality Gate FAILED! Skipping publish/draft. Errors: {q_errs}")
