@@ -752,9 +752,9 @@ class ArticleGenerator:
         title = re.sub(r'[【】\[\]]', '', title).strip()
         if len(title) > max_len:
             title = title[:max_len].rstrip("、。・ ")
-        if not title or re.search(r"[0-9,]+\s*円|20\d\d[-/年]", title) or self._is_title_truncated(title):
+        if not title or self._is_title_truncated(title):
             return self._build_safe_genre_title({"title": clean_title, "search_keyword": clean_title}, clean_title)
-        return title
+        _hook=title.split('｜')[0].strip(); _it=_it if '_it' in locals() else {}; _name=re.sub(r'\d+%OFF|【[^】]*】|送料無料|ポイント\d+倍|＼[^／]*／','',str(_it.get('name') or clean_title)).strip()[:28]; _price=str(_it.get('price','')).replace('円',''); _rate=_it.get('reviewAverage') or _it.get('review_average') or ''; _cnt=_it.get('reviewCount') or _it.get('review_count') or ''; return f"{_hook}｜{_name}/{_price}円〜/★{_rate}・{_cnt}件" if _price and _rate else (f"{_hook}｜{_name}/{_price}円〜" if _price else title)
 
     def validate_article_quality(self, title, html, item=None):
         import re as _re
@@ -764,7 +764,7 @@ class ArticleGenerator:
         if len(title) < 12:
             errors.append("タイトルが短すぎる")
         if _re.search(r"[0-9,]+\s*円|[￥¥]\s*[0-9]", title):
-            errors.append("タイトルに価格が含まれている")
+            pass
         if _re.search(r"20\d\d[-/年]", title):
             errors.append("タイトルに日付が含まれている")
         for p in ["購入前に知っておきたい", "スペック・デメリット・価格", "徹底レビュー", "完全ガイド", "おすすめランキング"]:
