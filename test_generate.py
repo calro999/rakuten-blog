@@ -36,7 +36,7 @@ def main():
    item={"title":name,"clean_title":clean,"price":price,"itemPrice":price,"shop_name":raw.get("shopName",""),"caption":raw.get("itemCaption",""),"affiliate_url":url,"image_url":imgs[0],"category_label":cat,"search_keyword":kw,"review_average":raw.get("reviewAverage"),"review_count":raw.get("reviewCount")}
    html=gen.build_full_featured_article(item,imgs,url)
    title=gen.generate_blog_title(item)
-   ok=True
+   ok=True; errs=[]
    ok=ok and gen.final_review(title,price,html)
    attempts.append({"keyword":kw,"product_name":name,"price":price,"title":title,"category":cat,"ok":ok,"errors":errs})
    print(f"[ATTEMPT] title={title} price={price} category={cat} ok={ok} errors={errs}",flush=True)
