@@ -979,7 +979,7 @@ def _strong_validate2(self,title,html,item=None):
  if _re2.search(r"(?<![0-9,])0\s*円",text): errs.append("price zero")
  prices=[int(x.replace(",","")) for x in _re2.findall(r"([0-9][0-9,]*)\s*円",text)]
  if not prices: errs.append("price missing in body")
- ep=item.get("price") or item.get("itemPrice")
+ ep=item.get("price") or item.get("itemPrice");ep=int(_re2.sub(r'[^0-9]','',str(ep or '')) or 0)
  if ep:
   if int(ep) not in prices: errs.append("price mismatch vs Rakuten API")
   if any(p!=int(ep) for p in prices): errs.append("non-API price in body: "+str(prices))
