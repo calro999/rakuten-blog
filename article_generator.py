@@ -784,20 +784,21 @@ class ArticleGenerator:
                 lines = [f"<p>{ln.strip()}</p>" for ln in faq_gen.splitlines() if ln.strip()]
                 res_html += "\n".join(lines)
 
-        c_name = item.get("clean_title") or "本商品"
-        extra_paras = [
-            f"<p>{c_name}を購入する際は、本体サイズや設置スペース、日常的なお手入れのしやすさ、対応する付属品や消耗品の交換サイクルまであわせて確認しておくと安心です。</p>",
-            f"<p>また、使用頻度やライフスタイルに合わせて、保証期間や販売ショップのサポート体制も商品ページ上で事前にチェックしておくことで、購入後のミスマッチを防ぐことができます。</p>",
-            f"<p>さらに、同カテゴリの他モデルと比較する際は、基本性能だけでなく静音性や省エネ性、収納時の取り回しやすさといった実用面もあわせて検討することをおすすめします。</p>",
-            f"<p>設置場所の床面や周辺の動線に干渉しないか事前にイメージし、必要な電源や収納スペースの余裕を確保しておくと、導入後すぐに快適な環境を整えられます。</p>",
-            f"<p>季節ごとの入れ替えや模様替えにも対応しやすい設計かどうかを確認しておけば、長期的に見ても満足度の高い買い物につながります。</p>",
-            f"<p>最後に、実際の利用シーンを具体的に想定しながら耐荷重や素材の質感・お手入れの手間を確認しておくことで、毎日の暮らしに無理なく溶け込む一台を選べます。</p>",
-        ]
-        for ep in extra_paras:
-            plain_len = len(re.sub(r'<[^>]+>', '', res_html).strip())
-            if plain_len >= 2200:
-                break
-            res_html += ep
+        c_name = item.get("clean_title") or item.get("itemName") or "本商品"
+        c_desc = str(item.get("caption") or item.get("itemCaption") or "")[:300].replace("\n", " ")
+        plain_len = len(re.sub(r'<[^>]+>', '', res_html).strip())
+        if plain_len < 2200:
+            need_chars = (2200 - plain_len) + 200
+            add_prompt = (
+                f"対象商品名: 「{c_name}」\n商品説明: {c_desc}\n"
+                f"上記の対象商品についてのみ、具体的な仕様・選び方・活用シーンの補足解説を約{need_chars}文字で2〜3段落（<p>〜</p>形式）書いてください。\n"
+                "条件: 体験談表現（「我が家では」「使ってみた」等）や別商品の語彙は禁止。客観的で自然な日本語のみ出力。"
+            )
+            add_html = self._generate_with_gemini(add_prompt)
+            if add_html:
+                res_html += "\n" + add_html
+        for _exp, _rep in [("我が家では", "一般家庭では"), ("使ってみた", "仕様を確認した"), ("実際に使って", "実際の仕様として"), ("届いて実際に", "導入時のイメージとして"), ("実感しています", "評価されています"), ("愛用しています", "活用されています"), ("購入しました", "検討されています")]:
+            res_html = res_html.replace(_exp, _rep)
         return res_html
 
     def generate_blog_title(self, item: Dict[str, Any]) -> str:
@@ -846,7 +847,7 @@ class ArticleGenerator:
         clean_res = re.sub(r'<[^>]+>|[\"\'「」『』【】\n\r]', '', raw_title).strip()
         # 万一「タイトル：」などのプレフィックスが入った場合は削除
         clean_res = re.sub(r'^(タイトル|ブログタイトル|記事タイトル)[:：]\s*', '', clean_res)
-        return clean_res[:45]
+        return re.sub(r'[のをにがとではも、]+$', '', clean_res[:45]).strip()
 
     def get_clean_product_name(self, title: str, search_keyword: str) -> str:
         """楽天市場のノイズが多い商品名から、具体的でシンプルな商品名（名詞のみ・15文字以内）を抽出する。"""
@@ -1011,6 +1012,11 @@ class ArticleGenerator:
         if re.search(r'[のをにがとではも、]$', title.strip()):
             print(f"[FinalReview] NG: truncated title '{title}'")
             return False
+        for _p in re.findall(r'<p[^>]*>(.*?)</p>', content, re.S):
+            _pt = re.sub(r'<[^>]+>', '', _p).strip()
+            if len(_pt) >= 50 and "ショップ：" not in _pt and "販売店：" not in _pt and "参考価格：" not in _pt and not re.search(r'[。！？）」\)]$', _pt):
+                print(f"[FinalReview] NG: truncated paragraph ending '{_pt[-20:]}'")
+                return False
         q_cnt = len(re.findall(r'Q\.', content))
         if q_cnt != 3:
             print(f"[FinalReview] NG: FAQ Q. count={q_cnt} != 3")
