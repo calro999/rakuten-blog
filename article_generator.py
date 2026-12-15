@@ -874,28 +874,15 @@ class ArticleGenerator:
             return f"【{name}】通信エラー({status_code}): レスポンス内容: {response_text}"
 
     def _discover_gemini_models(self, api_key: str) -> list:
-        """Gemini APIキーを使って利用可能な最新モデル一覧を動的に取得する（1.5系除外、画像生成・TTS除外）"""
-        valid_models = []
-        for ver in ["v1beta", "v1"]:
-            try:
-                url = f"https://generativelanguage.googleapis.com/{ver}/models?key={api_key}"
-                resp = requests.get(url, timeout=10)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    for m in data.get("models", []):
-                        if "generateContent" in m.get("supportedGenerationMethods", []):
-                            m_name = m.get("name", "").replace("models/", "")
-                            # 1.5系は完全廃止済みのため絶対に使用禁止
-                            if "1.5" in m_name:
-                                continue
-                            # TTSや画像モデルなどテキスト生成に不適なモデルを除外
-                            if any(ex in m_name.lower() for ex in ["tts", "image", "embedding", "aqa"]):
-                                continue
-                            if m_name and (ver, m_name) not in valid_models:
-                                valid_models.append((ver, m_name))
-            except Exception:
-                pass
-        return valid_models
+        """モデル探索を廃止し、ホワイトリスト低コスト順のみを返す。"""
+        return [
+            ("v1beta", "gemini-3.5-flash-lite"),
+            ("v1beta", "gemini-3.1-flash-lite"),
+            ("v1beta", "gemini-3.5-flash"),
+            ("v1beta", "gemini-3.6-flash"),
+            ("v1beta", "gemini-flash-lite-latest"),
+            ("v1beta", "gemini-flash-latest"),
+        ]
 
     def _generate_with_gemini(self, prompt: str, system_prompt: Optional[str] = None, specific_model: Optional[str] = None) -> Optional[str]:
         api_key = os.environ.get("GEMINI_API_KEY")
