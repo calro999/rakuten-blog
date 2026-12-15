@@ -430,20 +430,32 @@ class ArticleGenerator:
                         "- 「Q. 〜」「A. 〜」の形式で3組出力する（HTMLタグや前置き不要）。\n"
                         "- 価格（円）やAmazonに関する言及は絶対に含めない。\n"
                     )
-                    resp = requests.post(
-                        f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key={api_key}",
-                        json={"contents": [{"parts": [{"text": faq_prompt}]}]},
-                        timeout=20,
-                    )
-                    if resp.status_code == 200:
-                        faq_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-                        if len(re.findall(r'Q\.', faq_text)) >= 3:
-                            faq_html = "\n<h2>よくある質問（FAQ）</h2>\n" + "\n".join(
-                                f"<p>{line.strip()}</p>" for line in faq_text.splitlines() if line.strip()
-                            )
-                            html_output += faq_html
-                    else:
-                        print(f"FAQ fallback generation status {resp.status_code}: {resp.text[:200]}")
+                    faq_models = [
+                        "gemini-3.5-flash-lite",
+                        "gemini-3.1-flash-lite",
+                        "gemini-3.5-flash",
+                        "gemini-3.6-flash",
+                        "gemini-3.7-flash",
+                        "gemini-3.8-flash",
+                        "gemini-flash-lite-latest",
+                        "gemini-flash-latest",
+                    ]
+                    for fm in faq_models:
+                        resp = requests.post(
+                            f"https://generativelanguage.googleapis.com/v1beta/models/{fm}:generateContent?key={api_key}",
+                            json={"contents": [{"parts": [{"text": faq_prompt}]}]},
+                            timeout=20,
+                        )
+                        if resp.status_code == 200:
+                            faq_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                            if len(re.findall(r'Q\.', faq_text)) >= 3:
+                                faq_html = "\n<h2>よくある質問（FAQ）</h2>\n" + "\n".join(
+                                    f"<p>{line.strip()}</p>" for line in faq_text.splitlines() if line.strip()
+                                )
+                                html_output += faq_html
+                                break
+                        else:
+                            print(f"FAQ fallback ({fm}) status {resp.status_code}: {resp.text[:150]}")
             except Exception as e:
                 print(f"FAQ fallback generation skipped due to error: {e}")
         return html_output
@@ -900,7 +912,7 @@ class ArticleGenerator:
                 ("v1beta", "gemini-3-flash-preview"),
                 ("v1beta", "gemini-2.5-pro"),
                 ("v1beta", "gemini-2.5-flash"),
-                ("v1beta", "gemini-2.5-flash-lite"),
+                ("v1beta", "gemini-3.5-flash-lite"),
             ]
         
         for ver, model in model_candidates:
@@ -946,7 +958,7 @@ class ArticleGenerator:
 
     def final_review(self, title, price, content):
         prompt = f"次の楽天ブログ記事を審査。価格一致・FAQ3組・Amazon禁止・文字数・構成を満たせばOK、否ならNGと理由。タイトル:{title} 価格:{price} 本文:{content[:6000]}"
-        for m in ['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-2.5-flash-lite']:
+        for m in ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.7-flash', 'gemini-3.8-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest']:
             r = self._generate_with_gemini(prompt, specific_model=m)
             print(f"[FinalReview] model={m} {str(r)[:200]}")
             if r:
