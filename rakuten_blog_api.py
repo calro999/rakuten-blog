@@ -311,6 +311,8 @@ class RakutenBlogAPI:
         text = _re.sub(r'<(script|iframe|object|embed|form|input|button)[^>]*/?>', '', text, flags=_re.I)
         text = _re.sub(r'\s+on\w+\s*=\s*(["\']).*?\1', '', text, flags=_re.I | _re.S)
         text = _re.sub(r'javascript:', '', text, flags=_re.I)
+        for ng in ["アダルト", "出会い系", "ギャンブル", "違法", "ドラッグ", "現金化"]:
+            text = text.replace(ng, "")
         if strict:
             allowed = {'p', 'br', 'b', 'strong', 'h2', 'h3', 'a', 'img', 'ul', 'li', 'div', 'span'}
             def _clean_tag(m):
