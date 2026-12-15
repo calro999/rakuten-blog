@@ -544,7 +544,7 @@ class ArticleGenerator:
 
         raw_article = self._call_llm_with_retries(
             prompt,
-            min_length=1500,
+            min_length=2800,
             task_name="Structured Review Article",
             item_context={**item, "clean_title": clean_title}
         )
@@ -938,7 +938,7 @@ class ArticleGenerator:
                 }],
                 "generationConfig": {
                     "temperature": 0.7,
-                    "maxOutputTokens": 4096
+                    "maxOutputTokens": 8192
                 }
             }
             try:
