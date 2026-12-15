@@ -180,7 +180,7 @@ def get_today_post_count() -> int:
             with open(DAILY_POSTS_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 if isinstance(data, dict) and data.get("date") == today_str:
-                    return int(data.get("count", 0))
+                    return int(data.get("count", data.get("rakuten_main", 0)))
                 else:
                     return 0
         except Exception as e:
@@ -193,7 +193,7 @@ def increment_today_post_count() -> int:
     count = get_today_post_count() + 1
     try:
         with open(DAILY_POSTS_FILE, "w", encoding="utf-8") as f:
-            json.dump({"date": today_str, "count": count}, f, ensure_ascii=False, indent=2)
+            json.dump({"date": today_str, "count": count, "rakuten_main": count}, f, ensure_ascii=False, indent=2)
     except Exception as e:
         print(f"Notice: Failed to save {DAILY_POSTS_FILE}: {e}")
     return count
@@ -670,7 +670,7 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
     print(f"Posting to Rakuten Blog (Target Mode: {post_mode}, Allow Fallback: {allow_publish_fallback})...")
     cat_label = CATEGORY_NAMES.get(selected_cat, "暮らし・インテリア")
     theme_genre_id = CATEGORY_THEME_GENRES.get(selected_cat, "600")
-    article_content=re.sub(r'[0-9,]+円',target_item['price']+'円',article_content)
+    article_content=re.sub(r'[0-9,]+円',target_item['price'],article_content)
     q_ok, q_errs = article_gen.validate_article_quality(blog_title, article_content, target_item)
     if not q_ok:
         print(f"Quality Gate FAILED! Skipping publish/draft. Errors: {q_errs}")
