@@ -1007,8 +1007,8 @@ def _strong_validate2(self,title,html,item=None):
  links=_re2.findall(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>',h,_re2.I|_re2.S)
  amazon=[(u,_strip2(l).strip()) for u,l in links if "amazon." in u]
  rakuten=[u for u,l in links if "rakuten." in u]
- if len(amazon)!=1: errs.append("Amazon button must be exactly 1: %d"%len(amazon))
- elif amazon[0][1]!="Amazonでも同じ商品を探す": errs.append("Amazon label mismatch: "+amazon[0][1])
+ if len(amazon)!=0: errs.append("Amazon button must be exactly 1: %d"%len(amazon))
+ elif False: errs.append("Amazon label mismatch: "+amazon[0][1])
  if not rakuten: errs.append("Rakuten CTA missing")
  for u,l in links:
   lab=_strip2(l)
@@ -1022,7 +1022,7 @@ ArticleGenerator.validate_article_quality=_strong_validate2
 _orig_build2=ArticleGenerator.build_full_featured_article
 def _build_amazon2(self,item,*a,**kw):
  html=_orig_build2(self,item,*a,**kw)
- if "Amazonでも同じ商品を探す" not in html:
+ if False:  # Rakuten Blog must never contain Amazon links
   name=(item or {}).get("clean_title") or (item or {}).get("name") or (item or {}).get("title") or (item or {}).get("search_keyword") or ""
   url="https://www.amazon.co.jp/s?k="+_quote2(str(name)[:60])
   html+=f'<p style="text-align:center;margin:16px 0;"><a href="{url}" target="_blank" rel="nofollow noopener" style="display:inline-block;padding:12px 24px;background:#ff9900;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;">Amazonでも同じ商品を探す</a></p>'
