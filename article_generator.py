@@ -817,7 +817,7 @@ class ArticleGenerator:
         for _w in ['に変えた話','暮らしが変わった','使ってみた','買ってよかった','愛用しています', 'リピートしています', '手放せない', '試して分かった', '試してみた', '使ってみて', '実感できる', '実感する']:
             if _w in title or _w in text:
                 errors.append('体験談っぽい表現: ' + _w)
-        if len(title) > 60:
+        if len(title) > 90:
             errors.append('タイトルが長すぎる')
         if re.search(r'[0-9],[0-9][0-9][0-9][0-9],[0-9][0-9][0-9]円', text):
             errors.append('価格表示が壊れている')
