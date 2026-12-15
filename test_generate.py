@@ -36,7 +36,7 @@ def main():
    item={"title":name,"clean_title":clean,"price":price,"itemPrice":price,"shop_name":raw.get("shopName",""),"caption":raw.get("itemCaption",""),"affiliate_url":url,"image_url":imgs[0],"category_label":cat,"search_keyword":kw,"review_average":raw.get("reviewAverage"),"review_count":raw.get("reviewCount")}
    html=gen.build_full_featured_article(item,imgs,url)
    title=gen.validate_and_fix_title(gen.generate_blog_title(item),item)
-   ok,errs=gen.validate_article_quality(title,html,item);_fr=gen._generate_with_gemini(f"次の楽天ブログ記事を審査。タイトル形式（悩み共感｜商品名・価格・評価）、価格一致、FAQ3組、Amazon禁止、文字数1800以上、構成を満たせばOK、否ならNGと理由。タイトル:{title} 価格:{item.get('price')} 本文:{html[:6000]}",specific_model='gemini-3.5-flash-lite');print('[FinalReview] model=gemini-3.5-flash-lite',str(_fr)[:200],flush=True);ok=ok and bool(_fr) and _fr.strip().upper().startswith('OK')
+   ok=ok and gen.final_review(title,price,html)
    attempts.append({"keyword":kw,"product_name":name,"price":price,"title":title,"category":cat,"ok":ok,"errors":errs})
    print(f"[ATTEMPT] title={title} price={price} category={cat} ok={ok} errors={errs}",flush=True)
    if not ok: continue

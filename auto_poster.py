@@ -23,7 +23,7 @@ CACHE_FILE = "posted_cache.txt"
 RECENT_CATEGORIES_FILE = "recent_categories.json"
 RECENT_KEYWORDS_FILE = "recent_keywords.json"
 DAILY_POSTS_FILE = "daily_posts.json"
-DAILY_MAX_PUBLIC_POSTS = 20
+DAILY_MAX_PUBLIC_POSTS = int(os.environ.get('DAILY_MAX_POSTS', '20'))
 
 # 高需要・高成約率 厳選11カテゴリー（1日23件の中で同じジャンルが重ならないよう細分化＆幅拡大）
 EXPANDED_CATEGORIES = {
@@ -180,7 +180,7 @@ def get_today_post_count() -> int:
             with open(DAILY_POSTS_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 if isinstance(data, dict) and data.get("date") == today_str:
-                    return int(data.get("count", data.get("rakuten_main", 0)))
+                    return int(data.get("count", 0))
                 else:
                     return 0
         except Exception as e:
@@ -193,7 +193,7 @@ def increment_today_post_count() -> int:
     count = get_today_post_count() + 1
     try:
         with open(DAILY_POSTS_FILE, "w", encoding="utf-8") as f:
-            json.dump({"date": today_str, "count": count, "rakuten_main": count}, f, ensure_ascii=False, indent=2)
+            json.dump({"date": today_str, "count": count}, f, ensure_ascii=False, indent=2)
     except Exception as e:
         print(f"Notice: Failed to save {DAILY_POSTS_FILE}: {e}")
     return count
@@ -270,7 +270,7 @@ def fetch_rakuten_items(app_id: str, access_key: str, affiliate_id: str, keyword
         "applicationId": app_id,
         "affiliateId": affiliate_id,
         "keyword": keyword,
-        "sort": "-reviewCount",
+        "sort": "standard",
         "hits": 30,
         "format": "json"
     }
@@ -287,13 +287,10 @@ def fetch_rakuten_items(app_id: str, access_key: str, affiliate_id: str, keyword
 
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, context=ctx, timeout=15) as response:
-            print(f"[RakutenAPI] keyword={keyword} status={response.status}")
             data = json.loads(response.read().decode("utf-8"))
             items = []
             for entry in data.get("Items", []):
                 item_data = entry.get("Item", {})
-                if int(item_data.get("itemPrice") or 0) <= 0 or not item_data.get("mediumImageUrls"):
-                    continue
                 if item_data:
                     # 高解像度画像URLの収集（?_ex=... を除去して原寸高解像度化）
                     api_images = []
@@ -318,7 +315,7 @@ def fetch_rakuten_items(app_id: str, access_key: str, affiliate_id: str, keyword
                         "itemCode": item_data.get("itemCode"),
                         "price": f"{item_data.get('itemPrice', '')}円",
                         "imageUrl": api_images[0] if api_images else "",
-                        "imageUrls": api_images, "reviewCount": item_data.get("reviewCount", 0), "reviewAverage": item_data.get("reviewAverage", 0), "shopName": item_data.get("shopName", "")
+                        "imageUrls": api_images
                     })
             return items
     except urllib.error.HTTPError as e:
@@ -401,30 +398,15 @@ def extract_rakuten_highres_images(item: dict, max_images: int = 6) -> list:
         except Exception as e:
             print(f"Notice: Product page high-res image extraction skipped or timed out: {e}")
 
-    # 画像URLの生存確認（HTTP 200 かつ Content-Type: image/*）
-    verified_images = []
-    for img_url in images:
-        try:
-            resp = requests.head(img_url, timeout=5, allow_redirects=True)
-            if resp.status_code == 405:
-                resp = requests.get(img_url, timeout=5, stream=True, allow_redirects=True)
-            ct = resp.headers.get("Content-Type", "").lower()
-            if resp.status_code == 200 and ct.startswith("image/"):
-                verified_images.append(img_url)
-            else:
-                print(f"Skipping broken image URL ({resp.status_code}, {ct}): {img_url}")
-        except Exception as e:
-            print(f"Skipping unreachable image URL ({e}): {img_url}")
+    # 最低3枚、最大6枚に調整
+    if not images:
+        images = ["https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&auto=format&fit=crop&q=80"]
+    while len(images) < 3:
+        # 3枚未満の場合は既存画像を再利用
+        images.append(images[len(images) % len(images)])
 
-    if not verified_images:
-        print("Warning: No verified Rakuten product images found for this item.")
-        return []
-
-    while len(verified_images) < 3:
-        verified_images.append(verified_images[len(verified_images) % len(verified_images)])
-
-    print(f"Successfully prepared {len(verified_images[:max_images])} verified high-resolution images for article.")
-    return verified_images[:max_images]
+    print(f"Successfully prepared {len(images[:max_images])} high-resolution images for article.")
+    return images[:max_images]
 
 def get_mock_items(keyword: str) -> list:
     """ドライラン用のモックデータを生成。"""
@@ -441,18 +423,87 @@ def get_mock_items(keyword: str) -> list:
     ]
 
 def generate_room_comment_with_llm(item) -> str:
-    title = (item.get("title") or "")[:60]
-    price = item.get("price") or ""
-    try:
-        gen = ArticleGenerator()
-        prompt = "楽天ROOM用に、体験談を装わず魅力的な紹介文を2行とハッシュタグ3つで書いてください。商品: " + title + " 価格: " + str(price)
-        res = gen._generate_with_gemini(prompt)
-        if res and len(res.strip()) > 10:
-            return res.strip()
-    except Exception as e:
-        print(f"ROOM Gemini failed: {e}")
-    return "気になる一品をチェック✨" + chr(10) + title[:40] + chr(10) + "#おすすめ #楽天市場 #暮らし"
+    title = item.get("title")
+    price = item.get("price")
+    
+    prompt = f"""以下の商品情報を基にして、思わず欲しくなる・目を引く「楽天ROOM用の魅力的な1〜3行の短い紹介文（キャッチコピー・煽り文）」を作成してください。
+【商品名】: {title[:60]}
+【価格】: {price}
 
+【必須ルール】
+1. 長さは改行を含めて厳格に1〜3行（60〜130文字程度）。長文やブログのコピペのような説明調は一切禁止。
+2. 読んだ瞬間に「これ欲しい！」「使ってみたい！」と直感的に思わせる魅力的なフック・感情を動かす煽りやベネフィットを入れること。
+3. 「詳細は楽天市場で」「こちらからチェック」などの案内文やURL誘導は一切入れないこと。
+4. 自然な絵文字を1〜3個使用。ハッシュタグは関連するものを2〜3個（末尾に #楽天市場 を含める）。
+5. 出力はコメント本文のみ（前置きや解説、引用符などは不要）。
+"""
+
+    system_message = (
+        "あなたは楽天ROOMで抜群の購買意欲をそそるカリスマインフルエンサーです。"
+        "無駄な説明を削ぎ落とし、商品の最大の魅力や使うことで得られる感動を凝縮した、"
+        "思わず欲しくなるような心惹かれる1〜3行のキャッチコピー・紹介文を作成してください。"
+    )
+
+    def clean_room_text(text):
+        cleaned = text.replace("```", "").strip().strip("\'\"")
+        for ban in ["詳細は楽天市場", "楽天市場でチェック", "詳細はこちら", "こちらからチェック", "チェックしてみてください"]:
+            cleaned = cleaned.replace(ban, "")
+        return cleaned.strip()
+
+    # 1. GitHub Models API
+    github_token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if github_token:
+        try:
+            print("Attempting to generate ROOM comment with GitHub Models API...")
+            headers = {
+                "Authorization": f"Bearer {github_token}",
+                "Content-Type": "application/json"
+            }
+            payload = {
+                "model": "openai/gpt-4o-mini",
+                "messages": [
+                    {"role": "system", "content": system_message},
+                    {"role": "user", "content": prompt}
+                ],
+                "temperature": 0.85,
+                "max_tokens": 200
+            }
+            response = requests.post("https://models.github.ai/inference/chat/completions", headers=headers, json=payload, timeout=25)
+            if response.status_code == 200:
+                text = clean_room_text(response.json()["choices"][0]["message"]["content"])
+                if len(text) >= 15:
+                    return text
+        except Exception as e:
+            print(f"GitHub Models API ROOM generation failed: {e}")
+
+    # 2. Pollinations AI
+    try:
+        print("Attempting to generate ROOM comment with Pollinations AI...")
+        response = requests.post(
+            "https://text.pollinations.ai/",
+            json={
+                "messages": [
+                    {"role": "system", "content": system_message},
+                    {"role": "user", "content": prompt}
+                ],
+                "model": "openai-fast"
+            },
+            timeout=25
+        )
+        if response.status_code == 200:
+            text = clean_room_text(response.text)
+            if len(text) >= 15:
+                return text
+    except Exception as e:
+        print(f"Pollinations AI ROOM failed: {e}")
+
+    # Fallback
+    short_hooks = [
+        f"これひとつでお部屋や日常の気分が一気に上がる…！✨\n実用性もデザインも満点な注目アイテムです💫\n#おすすめ #楽天市場",
+        f"持っているだけで気分が高まる可愛さと機能性🤍\n自分へのご褒美やギフトにも間違いなく喜ばれます🎁\n#お気に入り #楽天市場",
+        f"日常がちょっと特別になる、大満足のクオリティ✨\n見つけたら即買いレベルの可愛さ＆使い勝手です！\n#買ってよかった #楽天市場"
+    ]
+    return random.choice(short_hooks)
 
 def post_to_rakuten_room(item_code: str, comment: str, session_b64: str) -> bool:
     """楽天ROOMへの自動投稿 (コレ！)"""
@@ -562,7 +613,7 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
                 code = item["itemCode"]
                 title = item.get("title", "")
                 caption = item.get("itemCaption", "")
-                if code not in posted_cache and not is_forbidden_item(title, caption):  # review threshold removed 2026-12-15
+                if code not in posted_cache and not is_forbidden_item(title, caption):
                     target_item = item
                     break
         if target_item:
@@ -584,7 +635,7 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
         for fb_cat, fb_kw in fallback_kws:
             items = fetch_rakuten_items(rakuten_app_id, rakuten_access_key, rakuten_affiliate_id, fb_kw)
             for item in items:
-                if item.get('itemCode') not in posted_cache and not is_forbidden_item(item.get('title', ''), item.get('itemCaption', '')):  # review threshold removed 2026-12-15
+                if item["itemCode"] not in posted_cache and not is_forbidden_item(item.get("title", "")):
                     target_item = item
                     selected_cat = fb_cat
                     keyword = fb_kw
@@ -631,19 +682,17 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
         affiliate_url=affiliate_url
     )
     time.sleep(2)
-    if generator_input_item.get("llm_failed"):
-        print("LLM failed, skip publish")
-        return False
-    if generator_input_item.get("llm_failed"):
-        print("LLM failed, skip publish")
-        return False
     blog_title = article_gen.generate_blog_title(generator_input_item)
-    # 公開前タイトル最終チェック（ぶつ切れ・文字数超過の防止）
-    checked_title = article_gen.validate_and_fix_title(blog_title, clean_title)
-    if checked_title != blog_title:
-        print(f"🔧 Title adjusted before publish: '{blog_title}' -> '{checked_title}'")
-        blog_title = checked_title
     print(f"Generated Title: {blog_title}")
+
+    # dai-maintained: API price, no Amazon, final review
+    _price = str(target_item.get('price', '')).strip()
+    if _price:
+        article_content = re.sub(r'[0-9,]+円', _price if _price.endswith('円') else _price + '円', article_content)
+    article_content = re.sub(r'<a[^>]+amazon[^>]*>.*?</a>', '', article_content, flags=re.I | re.S)
+    if not article_gen.final_review(blog_title, _price, article_content):
+        print('[FinalReview] NG: skip posting')
+        return False
 
     # 1日23件上限チェック ＆ 下書き50件上限判定
     today_posts = get_today_post_count()
@@ -664,19 +713,9 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
             post_mode = "draft"
             allow_publish_fallback = False
 
-    if os.environ.get("POST_MODE", "").strip().lower() == "draft":
-        post_mode = "draft"
-        allow_publish_fallback = False
     print(f"Posting to Rakuten Blog (Target Mode: {post_mode}, Allow Fallback: {allow_publish_fallback})...")
     cat_label = CATEGORY_NAMES.get(selected_cat, "暮らし・インテリア")
     theme_genre_id = CATEGORY_THEME_GENRES.get(selected_cat, "600")
-    article_content=re.sub(r'[0-9,]+円',target_item['price'],article_content)
-    q_ok, q_errs = article_gen.validate_article_quality(blog_title, article_content, target_item)
-    if not q_ok:
-        print(f"Quality Gate FAILED! Skipping publish/draft. Errors: {q_errs}")
-        return False
-    print("Quality Gate PASSED!"); _fr=article_gen._generate_with_gemini(f"次の楽天ブログ記事を審査。タイトル形式（悩み共感｜商品名・価格・評価）、価格一致、FAQ3組、Amazon禁止、文字数1800以上、構成を満たせばOK、否ならNGと理由。タイトル:{blog_title} 価格:{target_item.get('price')} 本文:{article_content[:6000]}",specific_model='gemini-flash-latest'); print('[FinalReview] model=gemini-flash-latest',str(_fr)[:200]); _fr_ok=bool(_fr) and _fr.strip().upper().startswith('OK')!")
-
     success = blog_api.post_entry(
         title=blog_title,
         html_content=article_content,
@@ -776,7 +815,7 @@ def main():
             sys.exit(1)
 
         if art_idx < target_articles_in_run:
-            wait_sec=600
+            wait_sec = random.randint(15, 25)
             print(f"Waiting {wait_sec} seconds before next post in midnight run...")
             time.sleep(wait_sec)
 

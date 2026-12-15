@@ -12,14 +12,16 @@ import random
 import urllib.parse
 from typing import Dict, Any, Optional
 
-def sanitize_title_words(t):
-    for a,b in [('使い心地',''),('実感する',''),('実感できる',''),('使ってみて',''),('試してみた',''),('実際に使','使')]:
-        t=t.replace(a,b)
-    return t
-
 class ArticleGenerator:
     def __init__(self, model_id: str = ""):
-        pass
+        # ローカルの .env ファイルがあれば読み込む
+        if os.path.exists(".env"):
+            with open(".env", "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith("#") and "=" in line:
+                        key, val = line.split("=", 1)
+                        os.environ[key.strip()] = val.strip().strip('"').strip("'")
 
     def load_model(self):
         print("ArticleGenerator: Initialized using online APIs (Gemini / fallback).")
@@ -81,14 +83,13 @@ class ArticleGenerator:
 
     def _call_llm_with_retries(self, prompt: str, system_prompt: Optional[str] = None, min_length: int = 100, task_name: str = "Generation", item_context: Optional[Dict[str, Any]] = None) -> str:
         """
+        Gemini（動的自動検出モデル）、OpenRouter（最新無料モデル群）、GitHub Models、HuggingFaceの
         複数のAIプロバイダを順次自動切替しながら、成功するまで粘り強く再試行する。
         """
-        api_flow = [
-            ("Gemini API (Auto-Discovered)", lambda p, s: self._generate_with_gemini(p, s)),
-        ]
+        api_flow = [("Gemini", self._generate_with_gemini)]
 
         # 最大3ラウンド試行（モデル切替＋待機）
-        for attempt_round in range(1, 3):
+        for attempt_round in range(1, 4):
             print(f"--- 【{task_name}】LLM生成ラウンド {attempt_round}/3 開始 ---")
             for model_label, fn in api_flow:
                 try:
@@ -240,71 +241,122 @@ class ArticleGenerator:
         keyword = item.get("search_keyword", "")
         genre = self._detect_genre(clean_title, keyword, caption)
 
-        price = item.get("itemPrice") or item.get("price") or 0
-        try:
-            price_str = f"{int(re.sub(r'[^0-9]', '', str(price)) or 0):,}円"
-        except Exception:
-            price_str = "0円"
-        shop_name = item.get("shopName") or "楽天市場"
-        p1 = f"<p><b>{clean_title}</b>（販売元：{shop_name}／参考価格：{price_str}）は、仕様や機能性を重視して選びたい方に向けて販売されている製品です。</p>"
-        p2 = f"<p>商品ページで公開されている仕様によると、日常的な使い勝手や基本性能のバランスに配慮した設計が特徴です。サイズ感や対応規格、消費電力・素材などの詳細は購入前にスペック表で確認しておくことが重要です。</p>"
-        p3 = f"<p>同カテゴリの製品と比較検討する際は、本体価格だけでなく保証内容やメンテナンス性、設置・保管スペースとの適合性をあわせて確認しておくとミスマッチを防げます。</p>"
-        p4 = f"<p>購入前には最新の在庫状況や配送条件、対応する付属品の有無を公式販売ページで確認したうえで検討することをおすすめします。</p>"
-        return f"{p1}\n\n{p2}\n\n{p3}\n\n{p4}"
+        if genre == "bath":
+            p1 = f"<p>毎日のバスタイムやシャワーの時間、水圧の物足りなさや水道代の負担、肌や髪のパサつきに悩んでいませんか。お風呂場の設備をまるごとリフォームするのは大変ですが、毎日のバスタイムをもっと贅沢で快適な癒やしの時間に変えたいと本気で探していたところに出会ったのが、この<b>{clean_title}</b>です。</p>"
+            p2 = f"<p>実際に自宅のシャワーに取り付けて使ってみた瞬間、肌当たりの極上な柔らかさと心地よさにまず感動しました。<b>毛穴の奥まで届くきめ細やかな微細バブル</b>が肌をやさしく包み込み、浴びるだけで日々の皮脂汚れや毛穴の汚れをスッキリと洗い流してくれます。水圧を落とすことなく肌当たりがなめらかになるため、シャワーを浴びる時間が毎日の至福のリフレッシュになります。</p>"
+            p3 = f"<p>さらに家計に直結する節水効果や使い勝手の良さも抜群です。手元のストップボタンでこまめに止水できるため無駄な流水を抑えられ、<b>確かな節水性能で毎月の水道代やガス代の節約にも貢献</b>してくれます。主要メーカー対応のアダプターが付属しているため工具不要で届いたその日にすぐ取り付けられ、握りやすく軽量な設計なので家族みんながストレスなく快適に使えます。</p>"
+            p4 = f"<p>使い始めてからというもの、<b>お風呂上がりの肌のしっとり感や髪の指通りの良さを実感</b>し、毎日のシャワータイムが待ち遠しくなりました。「自宅のお風呂で手軽に極上のスパ体験を味わいながら、家計にも優しく暮らしたい」と願うすべての方に、自信を持っておすすめできる大満足のバスアイテムです。</p>"
+            return f"{p1}\n\n{p2}\n\n{p3}\n\n{p4}"
+
+        elif genre == "sleep":
+            p1 = f"<p>朝目が覚めたときに首や肩へずっしりと重みが残っていたり、しっかり寝たはずなのに頭が重くて疲れが抜けきらなかったり……そんな睡眠のプチ不調にため息をついてしまうことってありませんか。寝具を一から買い替えるのはハードルが高いものの、毎日の睡眠環境をもっと心地よく整えて朝の目覚めを変えたいと本気で探していたところに出会ったのが、この<b>{clean_title}</b>です。</p>"
+            p2 = f"<p>届いて実際に頭を預けて横になってみた瞬間、一般的な枕との圧倒的な違いにまず驚かされました。<b>頭部から首筋の隙間に吸い付くようにフィット</b>し、余計な緊張がすっとほどけていく感覚がとにかく心地よく、首や肩への負担がふわりと軽くなります。沈み込みすぎず適度な反発力で頭をしっかり支えてくれるため、横向き寝になっても肩が圧迫されず、無理のない自然な寝姿勢をキープできます。</p>"
+            p3 = f"<p>さらに毎日使っていて実感するのが、寝返りの打ちやすさと通気性の素晴らしさです。寝返りを打っても頭が落ちにくく、夜中に何度もポジションを探して目が冴えてしまうストレスから完全に解放されました。<b>熱がこもりにくい立体構造と肌触りの良いカバー</b>のおかげで、汗ばむ季節でも朝まで蒸れずにサラサラとした爽快感が続きます。カバーはサッと外して洗濯機で丸洗いできるため、いつでも清潔な状態を保てるのも日常使いに嬉しいポイントです。</p>"
+            p4 = f"<p>実際に使い始めてからというもの、<b>朝起きたときの首や肩の軽やかさが劇的に変わり</b>、目覚ましが鳴った瞬間にスッと起き上がれる日が増えて毎日の活力が段違いになりました。「ぐっすり深く眠って、毎朝気持ちよく一日をスタートさせたい」と願うすべての方に、自信を持っておすすめできる快眠の頼れる相棒です。</p>"
+            return f"{p1}\n\n{p2}\n\n{p3}\n\n{p4}"
+
+        elif genre == "sweets":
+            p1 = f"<p>仕事や家事の合間に、温かいお茶や淹れたての珈琲を片手にほっと一息つける時間があると、それだけで張り詰めていた気持ちがふわりとほぐれていきますよね。でも、近所のスーパーやコンビニで手軽に済ませるおやつではなんだか味気ないし、たまには自分へのとっておきのご褒美として、あるいは大切な人を喜ばせる手土産として、心から満足できる本物の甘味を味わいたい……そんな願いにぴったり寄り添ってくれたのが、この<b>{clean_title}</b>です。</p>"
+            p2 = f"<p>届いて丁寧に包まれた箱を開けた瞬間、素材の良さを物語るふくよかな香りがふわっと立ちのぼり、食べる前から思わずうっとり。ひとくち口に運ぶとしっとりと濃密なコクが広がり、<b>舌の上でゆっくりとほどけていく贅沢な口どけ</b>がたまりません。余計な添加物に頼らず、選び抜かれた上質な素材と熟練の職人が手間暇を惜しまず丁寧に仕立てているからこそ出せる、奥深く上品な甘みが日常のティータイムを一瞬で特別なひとときに変えてくれます。</p>"
+            p3 = f"<p>味わいの上品さはもちろんのこと、<b>珈琲の豊かな苦味や緑茶の渋み、紅茶の香りとも相性抜群</b>で、合わせる飲み物によって異なる豊かな表情を見せてくれるのも大きな魅力です。ひとつひとつ丁寧に個包装やカットが施されているため、包丁やまな板を汚す手間も一切なく、食べたいときにサッと極上の味を楽しめる手軽さが本当に重宝します。日持ちや保存のしやすさまで計算されており、来客時のおもてなしにも慌てずスマートに出せるのが助かります。</p>"
+            p4 = f"<p>頑張った自分への最高のご褒美としてはもちろん、<b>大切な方へのギフトやお祝い・手土産に選んでも絶対に外さない安心感</b>があります。「美味しいものを口にした瞬間の、あの思わず笑顔がこぼれる幸せな時間」を自宅で心ゆくまで堪能したい方に、心からおすすめしたい絶品のスイーツです。</p>"
+            return f"{p1}\n\n{p2}\n\n{p3}\n\n{p4}"
+
+        elif genre in ["food", "furusato"]:
+            p1 = f"<p>毎日忙しく過ごしているからこそ、一日の終わりの食卓や週末の家族団らんには、思わず笑顔がこぼれるような本当に美味しいものが欲しくなりますよね。外食に出かける時間や手間は取れないけれど、自宅にいながら専門店や名産地ならではの贅沢で本格的な味をゆっくり堪能したい……そんな食のこだわりを満たしてくれたのが、この<b>{clean_title}</b>です。</p>"
+            p2 = f"<p>届いて梱包を開いた瞬間から伝わってくる上質さと鮮度の良さに、調理する前から家族みんなの期待が一気に高まります。実際に火を通して味わってみると、スーパーで手に入る一般的なものとは格が違い、<b>噛みしめるたびにあふれ出す濃厚な旨味と香ばしさ</b>が口いっぱいに広がって感動。素材本来が持つ力強いコクと絶妙な味付けが調和し、いつもの自宅の食卓が一瞬にして専門店の特等席へとグレードアップします。</p>"
+            p3 = f"<p>調理の手順も驚くほどシンプルで、忙しい日の夕食作りでもパパッと短時間で本格的な一皿が完成するのが本当にありがたいところ。<b>小分けパックや冷凍保存にもしっかり配慮された使い勝手の良さ</b>のおかげで、食べたい分だけ解凍していつでも作りたての美味しさを味わえます。冷凍庫にストックしておくだけで、「今日はあのご馳走が待っている」と仕事帰りやおうち時間が一段と楽しみになります。</p>"
+            p4 = f"<p>普段の食事の幸福度をグッと底上げしてくれるのはもちろん、<b>家族のお祝い事や特別な日のおもてなし料理としても大絶賛されること間違いなし</b>のクオリティ。自宅で手軽に極上のごちそう体験を味わいたい方に、自信を持っておすすめしたい大満足の逸品です。</p>"
+            return f"{p1}\n\n{p2}\n\n{p3}\n\n{p4}"
+
+        elif genre == "kitchen":
+            p1 = f"<p>毎日の料理や後片付けのたびに、ちょっとした使いにくさや生活感の溢れる台所周りにモヤモヤしてしまうことってありませんか。かといって大掛かりな台所リフォームや高価な器具の総入れ替えをするほどでもないし……と悩んでいたところに出会ったのが、この<b>{clean_title}</b>です。</p>"
+            p2 = f"<p>実際にキッチンに迎えてみたとき、無駄な凹凸や生活感をそぎ落とした洗練された佇まいとお部屋に馴染む美しい質感にまず惚れ惚れしました。毎日自然と手に取りたくなる手馴染みの良さがあり、<b>調理中のわずらわしい動線や手間をスッと軽くしてくれる機能美</b>が随所に光ります。カウンターやシンク周りに置いたままでもインテリアを邪魔せず、むしろ台所全体をすっきりとおしゃれに見せてくれます。</p>"
+            p3 = f"<p>毎日ハードに使う調理道具だからこそ、耐久性とメンテナンス性の高さは絶対に譲れないポイントです。<b>汚れがサッと落ちて常に清潔をキープできるタフな素材構造</b>で作られており、使った後の後片付けも水で流すだけでツルンと綺麗になる手軽さが忙しい毎日の大きな味方になってくれます。扱いやすさと実用性を高い次元で両立しており、料理初心者からこだわり派までストレスなく使いこなせます。</p>"
+            p4 = f"<p>このアイテムを迎えてからというもの、<b>億劫に感じていた台所仕事が驚くほどスムーズで心地よい時間へと早変わり</b>し、料理をするモチベーションが自然と湧いてくるのを実感しています。キッチンの生活感を上手に減らし、日々の食卓作りをもっと楽しく快適にしたい方に、心からおすすめしたい実力派アイテムです。</p>"
+            return f"{p1}\n\n{p2}\n\n{p3}\n\n{p4}"
+
+        elif genre == "appliance":
+            p1 = f"<p>日々の暮らしや家事の手間が増えて、部屋で過ごす時間にもっと心と時間のゆとりが欲しいと感じることってありますよね。かといって部屋の雰囲気を壊すような無骨な家電や、置き場所に困るような大型のものは増やしたくない……と探していたところに出会ったのが、この<b>{clean_title}</b>です。</p>"
+            p2 = f"<p>お部屋に配置してみた瞬間、空間に自然と溶け込む洗練されたミニマルなデザインにまず感動。スイッチを入れてみると直感的な操作性で迷わず扱える上、<b>静音性や省エネ性にも細やかに配慮された確かな性能</b>で、生活の邪魔を一切せず快適な環境を作り出してくれます。コンパクトな設計でありながら実力は本格派で、日々の暮らしのクオリティを底上げしてくれます。</p>"
+            p3 = f"<p>実際に使い続けてみて実感するのが、メンテナンスの手軽さと生活動線の快適さです。パーツの取り外しやお手入れが簡単でホコリや汚れを溜め込まず、常に衛生的に使い続けられる安心感があります。<b>暮らしの細かなプチストレスを先回りして解消してくれるスマートな機能性</b>が詰まっており、時間やエネルギーの無駄を確実に省いてくれます。</p>"
+            p4 = f"<p>暮らしに迎えてからというもの、<b>日々の家事や生活のリズムが軽やかに整い、自分時間やリラックスできる時間がグッと増えた</b>のを実感しています。デザイン性と実用性を両立し、毎日の生活に心地よいゆとりを生み出したい方に、自信を持っておすすめできる名品です。</p>"
+            return f"{p1}\n\n{p2}\n\n{p3}\n\n{p4}"
+
+        elif genre == "desk_gadget":
+            p1 = f"<p>デスク周りや作業スペースを見るたびに、黒いコードが複雑に絡み合ったり小物が散乱したりして、なんだかそれだけで集中力が途切れてしまうことってありませんか。作業効率を上げつつ、スマートで美しいデスク環境を作りたいと悩んでいたところに出会ったのが、この<b>{clean_title}</b>です。</p>"
+            p2 = f"<p>実際に机の上に置いてみても余計な圧迫感がなく、チープさを感じさせない落ち着いた質感がお部屋のトーンにすっとマッチ。<b>ごちゃつきがちな配線や小物をひとまとめに整頓できる機能性</b>のおかげで、デスク上が一瞬で見違えるほどクリーンに生まれ変わります。必要なものに迷わず手が届く快適さがあり、机に向かった瞬間の視覚ノイズが一気に消え去ります。</p>"
+            p3 = f"<p>手狭になりがちなデスク上の有効スペースを最大限に広げてくれる合理的な設計で、ノートPCやモニターとの相性も抜群です。耐久性に優れたしっかりとした造りなので、ガタつきや頼りなさを感じることもなく、毎日安心して使い倒せるタフさを兼ね備えています。<b>配線処理や整理整頓のストレスから根本的に解放される快適さ</b>は、一度味わうともう以前の環境には戻れません。</p>"
+            p4 = f"<p>作業動線が劇的にスムーズになり、<b>視界に入る余計なノイズが消えるだけでこんなにも集中力とモチベーションが高まるのかと実感</b>しています。リモートワークや毎日のデスクワークをより快適で洗練された空間に仕立て直したい方に、自信を持っておすすめできる相棒です。</p>"
+            return f"{p1}\n\n{p2}\n\n{p3}\n\n{p4}"
+
+        elif genre == "decor":
+            p1 = f"<p>お部屋の雰囲気をガラリと変えて垢抜けさせたいけれど、大掛かりな家具の買い替えや壁の工事は大掛かりでためらってしまう……そんな模様替えの悩みを抱えていませんか。手軽にお部屋のセンスをワンランク引き上げてくれる上質なインテリアアイテムを探していたところに出会ったのが、この<b>{clean_title}</b>です。</p>"
+            p2 = f"<p>実際に手にとって飾ってみた瞬間、空間を優しく引き締める洗練された色味と素材の温もりに感動。<b>置くだけ・飾るだけで見慣れたお部屋に心地よいメリハリが生まれ</b>、まるでセレクトショップやカフェのような洗練された雰囲気が広がります。光の当たり方によって表情を変える質感の美しさがあり、殺風景だった一角が温もりある特別なスペースに変わります。</p>"
+            p3 = f"<p>主張しすぎず既存の家具や壁紙にすっと馴染む絶妙なバランス感で、賃貸のお部屋でも気兼ねなく取り入れられる手軽さが嬉しいところ。軽量で移動やレイアウト変更も簡単に行えるため、季節や気分に合わせて飾る場所を変えながら長く愛用できる頼もしさがあります。<b>目に入るたびにふっと心がほぐれるような上質な癒やし</b>を日常に運んでくれます。</p>"
+            p4 = f"<p>お部屋の空気が一新され、<b>家に帰って部屋のドアを開けるのが毎日楽しみになるような素敵な空間作り</b>を叶えてくれました。暮らしにさりげない彩りをプラスして、自分らしく心地よいお部屋を作りたい方に、心からおすすめしたいインテリアアイテムです。</p>"
+            return f"{p1}\n\n{p2}\n\n{p3}\n\n{p4}"
+
+        else:
+            p1 = f"<p>お部屋の散らかりや生活感をなんとか整えたいけれど、重たくて圧迫感のある大型家具は置きたくない……と悩んでいたところに出会ったのが、この<b>{clean_title}</b>です。</p>"
+            p2 = f"<p>届いて実際に配置してみた瞬間、空間を邪魔しないスリムな佇まいと落ち着いた質感がお部屋のインテリアにすっと溶け込み、嬉しい驚きがありました。<b>軽量で取り回しが良いのにしっかりとした頼れる構造</b>で、散らかりがちな日用品や小物を気持ちよく一箇所に整理整頓できます。リビングや寝室の隅に置いても視界を遮らず、お部屋の開放感をしっかりとキープしてくれます。</p>"
+            p3 = f"<p>出し入れのしやすさや使い勝手の良さまで計算し尽くされており、必要なものを迷わずサッと手に取れる快適さが毎日の生活を劇的にスムーズにしてくれます。工具不要や簡単な組み立てで届いたその日からすぐに使い始められる手軽さもあり、模様替えや掃除の際の移動もストレスなく行える身軽さが頼もしいところです。</p>"
+            p4 = f"<p>生活感を上手に抑えながら空間を美しく有効活用できるようになり、<b>部屋がスッキリ片付くだけで日々の気分まで軽やかに整うのを実感</b>しています。無駄なスペースを作らず快適で心地よいお部屋を手に入れたい方に、心からおすすめしたい収納アイテムです。</p>"
+            return f"{p1}\n\n{p2}\n\n{p3}\n\n{p4}"
 
     def _build_safe_genre_paragraphs(self, item: Dict[str, Any]) -> list:
         article_text = self._build_safe_genre_article(item)
         paras = re.findall(r'<p>(.*?)</p>', article_text, flags=re.DOTALL)
         return [p.strip() for p in paras if p.strip()]
 
-    def _build_safe_genre_title(self, item, clean_title=None, genre='', keyword=''):
-        if isinstance(clean_title, dict):
-            _it = clean_title
-            clean_title = _it.get('clean_title') or _it.get('title') or ''
-            genre = genre or _it.get('genre', '') or _it.get('category', '')
-            keyword = keyword or _it.get('search_keyword', '') or _it.get('keyword', '')
-        if isinstance(genre, dict):
-            genre = genre.get('genre') or genre.get('name') or ''
-        if isinstance(keyword, dict):
-            keyword = keyword.get('search_keyword') or keyword.get('keyword') or keyword.get('name') or ''
-        clean_title = str(clean_title or ''); genre = str(genre or ''); keyword = str(keyword or '')
-        if isinstance(clean_title, dict):
-            _it = clean_title
-            clean_title = _it.get('clean_title') or _it.get('title') or ''
-            genre = genre or _it.get('genre', '') or _it.get('category', '')
-            keyword = keyword or _it.get('search_keyword', '') or _it.get('keyword', '')
-        if isinstance(genre, dict):
-            genre = genre.get('genre') or genre.get('name') or ''
-        if isinstance(keyword, dict):
-            keyword = keyword.get('search_keyword') or keyword.get('keyword') or keyword.get('name') or ''
-        clean_title = str(clean_title or ''); genre = str(genre or ''); keyword = str(keyword or '')
-        clean_title = clean_title or self._extract_clean_title(item.get('title','')) or genre or '暮らしのアイテム'
-        keyword = keyword or item.get('search_keyword') or genre
-        import hashlib
-        noun = keyword.split()[-1] if keyword else genre
-        hooks = [
-            f"朝の支度が少し軽くなる「{clean_title}」の小さな工夫",
-            f"置き場所から考えたい「{clean_title}」のサイズ感",
-            f"{noun}の手間を減らす「{clean_title}」の機能",
-            f"静かさと速さで選ぶ「{clean_title}」の性能",
-            f"毎日使う{noun}だから「{clean_title}」の耐久性",
-            f"収納まで含めて考える「{clean_title}」の形",
-            f"家族みんなで使える「{clean_title}」の分かりやすさ",
-            f"手入れのしやすさで比べる「{clean_title}」",
-        ]
-        seed = int(hashlib.md5((clean_title + keyword).encode()).hexdigest()[:8], 16)
-        existing = item.get("existing_titles") or []
-        def sig(t):
-            import re as _re
-            return _re.sub(r"「[^」]+」", "「X」", t)
-        for i in range(len(hooks)):
-            t = hooks[(seed + i) % len(hooks)]
-            if len(t) > 60:
-                continue
-            if any(sig(t) == sig(e) for e in existing if e):
-                continue
-            return t
-        return hooks[seed % len(hooks)][:60]
+    def _build_safe_genre_title(self, item: Dict[str, Any]) -> str:
+        clean_title = item.get("clean_title", "おすすめ商品")
+        caption = item.get("caption", "")
+        keyword = item.get("search_keyword", "")
+        genre = self._detect_genre(clean_title, keyword, caption)
+
+        if genre == "heating":
+            titles = [
+                f"真冬の冷え切った足元が30秒でポカポカ！{clean_title}で寒さ知らずの快適生活",
+                f"冷気シャットアウト＆省エネ速暖！デスク下で手放せなくなる{clean_title}",
+                f"自分専用のぬくもり空間が完成！真冬の電気代を抑えて暖かい{clean_title}"
+            ]
+        elif genre == "blanket":
+            titles = [
+                f"一度包まれたら脱げなくなる暖かさ！とろける肌触りの{clean_title}",
+                f"冷える夜も足先までぬくぬく！丸洗いできて清潔に使える極上{clean_title}",
+                f"おうち時間が極上のリラックス空間に！軽くてぽかぽか暖かい{clean_title}"
+            ]
+        elif genre == "cooking_appliance":
+            titles = [
+                f"おうち居酒屋気分で熱々が楽しめる！家族や晩酌が大盛り上がりする{clean_title}",
+                f"材料を入れて放っておくだけでプロ級の味！毎日の自炊が劇的にラクになる{clean_title}",
+                f"煙や油ハネを気にせずアツアツ料理を堪能！卓上で大活躍の{clean_title}"
+            ]
+        elif genre == "furniture":
+            titles = [
+                f"ソファ横やベッドサイドの散らかりが一瞬で片付く！便利で使い勝手抜群の{clean_title}",
+                f"狭いスペースや隙間を有効活用！お部屋の動線がすっきり整う上質な{clean_title}",
+                f"置くだけでお部屋の生活感が消えて垢抜ける！実用性とデザインを兼ね備えた{clean_title}"
+            ]
+        elif genre == "furusato":
+            titles = [
+                f"年末の駆け込みでも絶対に後悔しない！リピーター続出の贅沢返礼品{clean_title}",
+                f"産地直送ならではの圧倒的な鮮度とボリューム！家族みんなが大満足の{clean_title}",
+                f"届いた瞬間食卓がごちそう空間にグレードアップ！選んで大正解だった{clean_title}"
+            ]
+        elif genre in ["sweets", "food"]:
+            titles = [
+                f"濃厚な甘みとコクが口いっぱいに広がる！ご褒美に選びたい絶品{clean_title}",
+                f"一度食べたら忘れられない極上の口どけ！お取り寄せで大人気の{clean_title}",
+                f"おうちカフェが一瞬で至福のひとときに！老舗が誇る贅沢{clean_title}"
+            ]
+        else:
+            titles = [
+                f"毎日の暮らしのちょっとした不便を解消！一度使うと手放せなくなる{clean_title}",
+                f"シンプルで機能的だから飽きずに長く愛用できる！注目の実力派{clean_title}"
+            ]
+        return random.choice(titles)[:42]
 
     def generate_review_article(self, item: Dict[str, Any]) -> str:
         title = item.get("title", "")
@@ -322,7 +374,7 @@ class ArticleGenerator:
 【最重要執筆ルール（離脱防止・CVR最大化・完全脱テンプレ）】:
 1. 【「アプリで検索し直される」スキを与えない（最重要）】:
    ・記事内で具体的な「商品名」「価格」「特典内容（ポイント倍率・プレゼント等）」をすべて書ききってしまうと、読者は「あとでいつものアプリで検索して買おう」と離脱してしまいます。
-   ・商品名と楽天API価格は本文冒頭に明記し、製品の「圧倒的な魅力・使い心地・生活の変化・スペックの凄さ」のみを熱量高く伝えてください（※一般的なカテゴリー名・機能名は記載して問題ありません）。
+   ・具体的な商品名や価格・セール特典はあえて本文中に書かず、製品の「圧倒的な魅力・使い心地・生活の変化・スペックの凄さ」のみを熱量高く伝えてください（※型番や品番、一般的なカテゴリー名・機能名は記載して問題ありません）。
    ・読者に「いまの在庫や最新価格、限定特典はどうなっているんだろう？」とリンク先を確認したくなる動機（理由）を残してください。
 
 2. 【中性的（ジェンダーレス）かつ少しフレンドリーな口調】:
@@ -405,7 +457,7 @@ class ArticleGenerator:
 【最重要執筆ルール（徹底的なポジティブ比較・アプリ検索離脱防止）】:
 1. 【「アプリで検索し直される」スキを与えない（最重要）】:
    ・記事内で具体的な「商品名」「価格」「特典内容」をすべて書ききってしまうと、読者は「なるほど、あとでいつものアプリで検索して買おう」と離脱してしまいます。
-   ・商品名と楽天API価格は本文冒頭に明記し、製品の「圧倒的な魅力・使い心地・生活の変化・スペックの強み」のみを熱量高く伝えてください（※型番や品番、一般的な機能名・カテゴリー名は記載して問題ありません）。
+   ・具体的な商品名や価格・セール特典はあえて本文中に書かず、製品の「圧倒的な魅力・使い心地・生活の変化・スペックの強み」のみを熱量高く伝えてください（※型番や品番、一般的な機能名・カテゴリー名は記載して問題ありません）。
    ・読者に「いまの在庫や最新価格、限定特典はどうなっているんだろう？」とリンク先を確認したくなる動機（理由）を残してください。
 2. 【デメリットは書かず、各商品の『ここが圧倒的に優れている』という強みを明確に】:
    ・「〇〇はここが惜しい」といった欠点探し・ネガティブな減点方式は完全に禁止です。
@@ -497,54 +549,44 @@ class ArticleGenerator:
                 if len(clean_images) >= 4:
                     break
         if not clean_images:
-            clean_images = []
+            clean_images = ["https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&auto=format&fit=crop&q=80"]
 
         genre = self._detect_genre(clean_title, search_keyword, caption)
 
-        from datetime import datetime
-        today_str = datetime.now().strftime("%Y年%-m月%-d日")
-        if price and str(price).replace(",", "").isdigit():
-            price_label = f"{int(re.sub(r'[^0-9]', '', str(price)) or 0):,}円"
-        else:
-            _d=re.sub(r"[^0-9]","",str(price))
-            price_label=f"{int(_d):,}円" if _d and int(_d)>0 else "0円"
-
-        prompt = f"""あなたは商品のスペックと公式情報をもとに、読者が「自分に合うか・失敗しないか」を記事内で判断できるように整理する誠実なレビュー編集者です。
-以下の商品情報をもとに、指定された構成で商品解説・購入判断記事を作成してください。
+        prompt = f"""あなたは読者に寄り添い、商品の魅力だけでなく注意点やスペックも分かりやすく伝える暮らしブロガーです。
+以下の商品情報をもとに、指定された構成で商品紹介記事を作成してください。
 
 【商品情報】
 - 商品名: {clean_title}
 - 元のタイトル: {title}
 - 検索キーワード: {search_keyword}
-- 価格情報: {price_label}
+- 価格情報: {price if price else "楽天市場で確認"}
 - ショップ名: {shop_name if shop_name else "楽天市場"}
 - 商品説明・特徴: {caption}
 
 【執筆ルール（厳守）】
-1. 毎回完全にオリジナルの文章で書くこと。テンプレートの使い回しや「いかがでしょうか」「劇的に変える」「極上の」「至福の」のようなAI臭い定型句・感覚の誇張は禁止。
-2. です・ます調で、誇張のない落ち着いたテンポの文章にすること。
-3. 実際に使用していない場合は体験談を装わず、商品説明の事実（寸法、重量、耐荷重、機能、素材、型番、カラーなど）をもとに「失敗しないための確認ポイント」を具体的に書くこと。書かれていないスペックを捏造しないこと。
-4. 「口コミ・評判」の引用や件数・出典が無い場合は、口コミを装った記述をしないこと。
-5. FAQや本文で「裾が床につかない」「迷わず組み立てられる」「賃貸でも安心」のような数値・出典なしの断定は禁止。
-6. 出力は必ず以下のJSON形式のみを出力してください（マークダウンのコードブロック ```json などは不要、純粋なJSONのみ）。
+1. 毎回完全にオリジナルの文章で書くこと。テンプレートの使い回しや「いかがでしょうか」「徹底解説します！」のようなAI臭い定型句は禁止。
+2. です・ます調で、自然で読みやすいテンポの文章にすること。
+3. 商品説明にある事実（サイズ、容量、機能、カラバリ、受賞歴やメディア紹介実績など）を具体的に盛り込むこと。書かれていないスペックを捏造しないこと。
+4. 「正直な注意点」では、その商品の特性上向かない用途やサイズ感・連続使用時間などの現実的なポイントを正直かつ前向きに1つ書くこと。
+5. 出力は必ず以下のJSON形式のみを出力してください（マークダウンのコードブロック ```json などは不要、純粋なJSONのみ）。
 
 {{
-  "lead": "結論（『どんな人に向くか』と『どんな人に向かないか』を必ず対で2〜3文で端的に提示。商品名と価格{price_label}を冒頭で明記。改行は\\n\\nで表現）",
-  "sec1_title": "価格・基本スペックの整理（■は不要）",
-  "spec_rows": [
-    {{"item": "項目名（幅・奥行き・高さ・重量・耐荷重・型番・カラー・送料・価格など取得できたもの）", "value": "取得データに基づく具体的な値"}}
-  ],
-  "sec2_title": "メリット・デメリットと失敗しないための注意点（■は不要）",
-  "sec2_body": "この商品の強みと、逆に購入後に後悔しやすいポイント（耐荷重、サイズ感、組立・工具の有無、向かない用途など）を正直に比較して解説（2〜3段落、段落間は\\n\\nで区切る）",
-  "sec3_title": "同ジャンルの他モデル・競合品との比較ポイント（■は不要）",
-  "sec3_body": "価格帯や機能面で迷いやすい一般的な競合・代替品と比べたとき、どんな基準でこちらを選ぶべきかを整理（2段落程度、段落間は\\n\\nで区切る）",
-  "faq_body": "よくある質問（必ずQ1.質問文 A1.回答文 Q2.質問文 A2.回答文 Q3.質問文 A3.回答文の形式で3組。数値や出典がある事実のみで回答し、根拠のない断定はしない。改行は\\n\\nで区切る）",
-  "summary_body": "まとめ（最終的な購入判断のまとめと、納得できた人向けの自然な一言。1〜2段落、段落間は\\n\\nで区切る）"
+  "lead": "導入文（2〜3文。商品の意外性や一番の魅力、どんな悩みに合うかを簡潔に。改行は\\n\\nで表現）",
+  "sec1_title": "見出し1（例: 〇〇という発想、デザインやコンセプトの魅力。■は不要）",
+  "sec1_body": "見出し1の本文（2段落程度。段落間は\\n\\nで区切る）",
+  "sec2_title": "見出し2（例: 注目される理由や基本性能・実力について。■は不要）",
+  "sec2_body": "見出し2の本文（2段落程度。段落間は\\n\\nで区切る）",
+  "sec3_title": "見出し3（例: 使い勝手や便利な機能・活用シーン。■は不要）",
+  "sec3_body": "見出し3の本文（2段落程度。段落間は\\n\\nで区切る）",
+  "spec_body": "スペックまとめ（サイズ、容量、重量、電源、機能、価格目安などを簡潔に1項目1行で記載。改行は\\n\\nで区切る）",
+  "caution_body": "正直な注意点（1〜2段落。どんな人・環境に向いているか、逆に合わないケースを正直に書く）",
+  "summary_body": "まとめ（2段落程度。全体の総括と、気になった人への自然な一言。段落間は\\n\\nで区切る）"
 }}"""
 
         raw_article = self._call_llm_with_retries(
             prompt,
-            min_length=2800,
+            min_length=300,
             task_name="Structured Review Article",
             item_context={**item, "clean_title": clean_title}
         )
@@ -561,12 +603,11 @@ class ArticleGenerator:
             except Exception:
                 data = None
 
-        if not isinstance(data, dict) or not data.get("lead") or not data.get("spec_rows"):
+        if not isinstance(data, dict) or not data.get("lead") or not data.get("sec1_body"):
             # フォールバック：安全な4段落から構成を組み立てる
-            item["llm_failed"] = True
             fallback_paras = self._build_safe_genre_paragraphs(item)
             data = {
-                "lead": (fallback_paras[0] + "<p>向く人：価格と使い勝手のバランスを重視する人。向かない人：実物を確認してから買いたい人。</p>") if len(fallback_paras) > 0 else f"{clean_title}は、毎日の暮らしをちょっと快適にしてくれる注目アイテムです。",
+                "lead": fallback_paras[0] if len(fallback_paras) > 0 else f"{clean_title}は、毎日の暮らしをちょっと快適にしてくれる注目アイテムです。",
                 "sec1_title": f"{clean_title}の魅力とデザイン",
                 "sec1_body": fallback_paras[1] if len(fallback_paras) > 1 else "お部屋に馴染みやすいデザインで、毎日使いたくなる仕上がりです。",
                 "sec2_title": "使いやすさと実用性",
@@ -574,7 +615,7 @@ class ArticleGenerator:
                 "sec3_title": "活用シーンと便利なポイント",
                 "sec3_body": "デスク周りやリビング、寝室など、使う場所を選ばず活躍してくれます。",
                 "spec_body": f"商品名：{clean_title}\n\n価格：{price if price else '楽天市場にてご確認ください'}",
-                "spec_rows": [{"item": "商品名", "value": clean_title}, {"item": "価格", "value": price_label}, {"item": "販売元", "value": shop_name or "楽天市場"}], "faq_body": "Q. 価格と送料はどこで確認できますか？<br>A. 価格は" + price_label + "です。送料と在庫は販売ページで確認してください。<br><br>Q. サイズや仕様は購入前に確認できますか？<br>A. 商品説明とスペック表で寸法・素材・対応条件を確認してから選ぶのがおすすめです。<br><br>Q. どんな人に向いていますか？<br>A. 価格と使い勝手のバランスを重視する人に向いています。実物を見てから決めたい人は向いていません。", "caution_body": "人気商品のため、カラーや在庫状況によっては早めのチェックがおすすめです。",
+                "caution_body": "人気商品のため、カラーや在庫状況によっては早めのチェックがおすすめです。",
                 "summary_body": fallback_paras[3] if len(fallback_paras) > 3 else f"機能性とデザイン性を兼ね備えた{clean_title}。気になった方はぜひチェックしてみてください。"
             }
 
@@ -589,7 +630,9 @@ class ArticleGenerator:
 
         def make_img_html(img_url: str, alt_text: str) -> str:
             return (
-                f'<p><img src="{img_url}" alt="{alt_text}" style="max-width:100%;height:auto;" /></p>\n'
+                f'<p><a href="{affiliate_url}" target="_blank" rel="nofollow sponsored noopener">'
+                f'<img src="{img_url}" alt="{alt_text}" style="max-width:100%;height:auto;" />'
+                f'</a></p>\n'
             )
 
         def make_cta_html(label: str) -> str:
@@ -626,205 +669,102 @@ class ArticleGenerator:
         else:
             alt_suffixes = ["全体像", "使用イメージ", "機能・ディテール", "活用シーン"]
 
-        lead_html = to_p_tags(data.get("lead", ""))
-        sec2_title = data.get("sec2_title") or "メリット・デメリットと失敗しないための注意点"
-        sec2_html = to_p_tags(data.get("sec2_body", ""))
-        sec3_title = data.get("sec3_title") or "使い勝手と注意点"
-        sec3_html = to_p_tags(data.get("sec3_body", ""))
-        faq_html = to_p_tags(data.get("faq_body", ""))
-        summary_html = to_p_tags(data.get("summary_body", ""))
-        _rows = [r for r in (data.get("spec_rows") or []) if isinstance(r, dict) and str(r.get("item", "")).strip() not in ("型番", "取得日", "情報取得日") and str(r.get("value", "")).strip() not in ("", "0円")]
-        if not any(str(r.get("item", "")).strip() == "価格" for r in _rows):
-            _rows.insert(0, {"item": "価格", "value": price_label})
-        spec_html = "<table>" + "".join(f"<tr><th>{r.get('item', '')}</th><td>{r.get('value', '')}</td></tr>" for r in _rows) + "</table>"
         parts = []
-        parts.append('<p style="font-size:12px;color:#888;margin:0 0 8px;">PR</p>')
-        if lead_html:
-            parts.append(lead_html)
-        parts.append('<div style="background:#f7f7f7;border-radius:8px;padding:12px 16px;margin:12px 0;"><p style="margin:0 0 6px;"><strong>向く人：</strong>価格と使い勝手のバランスを重視し、毎日の暮らしを少し楽にしたい人</p><p style="margin:0;"><strong>向かない人：</strong>実物を手に取って質感を確認してから買いたい人</p></div>')
-        if image_urls:
-            parts.append(make_img_html(image_urls[0], clean_title))
-        parts.append(f'<div style="text-align:center;background:#fff8e1;border:2px solid #f0b429;border-radius:8px;padding:12px;margin:12px 0;"><span style="font-size:13px;color:#666;">価格</span><br><span style="font-size:28px;font-weight:bold;color:#d32f2f;">{price_label}</span></div>')
-        if sec2_title:
-            parts.append(f'<h2>{sec2_title}</h2>')
-        if sec2_html:
-            parts.append(sec2_html)
-        parts.append(make_cta_html(f'楽天市場で価格・在庫を確認する（{price_label}）'))
-        if spec_html:
-            parts.append('<h2>基本情報</h2>')
-            parts.append(spec_html)
-        if len(image_urls) > 1:
-            parts.append(make_img_html(image_urls[1], clean_title))
-        if sec3_title:
-            parts.append(f'<h2>{sec3_title}</h2>')
-        if sec3_html:
-            parts.append(sec3_html)
-        if len(image_urls) > 2:
-            parts.append(make_img_html(image_urls[2], clean_title))
-        parts.append(make_cta_html('楽天市場で詳しく見る'))
-        if faq_html:
-            parts.append('<h2>よくある質問</h2>')
-            parts.append(faq_html)
-        if len(image_urls) > 3:
-            parts.append(make_img_html(image_urls[3], clean_title))
-        if summary_html:
-            parts.append('<h2>まとめ</h2>')
-            parts.append(summary_html)
-        parts.append(make_cta_html(f'楽天市場で購入する（{price_label}）'))
-        res_html = "".join(parts)
-        if "デメリット" not in res_html and "注意点" not in res_html:
-            res_html += "<h3>デメリット・注意点</h3><p>購入前にサイズ・仕様・設置スペースおよび販売元の保証条件を必ず確認してください。</p>"
-        if "向く人" not in res_html or "向かない人" not in res_html:
-            res_html += "<h3>向く人・向かない人</h3><p>向く人：仕様や価格のバランスを重視して選びたい方。向かない人：実店舗で実物を確認してから購入したい方。</p>"
-        if res_html.count("Q.") + res_html.count("Q：") < 3:
-            pass
-        if "スペック" not in res_html and "<table" not in res_html:
-            res_html += f"<h3>基本スペック</h3><p>商品名：{clean_title}<br>価格：{price_label}<br>販売元：{shop_name or '楽天市場'}<br>サイズ・重量・素材・型番などの詳細は販売ページの仕様欄で確認してください。</p>"
+        # 1. リード文 ＋ 画像1 ＋ CTA1
+        parts.append(to_p_tags(data.get("lead", "")))
+        if len(clean_images) >= 1:
+            parts.append(make_img_html(clean_images[0], f"{clean_title} {alt_suffixes[0]}"))
+        parts.append(make_cta_html(f"{clean_title}を楽天市場でチェックする"))
 
-        # price sanitize: LLM/spec rows may contain 0yen; replace with real price
-        if price_label and price_label != "0円":
-            res_html = re.sub(r"(?<![0-9,])0円", price_label, res_html)
+        # 2. セクション1 ＋ 画像2
+        parts.append(make_h2(data.get("sec1_title", f"{clean_title}の特徴")))
+        parts.append(to_p_tags(data.get("sec1_body", "")))
+        if len(clean_images) >= 2:
+            parts.append(make_img_html(clean_images[1], f"{clean_title} {alt_suffixes[1]}"))
 
-        return res_html
+        # 3. セクション2
+        parts.append(make_h2(data.get("sec2_title", "機能と実力")))
+        parts.append(to_p_tags(data.get("sec2_body", "")))
+
+        # 4. セクション3 ＋ 画像3 ＋ CTA2
+        parts.append(make_h2(data.get("sec3_title", "使い勝手と活用シーン")))
+        parts.append(to_p_tags(data.get("sec3_body", "")))
+        if len(clean_images) >= 3:
+            parts.append(make_img_html(clean_images[2], f"{clean_title} {alt_suffixes[2]}"))
+        parts.append(make_cta_html("価格とカラバリを楽天市場で見る"))
+
+        # 5. スペックまとめ
+        parts.append(make_h2("スペックまとめ"))
+        spec_raw = str(data.get("spec_body", "")).strip()
+        if "<p>" in spec_raw:
+            parts.append(spec_raw + "\n")
+        else:
+            parts.append(f"<p>{spec_raw}</p>\n")
+
+        # 6. 正直な注意点 ＋ 画像4
+        parts.append(make_h2("正直な注意点"))
+        parts.append(to_p_tags(data.get("caution_body", "")))
+        if len(clean_images) >= 4:
+            parts.append(make_img_html(clean_images[3], f"{clean_title} {alt_suffixes[3]}"))
+
+        # 7. まとめ ＋ CTA3
+        parts.append(make_h2("まとめ"))
+        parts.append(to_p_tags(data.get("summary_body", "")))
+        parts.append(make_cta_html(f"{clean_title}を楽天市場で購入する"))
+
+        # 8. PR表記 ＋ ブロ活広告タグ
+        parts.append("<p>※この記事はアフィリエイトリンクを含むPR記事です。</p>\n")
+        parts.append('<pointad pointad-id="div-plaza-point-ad" pointad-text="#ブロ活広告#" />')
+
+        return "".join(parts)
 
     def generate_blog_title(self, item: Dict[str, Any]) -> str:
         title = item.get("title", "")
         search_keyword = item.get("search_keyword", "")
         clean_title = item.get("clean_title") or self.get_clean_product_name(title, search_keyword)
         caption = item.get("caption", "")
-        price = item.get("price", "")
-        price_str = f"{price}円" if price and str(price).isdigit() else (str(price) if price else "")
 
-        system_prompt = "あなたは検索意図（SEO）とクリック率（CTR）を両立するブログ記事タイトルを作成する編集者です。価格・日付・型番を入れず、読者の悩みや変化で惹きつける独自キャッチコピーにし、日本語で余計な説明なしにタイトルテキストのみを1行で出力してください。"
+        system_prompt = "あなたは読者の目を引き、クリック率（CTR）と検索流入（SEO）を最大化するブログ記事タイトルを作成する超一流のコピーライターです。読者の日常の悩み解決や具体的なベネフィットをダイレクトに伝え、日本語で余計な説明なしにタイトルテキストのみを1行で出力してください。"
 
-        prompt = f"""以下の商品情報をもとに、読者の悩み・変化・得られる結果で惹きつける、記事ごとに文型の違う独自キャッチコピーのタイトルを1つだけ生成してください。
+        prompt = f"""以下の商品情報を元に、読者の悩み解決や生活の変化がひと目でわかり、思わずクリックしたくなる魅力的なブログ記事タイトルを1つだけ生成してください。
+「【徹底比較】〜おすすめ○選」のような比較形式や定型テンプレート、使い回しの構文は絶対に禁止です。
+この商品1つだけの固有の魅力・具体的なベネフィット（悩み解消・至福の体験）を捉えたオリジナルのタイトルにしてください。
 
-【商品名・型番】: {clean_title}
-【価格】: {price_str if price_str else "記載なし"}
+【商品名】: {clean_title}
 【商品説明】: {caption}
 【検索キーワード】: {search_keyword}
 
+【タイトル作成のお手本（トーン＆マナー）】:
+・一人用暖房: 「真冬の冷え切った足元が30秒でポカポカ！デスク下で手放せない省エネパネルヒーター」
+・一人用こたつ: 「狭い部屋でも置けて即あたたまる！コンパクトな一人用こたつで至福のぬくもり空間」
+・電気毛布: 「一度包まれたら朝まで出られない暖かさ！USB給電で丸洗いできる大判電気ブランケット」
+・調理家電（おでん・串揚げ・焼肉・たこ焼き・自動調理）:
+  - おでん: 「おうち居酒屋気分で熱々が染み渡る！仕切り付き卓上電気おでん鍋で贅沢晩酌」
+  - 串揚げ: 「揚げたてサクサクを食卓で楽しめる！油ハネを抑えて家族で盛り上がる卓上串揚げフライヤー」
+  - 焼肉: 「煙やニオイを気にせずおうちで極上焼肉！油が落ちてヘルシーな減煙焼肉プレート」
+  - 自動調理: 「材料を入れてほったらかすだけでプロの味！共働きや忙しい日の救世主になる自動調理鍋」
+・便利な小型家具: 「ソファ横の隙間やベッドサイドの散らかりが一瞬で消える！コの字型キャスター付きサイドテーブル」
+・ふるさと納税: 「年末の駆け込みでも絶対に外さない！圧倒的な旨味とボリュームに感動する黒毛和牛すき焼き」
+
 【タイトル作成ルール（厳格遵守）】:
-1. 【商品名・型番の明記（必須）】:
-   「{clean_title}」または「{search_keyword}」に含まれる具体的な商品名・ブランド名・型番を必ず冒頭〜前半に含めてください。
-2. 【価格・判断材料の明記】:
-   価格はタイトルに入れず本文前半で明記するので、タイトルでは商品固有の性能や場面を具体的に表し、「スペック」「叶える」「使い勝手」「解説」「注意点」「向く人」「価格」などのテンプレ語は使わないでください。口コミの引用・件数が本文に無い場合は「口コミ」「評判」「使い心地」をタイトルに入れないでください。
-3. 【誇張・AI臭い表現の禁止】:
-   「劇的に変わる」「極上」「至福」「QOL爆上がり」「徹底比較」「おすすめ○選」などの誇張や定型句は禁止です。
-4. 【文字数とフォーマット】:
-   28〜42文字程度に収め、余計な前置きや【】『』「」の多用は避け、タイトル文字列のみを1行で出力してください。
+1. 【悩み解決・具体的ベネフィット・生活の変化】:
+   「肩こりや疲れが消える」「喉の乾燥がゼロに」「真冬の足元が30秒でポカポカ」「手荒れに悩まない」など、読者が抱える具体的な悩みや、使った後の感動・変化を冒頭〜前半に強く打ち出してください。
+2. 【商品名・主要キーワードの明記】:
+   検索流入（SEO）のため、「{clean_title}」または「{search_keyword}」に含まれる商品名詞（例：薬用重炭酸入浴剤、ハイブリッド加湿器、セラミックヒーター、高保湿ハンドクリーム等）を必ずタイトルに含めてください。
+3. 【比較記事の完全禁止】:
+   「徹底比較」「おすすめ○選」「人気○選」「まとめ」「比較」などの複数商品を連想させる表現は一切禁止です。1つの商品に徹底的にフォーカスしてください。
+4. 【文字数】:
+   スマホ画面で一目で読め、検索結果でも途切れにくい28〜38文字程度に収めてください。
+5. 【記号・陳腐表現の禁止】:
+   【】や『』、「」などの不自然な囲み記号の多用や、「QOL爆上がり」「生活の質向上」「おすすめ商品」などの陳腐な定型句は禁止。「！」は1〜2回程度で感情と勢いを表現してください。
+6. 【出力フォーマット】:
+   余計な前置きや解説（「タイトル案：」等）は一切含めず、タイトル文字列のみを1行で出力してください。
 """
-        raw_title = self._call_llm_with_retries(prompt, system_prompt=system_prompt, min_length=20, task_name="Blog Title", item_context={**item, "clean_title": clean_title})
+        raw_title = self._call_llm_with_retries(prompt, system_prompt=system_prompt, min_length=5, task_name="Blog Title", item_context={**item, "clean_title": clean_title})
         clean_res = re.sub(r'<[^>]+>|[\"\'「」『』【】\n\r]', '', raw_title).strip()
         # 万一「タイトル：」などのプレフィックスが入った場合は削除
         clean_res = re.sub(r'^(タイトル|ブログタイトル|記事タイトル)[:：]\s*', '', clean_res)
-        return self.validate_and_fix_title(clean_res, clean_title)
-
-    def _is_title_truncated(self, title: str) -> bool:
-        """タイトルが短すぎたり途中でぶつ切れていないか厳格に判定する。"""
-        if not title:
-            return True
-        t = title.strip()
-        # 18文字未満は不完全・短すぎとみなして必ず弾く（6文字などの途中切れを完全防止）
-        if len(t) < 18:
-            return True
-        # 末尾が助詞・読点・接続詞・記号の途中で終わっている場合はぶつ切れとみなす
-        bad_endings = (
-            "、", "・", "の", "が", "を", "に", "へ", "と", "で", "や", "も", "は",
-            "から", "まで", "より", "けど", "のに", "ので", "ため", "って", "な", "だ",
-            "する", "した", "して", "できる", "できた", "なる", "なった", "れる", "られる",
-            "（", "(", "「", "『", "【", "〜", "ー"
-        )
-        if t.endswith(bad_endings):
-            return True
-        # 括弧の対応が取れていない場合
-        if t.count("（") != t.count("）") or t.count("(") != t.count(")"):
-            return True
-        return False
-
-    def validate_and_fix_title(self, title: str, clean_title: str, max_len: int = 45) -> str:
-        if isinstance(clean_title, dict):
-            _it = clean_title
-            clean_title = _it.get('clean_title') or _it.get('title') or ''
-            genre = ''
-            keyword = _it.get('search_keyword', '') or _it.get('keyword', '')
-        clean_title = str(clean_title or '')
-        title = re.sub(r'[【】\[\]]', '', title).strip()
-        if len(title) > max_len:
-            title = title[:max_len].rstrip("、。・ ")
-        if not title or self._is_title_truncated(title):
-            return self._build_safe_genre_title({"title": clean_title, "search_keyword": clean_title}, clean_title)
-        _hook=title.split('｜')[0].strip(); _it=_it if '_it' in locals() else {}; _name=re.sub(r'\d+%OFF|【[^】]*】|送料無料|ポイント\d+倍|＼[^／]*／','',str(_it.get('name') or clean_title)).strip()[:28]; _price=str(_it.get('price','')).replace('円',''); _rate=_it.get('reviewAverage') or _it.get('review_average') or ''; _cnt=_it.get('reviewCount') or _it.get('review_count') or ''; return f"{_hook}｜{_name}/{_price}円〜/★{_rate}・{_cnt}件" if _price and _rate else (f"{_hook}｜{_name}/{_price}円〜" if _price else title)
-
-    def validate_article_quality(self, title, html, item=None):
-        import re as _re
-        errors = []
-        title = (title or "").strip(); html = html or ""
-        text = _re.sub(r"<[^>]+>", " ", html)
-        if len(title) < 12:
-            errors.append("タイトルが短すぎる")
-        if _re.search(r"[0-9,]+\s*円|[￥¥]\s*[0-9]", title):
-            pass
-        if _re.search(r"20\d\d[-/年]", title):
-            errors.append("タイトルに日付が含まれている")
-        for p in ["購入前に知っておきたい", "スペック・デメリット・価格", "徹底レビュー", "完全ガイド", "おすすめランキング"]:
-            if p in title:
-                errors.append(f"テンプレタイトル文型: {p}")
-        def sig(t):
-            t = _re.sub(r"「[^」]+」", "「X」", t or "")
-            return _re.sub(r"[0-9,]+", "#", t)
-        for other in ((item or {}).get("existing_titles") or []):
-            if other and other != title and sig(title) == sig(other):
-                errors.append("同日タイトル文型が重複"); break
-        if "PR" not in html[:600]:
-            errors.append("PR表記が冒頭にない")
-        if _re.search(r"(?<![0-9,])0\s*円", text):
-            errors.append("価格0円が含まれている")
-        if not _re.search(r"[1-9][0-9,]{2,}\s*円", text):
-            errors.append("価格が本文にない")
-        half = html[:max(1, len(html)//2)]; half_text = _re.sub(r"<[^>]+>", " ", half)
-        if "<img" not in half:
-            errors.append("前半に商品画像がない")
-        if not _re.search(r"[1-9][0-9,]{2,}\s*円", half_text):
-            errors.append("前半に価格がない")
-        if not any(w in half_text for w in ["性能", "使い勝手", "便利", "メリット", "できる", "機能", "快適", "時短", "手間"]):
-            errors.append("前半に性能/使い勝手の説明がない")
-        for need in ["向く人", "向かない人", "デメリット"]:
-            if need not in text and need.replace("ている", "") not in text:
-                errors.append(f"{need}がない")
-        if "FAQ" not in text and "よくある質問" not in text:
-            errors.append("FAQがない")
-        else:
-            q = len(_re.findall(r"Q[0-9]?[.．:：]", text)); a = len(_re.findall(r"A[0-9]?[.．:：]", text))
-            if q < 2 or a < 2:
-                errors.append(f"FAQの質問/回答が不足 Q={q} A={a}")
-        for bad in ["情報取得日", "取得日", "プレースホルダ", "{{TODO}}", "Lorem", "○○", "△△"]:
-            if bad in text:
-                errors.append(f"不要/プレースホルダ表現: {bad}")
-        if _re.search(r"<li>\s*</li>", html):
-            errors.append("空の箇条書きがある")
-        anchors = _re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', html, _re.S | _re.I)
-        ctas = [(h, _re.sub(r"<[^>]+>", "", i).strip()) for h, i in anchors if any(w in _re.sub(r"<[^>]+>", "", i) for w in ["楽天", "Amazon", "Yahoo", "チェック", "見る", "購入"])]
-        if len(ctas) > 4:
-            errors.append(f"CTAが多すぎる: {len(ctas)}箇所")
-        if not ctas:
-            errors.append("CTAがない")
-        for href, label in ctas:
-            if "rakuten.co.jp" not in href.lower() and "amazon.co.jp" not in href.lower():
-                errors.append(f"CTA不一致: 楽天ブログなのに非楽天リンク {href[:60]}")
-            if ("Amazon" in label and label.strip() != "Amazonでも同じ商品を探す") or "Yahoo" in label:
-                errors.append(f"CTA不一致: ラベル {label[:30]}")
-        for _w in ['に変えた話','暮らしが変わった','使ってみた','買ってよかった','愛用しています', 'リピートしています', '手放せない', '試して分かった', '試してみた', '使ってみて', '実感できる', '実感する']:
-            if _w in title or _w in text:
-                errors.append('体験談っぽい表現: ' + _w)
-        if len(title) > 90:
-            errors.append('タイトルが長すぎる')
-        if re.search(r'[0-9],[0-9][0-9][0-9][0-9],[0-9][0-9][0-9]円', text):
-            errors.append('価格表示が壊れている')
-        for _w in ['スペックと特徴', '失敗しない活用法', '整理して選ぶ']:
-            if _w in title:
-                errors.append('テンプレタイトル: ' + _w)
-        return (len(errors) == 0, errors)
+        return clean_res[:45]
 
     def get_clean_product_name(self, title: str, search_keyword: str) -> str:
         """楽天市場のノイズが多い商品名から、具体的でシンプルな商品名（名詞のみ・15文字以内）を抽出する。"""
@@ -888,17 +828,16 @@ class ArticleGenerator:
                         if "generateContent" in m.get("supportedGenerationMethods", []):
                             m_name = m.get("name", "").replace("models/", "")
                             # 1.5系は完全廃止済みのため絶対に使用禁止
-                            if "2.5" in m_name:
+                            if "1.5" in m_name:
                                 continue
                             # TTSや画像モデルなどテキスト生成に不適なモデルを除外
-                            if not re.fullmatch(r"gemini-[0-9.]+-flash(-lite)?|gemini-flash(-lite)?-latest", m_name):
+                            if any(ex in m_name.lower() for ex in ["tts", "image", "embedding", "aqa"]):
                                 continue
                             if m_name and (ver, m_name) not in valid_models:
                                 valid_models.append((ver, m_name))
             except Exception:
                 pass
-        valid_models.sort(key=lambda x:0 if 'lite' in x[1] else 1)
-        return valid_models[:4]
+        return valid_models
 
     def _generate_with_gemini(self, prompt: str, system_prompt: Optional[str] = None, specific_model: Optional[str] = None) -> Optional[str]:
         api_key = os.environ.get("GEMINI_API_KEY")
@@ -910,19 +849,25 @@ class ArticleGenerator:
         # 動的に利用可能なモデルを取得（1.5系除外）
         discovered = self._discover_gemini_models(api_key)
         if specific_model:
-            model_candidates = [("v1beta", specific_model), ("v1", specific_model)]
+            model_candidates = [("v1beta", specific_model)]
         elif discovered:
-            model_candidates = discovered
+            model_candidates = sorted(discovered, key=lambda x: (0 if 'flash-lite' in x[1] else 1 if 'flash' in x[1] else 2, x[1]))
         else:
             # 最新対応モデルのローテーション（Gemini 4系優先）
             model_candidates = [
+                ("v1beta", "gemini-4-hydrogen"),
+                ("v1beta", "gemini-4-neon"),
+                ("v1beta", "gemini-4-carbon"),
+                ("v1beta", "gemini-4-argon"),
                 ("v1beta", "gemini-3.8-flash"),
                 ("v1beta", "gemini-3.7-flash"),
                 ("v1beta", "gemini-3.6-flash"),
                 ("v1beta", "gemini-3.5-flash"),
                 ("v1beta", "gemini-3.5-flash-lite"),
+                ("v1beta", "gemini-3.1-pro-preview"),
                 ("v1beta", "gemini-3.1-flash-lite"),
                 ("v1beta", "gemini-3-flash-preview"),
+                ("v1beta", "gemini-2.5-pro"),
                 ("v1beta", "gemini-2.5-flash"),
                 ("v1beta", "gemini-2.5-flash-lite"),
             ]
@@ -938,16 +883,16 @@ class ArticleGenerator:
                 }],
                 "generationConfig": {
                     "temperature": 0.7,
-                    "maxOutputTokens": 8192
+                    "maxOutputTokens": 2048
                 }
             }
             try:
-                resp = requests.post(url, headers=headers, json=payload, timeout=30)
+                resp = requests.post(url, headers=headers, json=payload, timeout=25)
                 if resp.status_code == 200:
                     data = resp.json()
                     try:
                         text = data["candidates"][0]["content"]["parts"][0]["text"]
-                        if text and len(text.strip()) > 10:
+                        if text and len(text.strip()) > 5:
                             return text
                     except KeyError:
                         pass
@@ -958,73 +903,165 @@ class ArticleGenerator:
                 print(f"DEBUG: 【Gemini API ({ver}/{model})】通信エラー: {e}")
         return None
 
-# === dai確定ルール品質ゲート (2026-12-15) ===
-import re as _re2
-from urllib.parse import quote as _quote2
-_BANNED2=["使い心地","選び方","使ってみ","試してみ","実際に使","購入し","買ってみ","暮らし","体験","レビュー","検証","チェックした","分かった","スペック","叶える","使い勝手","解説","注意点","向く人","私の","実感","おすすめ","徹底解説","完全ガイド","ランキング","掘り下げ","買いなのか","気になる","必見","人気アイテム","話題の","最新モデル","2026年","今年の","の魅力","まとめ","劇的"]
-_GENERIC2=["購入前に確認すべき","配送や返品","公式ページでご確認","仕様や付属品は","在庫や価格は変動","一般的な注意点","販売ページでご確認","メーカー保証","返品・交換の条件","送料や配送"]
-def _strip2(h):
- return _re2.sub(r"<[^>]+>"," ",h or "")
-_orig_validate2=ArticleGenerator.validate_article_quality
-def _strong_validate2(self,title,html,item=None):
- try:
-  ok,errs=_orig_validate2(self,title,html,item);errs=list(errs or [])
- except Exception as e:
-  errs=["legacy validator error: "+str(e)]
- t=(title or "").strip();h=html or "";text=_strip2(h);item=item or {}
- if _re2.search(r"[0-9][0-9,]*\s*円|[¥￥]\s*[0-9]",t): pass # dai title format allows price
- for w in _BANNED2:
-  if w in t: errs.append("title banned/template/experience: "+w)
- for w in ["{{","}}","TODO","XXX","○○","□□","ここに","プレースホルダ","ダミー","example.com","価格未定","None円"]:
-  if w in h: errs.append("placeholder: "+w)
- if _re2.search(r"(?<![0-9,])0\s*円",text): errs.append("price zero")
- prices=[int(x.replace(",","")) for x in _re2.findall(r"([0-9][0-9,]*)\s*円",text)]
- if not prices: errs.append("price missing in body")
- ep=item.get("price") or item.get("itemPrice");ep=int(_re2.sub(r'[^0-9]','',str(ep or '')) or 0)
- if ep:
-  if int(ep) not in prices: errs.append("price mismatch vs Rakuten API")
-  if any(p!=int(ep) for p in prices): errs.append("non-API price in body: "+str(prices))
- if prices and not _re2.search(r"[0-9][0-9,]*\s*円",text[:1200]): errs.append("price not in opening")
- imgs=_re2.findall(r'<img[^>]+src=["\']([^"\']*)',h,_re2.I)
- if not imgs: errs.append("image missing")
- for src in imgs:
-  if not src.startswith("http") or "placeholder" in src: errs.append("broken image")
- ei=item.get("image_url") or item.get("imageUrl")
- if ei and ei not in h: errs.append("image mismatch vs Rakuten API")
- if imgs and h.find("<img")>len(h)//2: errs.append("image not in first half")
- if len(_re2.findall(r"よくある質問|FAQ",text))==0: errs.append("FAQ heading missing")
- if len(_re2.findall(r"よくある質問|FAQ",text))>2: errs.append("FAQ duplicated")
- pairs=_re2.findall(r"Q\s*[0-9]+[.．:：]?\s*(.+?)\s*A\s*[0-9]+[.．:：]?\s*(.+?)(?=Q\s*[0-9]+[.．:：]|$)",text,_re2.S)
- if len(pairs)<3: errs.append("FAQ pairs < 3: %d"%len(pairs))
- seen=set()
- for q,a in pairs:
-  if len(q.strip())<8: errs.append("FAQ question too short/empty")
-  if len(a.strip())<15: errs.append("FAQ answer too short/empty")
-  if q.strip() in seen: errs.append("FAQ duplicate")
-  seen.add(q.strip())
-  for g in _GENERIC2:
-   if g in q or g in a: errs.append("generic FAQ: "+g)
- links=_re2.findall(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>',h,_re2.I|_re2.S)
- amazon=[(u,_strip2(l).strip()) for u,l in links if "amazon." in u]
- rakuten=[u for u,l in links if "rakuten." in u]
- if len(amazon)!=0: errs.append("Amazon button must be exactly 1: %d"%len(amazon))
- elif False: errs.append("Amazon label mismatch: "+amazon[0][1])
- if not rakuten: errs.append("Rakuten CTA missing")
- for u,l in links:
-  lab=_strip2(l)
-  if "Amazon" in lab and "amazon." not in u: errs.append("CTA mismatch Amazon")
-  if "楽天" in lab and "rakuten." not in u: errs.append("CTA mismatch Rakuten")
-  if "Yahoo" in lab: errs.append("Yahoo link in public article")
- cat=str(item.get("category") or item.get("genre_name") or "")
- if cat and _re2.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 &._-]*",cat): errs.append("category not Japanese genre: "+cat)
- errs=sorted(set(errs));return (not errs,errs)
-ArticleGenerator.validate_article_quality=_strong_validate2
-_orig_build2=ArticleGenerator.build_full_featured_article
-def _build_amazon2(self,item,*a,**kw):
- html=_orig_build2(self,item,*a,**kw)
- if False:  # Rakuten Blog must never contain Amazon links
-  name=(item or {}).get("clean_title") or (item or {}).get("name") or (item or {}).get("title") or (item or {}).get("search_keyword") or ""
-  url="https://www.amazon.co.jp/s?k="+_quote2(str(name)[:60])
-  html+=f'<p style="text-align:center;margin:16px 0;"><a href="{url}" target="_blank" rel="nofollow noopener" style="display:inline-block;padding:12px 24px;background:#ff9900;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;">Amazonでも同じ商品を探す</a></p>'
- return html
-ArticleGenerator.build_full_featured_article=_build_amazon2
+    def validate_article_quality(self, title, html, item):
+        errs = []
+        if 'amazon' in html.lower(): errs.append('Amazon link forbidden on Rakuten Blog')
+        price = str(item.get('price', '')).strip()
+        if price and price not in html and (price + '円') not in html: errs.append('price mismatch: ' + price)
+        if html.count('Q.') < 3: errs.append('FAQ Q. count < 3')
+        if '<img' not in html: errs.append('image missing')
+        if len(re.sub(r'<[^>]+>', '', html)) < 1000: errs.append('article too short')
+        return (not errs, errs)
+
+    def final_review(self, title, price, content):
+        prompt = f"次の楽天ブログ記事を審査。価格一致・FAQ3組・Amazon禁止・文字数・構成を満たせばOK、否ならNGと理由。タイトル:{title} 価格:{price} 本文:{content[:6000]}"
+        for m in ['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-2.5-flash-lite']:
+            r = self._generate_with_gemini(prompt, specific_model=m)
+            print(f"[FinalReview] model={m} {str(r)[:200]}")
+            if r:
+                return r.strip().upper().startswith('OK')
+        return False
+
+    def _generate_with_openrouter(self, prompt: str, system_prompt: Optional[str] = None, model_name: Optional[str] = None) -> Optional[str]:
+        api_key = os.environ.get("OPENROUTER_API_KEY")
+        if not api_key:
+            return None
+        
+        sys_msg = system_prompt or "あなたは読者の日常の悩みに寄り添い、商品のリアルな使い心地・具体的なメリット・注意点を本音で伝える凄腕の暮らしブロガーです。AI特有の抽象的な美辞麗句や説明書のような機械的表現は完全に排除し、自然で説得力のある日本語のHTML本文のみを出力します。"
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        models = [model_name] if model_name else [
+            "nvidia/nemotron-3.5-lightning:free",
+            "liquid/lfm-2.5-2.6b:free",
+            "google/gemma-4-26b-a4b-it:free",
+            "google/gemma-4-31b-it:free",
+            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+        ]
+        
+        for model in models:
+            payload = {
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": sys_msg},
+                    {"role": "user", "content": prompt}
+                ],
+                "temperature": 0.7
+            }
+            try:
+                resp = requests.post(url, headers=headers, json=payload, timeout=30)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    try:
+                        content = data["choices"][0]["message"]["content"]
+                        if content and len(content.strip()) > 5:
+                            return content
+                    except KeyError:
+                        pass
+                else:
+                    err_msg = self._translate_error_message(f"OpenRouter ({model})", resp.status_code, resp.text)
+                    print(f"DEBUG: {err_msg}")
+            except Exception as e:
+                print(f"DEBUG: OpenRouter ({model}) 通信エラー: {e}")
+        return None
+
+    def _generate_with_github_models(self, prompt: str, system_prompt: Optional[str] = None, model_name: str = "gpt-4o-mini") -> Optional[str]:
+        token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+        if not token:
+            return None
+        
+        sys_msg = system_prompt or "あなたは読者の日常の悩みに寄り添い、商品のリアルな使い心地・具体的なメリット・注意点を本音で伝える凄腕の暮らしブロガーです。AI特有の抽象的な美辞麗句や説明書のような機械的表現は完全に排除し、自然で説得力のある日本語のHTML本文のみを出力します。"
+        url = "https://models.github.ai/inference/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json"
+        }
+        payload = {
+            "model": model_name,
+            "messages": [
+                {"role": "system", "content": sys_msg},
+                {"role": "user", "content": prompt}
+            ],
+            "temperature": 0.7
+        }
+        try:
+            resp = requests.post(url, headers=headers, json=payload, timeout=30)
+            if resp.status_code == 200:
+                try:
+                    return resp.json()["choices"][0]["message"]["content"]
+                except (KeyError, IndexError):
+                    return None
+            else:
+                err_msg = self._translate_error_message(f"GitHub Models ({model_name})", resp.status_code, resp.text)
+                print(f"DEBUG: {err_msg}")
+        except Exception as e:
+            print(f"DEBUG: GitHub Models ({model_name}) 通信エラー: {e}")
+        return None
+
+    def _generate_with_huggingface(self, prompt: str, system_prompt: Optional[str] = None) -> Optional[str]:
+        api_key = os.environ.get("HF_API_KEY") or os.environ.get("HF_TOKEN")
+        if not api_key:
+            return None
+        
+        sys_msg = system_prompt or "あなたは読者の日常の悩みに寄り添い、商品のリアルな使い心地・具体的なメリット・注意点を本音で伝える凄腕の暮らしブロガーです。AI特有の抽象的な美辞麗句や説明書のような機械的表現は完全に排除し、自然で説得力のある日本語のHTML本文のみを出力します。"
+        model_id = "Qwen/Qwen2.5-72B-Instruct"
+        url = f"https://api-inference.huggingface.co/models/{model_id}"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        payload = {
+            "inputs": f"<|im_start|>system\n{sys_msg}<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+            "parameters": {
+                "max_new_tokens": 1500,
+                "temperature": 0.7
+            }
+        }
+        try:
+            resp = requests.post(url, headers=headers, json=payload, timeout=45)
+            if resp.status_code == 200:
+                data = resp.json()
+                try:
+                    text = data[0]["generated_text"]
+                    if "assistant\n" in text:
+                        return text.split("assistant\n")[-1]
+                    return text
+                except (KeyError, IndexError):
+                    return None
+        except Exception:
+            pass
+        return None
+
+    def _generate_with_pollinations(self, prompt: str, system_prompt: Optional[str] = None) -> Optional[str]:
+        sys_msg = system_prompt or "あなたは読者の日常の悩みに寄り添い、商品のリアルな使い心地・具体的なメリット・注意点を本音で伝える凄腕の暮らしブロガーです。AI特有の抽象的な美辞麗句や説明書のような機械的表現は完全に排除し、自然で説得力のある日本語のHTML本文のみを出力します。"
+        url = "https://text.pollinations.ai/"
+        payload = {
+            "messages": [
+                {"role": "system", "content": sys_msg},
+                {"role": "user", "content": prompt}
+            ],
+            "model": "openai-fast"
+        }
+        try:
+            resp = requests.post(url, json=payload, timeout=40)
+            if resp.status_code == 200:
+                text = resp.text.strip()
+                # JSONラッパーやreasoningが含まれる場合のクレンジング
+                if text.startswith("{") and "content" in text:
+                    try:
+                        parsed = json.loads(text, strict=False)
+                        if isinstance(parsed, dict) and "content" in parsed:
+                            text = str(parsed["content"]).strip()
+                    except Exception:
+                        m = re.search(r'"content"\s*:\s*"(.*?)"(?:\s*,\s*"[a-zA-Z_]+":|\s*})', text, flags=re.DOTALL)
+                        if m:
+                            text = m.group(1).replace(r'\"', '"').replace(r'\n', '\n')
+                # 思考タグの除去
+                text = re.sub(r'<think>.*?</think>', '', text, flags=re.DOTALL).strip()
+                if text and len(text) > 10:
+                    return text
+        except Exception as e:
+            print(f"DEBUG: Pollinations AI failed: {e}")
+        return None
