@@ -912,8 +912,6 @@ class ArticleGenerator:
                 ("v1beta", "gemini-3.1-pro-preview"),
                 ("v1beta", "gemini-3.1-flash-lite"),
                 ("v1beta", "gemini-3-flash-preview"),
-                ("v1beta", "gemini-2.5-pro"),
-                ("v1beta", "gemini-2.5-flash"),
                 ("v1beta", "gemini-3.5-flash-lite"),
             ]
         
