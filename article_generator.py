@@ -792,12 +792,12 @@ class ArticleGenerator:
             add_prompt = (
                 f"対象商品名: 「{c_name}」\n商品説明: {c_desc}\n"
                 f"上記の対象商品についてのみ、具体的な仕様・選び方・活用シーンの補足解説を約{need_chars}文字で2〜3段落（<p>〜</p>形式）書いてください。\n"
-                "条件: 体験談表現（「我が家では」「使ってみた」等）や別商品の語彙は禁止。客観的で自然な日本語のみ出力。"
+                "条件: 前半のブログ記事と同じ親しみやすく読みやすいトーンで書くこと。体験談・一人称表現（「我が家では」「使ってみた」「私」「僕」等）や別商品の語彙、硬い説明書調は禁止。"
             )
             add_html = self._generate_with_gemini(add_prompt)
             if add_html:
                 res_html += "\n" + add_html
-        for _exp, _rep in [("我が家では", "一般家庭では"), ("使ってみた", "仕様を確認した"), ("実際に使って", "実際の仕様として"), ("届いて実際に", "導入時のイメージとして"), ("実感しています", "評価されています"), ("愛用しています", "活用されています"), ("購入しました", "検討されています")]:
+        for _exp, _rep in [("我が家では", "一般家庭では"), ("我が家", "ご家庭"), ("使っています", "活用されています"), ("感じます", "感じられます"), ("私は", "多くの方は"), ("私の", "日々の"), ("私", "利用者の"), ("僕", "利用者の"), ("購入しました", "検討されています"), ("試しました", "確認されています"), ("使ってみた", "仕様を確認した"), ("実際に使って", "実際の仕様として"), ("届いて実際に", "導入時のイメージとして"), ("実感しています", "評価されています"), ("愛用しています", "活用されています")]:
             res_html = res_html.replace(_exp, _rep)
         return res_html
 
@@ -847,7 +847,7 @@ class ArticleGenerator:
         clean_res = re.sub(r'<[^>]+>|[\"\'「」『』【】\n\r]', '', raw_title).strip()
         # 万一「タイトル：」などのプレフィックスが入った場合は削除
         clean_res = re.sub(r'^(タイトル|ブログタイトル|記事タイトル)[:：]\s*', '', clean_res)
-        return re.sub(r'[のをにがとではも、]+$', '', clean_res[:45]).strip()
+        return re.sub(r'[のをにがとではも、]+$', '', clean_res[:35]).strip()
 
     def get_clean_product_name(self, title: str, search_keyword: str) -> str:
         """楽天市場のノイズが多い商品名から、具体的でシンプルな商品名（名詞のみ・15文字以内）を抽出する。"""
@@ -1005,12 +1005,12 @@ class ArticleGenerator:
         if content.count('<img') < 3:
             print(f"[FinalReview] NG: img count={content.count('<img')} < 3")
             return False
-        for exp in ["我が家では", "使ってみた", "実際に使って", "届いて実際に", "実感しています", "愛用しています", "購入しました"]:
+        for exp in ["我が家では", "使っています", "感じます", "我が家", "私", "僕", "購入しました", "試しました", "使ってみた", "実際に使って", "届いて実際に", "実感しています", "愛用しています"]:
             if exp in content:
-                print(f"[FinalReview] NG: fabricated experience phrase '{exp}' found")
+                print(f"[FinalReview] NG: fabricated/first-person phrase '{exp}' found")
                 return False
-        if re.search(r'[のをにがとではも、]$', title.strip()):
-            print(f"[FinalReview] NG: truncated title '{title}'")
+        if len(title.strip()) > 35 or re.search(r'[のをにがとではも、]$', title.strip()):
+            print(f"[FinalReview] NG: title too long or truncated '{title}' ({len(title.strip())} chars)")
             return False
         for _p in re.findall(r'<p[^>]*>(.*?)</p>', content, re.S):
             _pt = re.sub(r'<[^>]+>', '', _p).strip()
