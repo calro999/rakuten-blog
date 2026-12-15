@@ -1,4 +1,4 @@
-import json,os,pathlib,sys,requests,re
+import json,os,pathlib,sys,requests,re,time
 from article_generator import ArticleGenerator
 KEYWORDS=[("電気ケトル","キッチン家電"),("サーキュレーター","季節家電"),("電動歯ブラシ","美容家電"),("炊飯器","キッチン家電"),("空気清浄機","生活家電"),("除湿機","季節家電"),("掃除機","生活家電")]
 def extract_image_urls(raw):
@@ -14,7 +14,7 @@ def clean_product_name(name):
 def fetch(kw):
  params={"applicationId":os.environ["RAKUTEN_APP_ID"],"affiliateId":os.getenv("RAKUTEN_AFFILIATE_ID",""),"keyword":kw,"hits":30,"sort":"-reviewCount","imageFlag":1,"format":"json"}
  if os.getenv("RAKUTEN_ACCESS_KEY"): params["accessKey"]=os.environ["RAKUTEN_ACCESS_KEY"]
- r=requests.get("https://openapi.rakuten.co.jp/ichibams/api/IchibaItem/Search/20260401",params=params,timeout=30)
+ time.sleep(3);r=requests.get("https://openapi.rakuten.co.jp/ichibams/api/IchibaItem/Search/20260401",params=params,timeout=30);r=requests.get("https://openapi.rakuten.co.jp/ichibams/api/IchibaItem/Search/20260401",params=params,timeout=30) if r.status_code==429 and not time.sleep(20) else r  if r.status_code!=429: break  print('[RakutenAPI] 429 backoff',_try,flush=True)
  print(f"[RakutenAPI] keyword={kw} status={r.status_code}",flush=True);r.raise_for_status()
  items=[x.get("Item",x) for x in r.json().get("Items",[])]
  print(f"[RakutenAPI] items={len(items)} prices={[i.get('itemPrice') for i in items[:5]]}",flush=True)
@@ -33,7 +33,7 @@ def main():
    item={"title":name,"clean_title":clean,"price":price,"itemPrice":price,"shop_name":raw.get("shopName",""),"caption":raw.get("itemCaption",""),"affiliate_url":url,"image_url":imgs[0],"category_label":cat,"search_keyword":kw,"review_average":raw.get("reviewAverage"),"review_count":raw.get("reviewCount")}
    html=gen.build_full_featured_article(item,imgs,url)
    title=gen.validate_and_fix_title(gen.generate_blog_title(item),item)
-   ok,errs=gen.validate_article_quality(title,html,item)
+   ok,errs=gen.validate_article_quality(title,html,item);_fr=gen._generate_with_gemini(f"次の楽天ブログ記事を審査。タイトル形式（悩み共感｜商品名・価格・評価）、価格一致、FAQ3組、Amazon禁止、文字数1800以上、構成を満たせばOK、否ならNGと理由。タイトル:{title} 価格:{item.get('price')} 本文:{html[:6000]}",specific_model='gemini-flash-latest');print('[FinalReview] model=gemini-flash-latest',str(_fr)[:200],flush=True);ok=ok and bool(_fr) and _fr.strip().upper().startswith('OK')
    attempts.append({"keyword":kw,"product_name":name,"price":price,"title":title,"category":cat,"ok":ok,"errors":errs})
    print(f"[ATTEMPT] title={title} price={price} category={cat} ok={ok} errors={errs}",flush=True)
    if not ok: continue
