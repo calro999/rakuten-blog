@@ -847,7 +847,13 @@ class ArticleGenerator:
         clean_res = re.sub(r'<[^>]+>|[\"\'「」『』【】\n\r]', '', raw_title).strip()
         # 万一「タイトル：」などのプレフィックスが入った場合は削除
         clean_res = re.sub(r'^(タイトル|ブログタイトル|記事タイトル)[:：]\s*', '', clean_res)
-        return re.sub(r'[のをにがとではも、]+$', '', clean_res[:35]).strip()
+        cut = clean_res[:35]
+        for sep in ["！", "？", "。", "、", "｜", " "]:
+            idx = cut.rfind(sep)
+            if idx >= 15:
+                cut = cut[: idx + (0 if sep in ["、", "｜", " "] else 1)]
+                break
+        return re.sub(r'[のをにがとではも、]+$', '', cut).strip()
 
     def get_clean_product_name(self, title: str, search_keyword: str) -> str:
         """楽天市場のノイズが多い商品名から、具体的でシンプルな商品名（名詞のみ・15文字以内）を抽出する。"""
@@ -1005,7 +1011,7 @@ class ArticleGenerator:
         if content.count('<img') < 3:
             print(f"[FinalReview] NG: img count={content.count('<img')} < 3")
             return False
-        for exp in ["我が家では", "使っています", "感じます", "我が家", "私", "僕", "購入しました", "試しました", "使ってみた", "実際に使って", "届いて実際に", "実感しています", "愛用しています"]:
+        for exp in ["テストしてみた", "実際に本体", "我が家では", "使っています", "感じます", "我が家", "私", "僕", "購入しました", "試しました", "使ってみた", "実際に使って", "届いて実際に", "実感しています", "愛用しています"]:
             if exp in content:
                 print(f"[FinalReview] NG: fabricated/first-person phrase '{exp}' found")
                 return False
@@ -1014,7 +1020,7 @@ class ArticleGenerator:
             return False
         for _p in re.findall(r'<p[^>]*>(.*?)</p>', content, re.S):
             _pt = re.sub(r'<[^>]+>', '', _p).strip()
-            if len(_pt) >= 50 and "ショップ：" not in _pt and "販売店：" not in _pt and "参考価格：" not in _pt and not re.search(r'[。！？）」\)]$', _pt):
+            if len(_pt) >= 20 and "ショップ：" not in _pt and "販売店：" not in _pt and "参考価格：" not in _pt and "特徴：" not in _pt and "Q&A" not in _pt and "よくある質問" not in _pt and not re.search(r'[。！？）」\)]$', _pt):
                 print(f"[FinalReview] NG: truncated paragraph ending '{_pt[-20:]}'")
                 return False
         q_cnt = len(re.findall(r'Q\.', content))
