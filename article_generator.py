@@ -888,7 +888,7 @@ class ArticleGenerator:
                         if "generateContent" in m.get("supportedGenerationMethods", []):
                             m_name = m.get("name", "").replace("models/", "")
                             # 1.5系は完全廃止済みのため絶対に使用禁止
-                            if "1.5" in m_name:
+                            if "2.5" in m_name:
                                 continue
                             # TTSや画像モデルなどテキスト生成に不適なモデルを除外
                             if not re.fullmatch(r"gemini-[0-9.]+-flash(-lite)?|gemini-flash(-lite)?-latest", m_name):
