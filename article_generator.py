@@ -1020,7 +1020,7 @@ class ArticleGenerator:
             return False
         for _p in re.findall(r'<p[^>]*>(.*?)</p>', content, re.S):
             _pt = re.sub(r'<[^>]+>', '', _p).strip()
-            if len(_pt) >= 20 and "ショップ：" not in _pt and "販売店：" not in _pt and "参考価格：" not in _pt and "特徴：" not in _pt and "Q&A" not in _pt and "よくある質問" not in _pt and not re.search(r'[。！？）」\)]$', _pt):
+            if len(_pt) >= 20 and "：" not in _pt.splitlines()[-1] and "Q&A" not in _pt and "よくある質問" not in _pt and not re.search(r'[。！？）」\)す]$', _pt):
                 print(f"[FinalReview] NG: truncated paragraph ending '{_pt[-20:]}'")
                 return False
         q_cnt = len(re.findall(r'Q\.', content))
