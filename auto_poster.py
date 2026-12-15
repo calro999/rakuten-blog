@@ -690,7 +690,10 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
     # dai-maintained: API price, no Amazon, final review
     _price = str(target_item.get('price', '')).strip()
     if _price:
-        article_content = re.sub(r'[0-9,]+円', _price if _price.endswith('円') else _price + '円', article_content)
+        _p_str = _price if _price.endswith('円') else _price + '円'
+        article_content = re.sub(r'[0-9,]+円', _p_str, article_content)
+        if _p_str not in article_content[:300]:
+            article_content = f"<p><b>参考価格：{_p_str}</b></p>\n" + article_content
     article_content = re.sub(r'<a[^>]+amazon[^>]*>.*?</a>', '', article_content, flags=re.I | re.S)
     _review_ok = False
     for _attempt in range(3):

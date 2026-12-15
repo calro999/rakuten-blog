@@ -1004,6 +1004,13 @@ class ArticleGenerator:
         if content.count('<img') < 3:
             print(f"[FinalReview] NG: img count={content.count('<img')} < 3")
             return False
+        for exp in ["我が家では", "使ってみた", "実際に使って", "届いて実際に", "実感しています", "愛用しています", "購入しました"]:
+            if exp in content:
+                print(f"[FinalReview] NG: fabricated experience phrase '{exp}' found")
+                return False
+        if re.search(r'[のをにがとではも、]$', title.strip()):
+            print(f"[FinalReview] NG: truncated title '{title}'")
+            return False
         q_cnt = len(re.findall(r'Q\.', content))
         if q_cnt != 3:
             print(f"[FinalReview] NG: FAQ Q. count={q_cnt} != 3")
