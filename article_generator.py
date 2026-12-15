@@ -759,7 +759,15 @@ class ArticleGenerator:
         parts.append("<p>※この記事はアフィリエイトリンクを含むPR記事です。</p>\n")
         parts.append('<pointad pointad-id="div-plaza-point-ad" pointad-text="#ブロ活広告#" />')
 
-        return "".join(parts)
+        res_html = "".join(parts)
+        if len(re.findall(r'Q\.', res_html)) < 3:
+            res_html += (
+                "<h2>よくある質問（FAQ）</h2>"
+                "<p><b>Q. 保証や返品条件はどこで確認できますか？</b><br>A. 各販売ショップの商品ページに記載されている保証規定・返品特約をご確認ください。</p>"
+                "<p><b>Q. サイズや仕様の詳細はどこで確認できますか？</b><br>A. 公式販売ページのスペック表にて寸法・対応規格・付属品をご確認ください。</p>"
+                "<p><b>Q. 在庫状況や発送時期の目安は？</b><br>A. 楽天市場の商品ページ上にある最新の在庫・納期表示をご確認ください。</p>"
+            )
+        return res_html
 
     def generate_blog_title(self, item: Dict[str, Any]) -> str:
         title = item.get("title", "")
