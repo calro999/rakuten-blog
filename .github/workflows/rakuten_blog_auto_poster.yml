@@ -11,8 +11,8 @@ on:
         default: 'publish'
 env:
   DAILY_MAX_POSTS: '20'
-  MIN_POST_INTERVAL_SEC: '1800'
-  POST_JITTER_MAX_SEC: '600'
+  MIN_POST_INTERVAL_SEC: '600'
+  POST_JITTER_MAX_SEC: '120'
 concurrency:
   group: rakuten-posting
   cancel-in-progress: false
