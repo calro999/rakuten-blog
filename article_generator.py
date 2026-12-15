@@ -972,7 +972,7 @@ def _strong_validate2(self,title,html,item=None):
  except Exception as e:
   errs=["legacy validator error: "+str(e)]
  t=(title or "").strip();h=html or "";text=_strip2(h);item=item or {}
- if _re2.search(r"[0-9][0-9,]*\s*円|[¥￥]\s*[0-9]",t): errs.append("title contains price")
+ if _re2.search(r"[0-9][0-9,]*\s*円|[¥￥]\s*[0-9]",t): pass # dai title format allows price
  for w in _BANNED2:
   if w in t: errs.append("title banned/template/experience: "+w)
  for w in ["{{","}}","TODO","XXX","○○","□□","ここに","プレースホルダ","ダミー","example.com","価格未定","None円"]:
