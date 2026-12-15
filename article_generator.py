@@ -898,7 +898,7 @@ class ArticleGenerator:
             except Exception:
                 pass
         valid_models.sort(key=lambda x:0 if 'lite' in x[1] else 1)
-        return valid_models
+        return valid_models[:4]
 
     def _generate_with_gemini(self, prompt: str, system_prompt: Optional[str] = None, specific_model: Optional[str] = None) -> Optional[str]:
         api_key = os.environ.get("GEMINI_API_KEY")
@@ -942,12 +942,12 @@ class ArticleGenerator:
                 }
             }
             try:
-                resp = requests.post(url, headers=headers, json=payload, timeout=90)
+                resp = requests.post(url, headers=headers, json=payload, timeout=30)
                 if resp.status_code == 200:
                     data = resp.json()
                     try:
                         text = data["candidates"][0]["content"]["parts"][0]["text"]
-                        if text and len(text.strip()) > 800:
+                        if text and len(text.strip()) > 10:
                             return text
                     except KeyError:
                         pass
