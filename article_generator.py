@@ -767,15 +767,19 @@ class ArticleGenerator:
                 res_html = res_html[:m.start()] + res_html[m.end():]
         q_cnt = len(re.findall(r'Q\.', res_html))
         if q_cnt < 3:
-            c_name = item.get("clean_title") or "本商品"
-            extra_faqs = [
-                f"<p><b>Q. {c_name}はどのような用途や設置環境に向いていますか？</b><br>A. 日常使いの快適性と省スペース性を重視するご家庭やデスク周りに適しています。設置予定場所の寸法とあわせてご検討ください。</p>",
-                f"<p><b>Q. {c_name}のお手入れ方法や耐久面で気をつける点は？</b><br>A. 表面の汚れは乾いた柔らかい布で拭き取り、水濡れや高温多湿を避けて保管することで長く清潔に保てます。</p>",
-                f"<p><b>Q. {c_name}を選ぶ際にサイズや仕様で失敗しないコツは？</b><br>A. ご利用目的と設置スペースを事前に採寸し、販売ページのスペック表で対応規格や付属品の有無を確認しておくのがおすすめです。</p>",
-            ]
-            if "よくある質問" not in res_html and "FAQ" not in res_html:
-                res_html += "<h2>よくある質問（FAQ）</h2>"
-            res_html += "".join(extra_faqs[: 3 - q_cnt])
+            c_name = item.get("clean_title") or item.get("itemName") or "本商品"
+            faq_prompt = (
+                f"商品「{c_name}」について、購入検討者が抱く商品固有の具体的な質問と回答（Q. と A.）をちょうど{3 - q_cnt}組だけ作成してください。\n"
+                "条件:\n"
+                "- 汎用的な定型文は禁止。必ず商品名や具体的な用途・仕様・選び方に即した質問にすること。\n"
+                "- 「Q. 〜」「A. 〜」の形式で出力し、Amazonに関する言及は禁止。\n"
+            )
+            faq_gen = self._generate_with_gemini(faq_prompt)
+            if faq_gen and len(re.findall(r'Q\.', faq_gen)) >= (3 - q_cnt):
+                if "よくある質問" not in res_html and "FAQ" not in res_html:
+                    res_html += "<h2>よくある質問（FAQ）</h2>"
+                lines = [f"<p>{ln.strip()}</p>" for ln in faq_gen.splitlines() if ln.strip()]
+                res_html += "\n".join(lines)
 
         plain_len = len(re.sub(r'<[^>]+>', '', res_html).strip())
         if plain_len < 2200:
@@ -968,8 +972,22 @@ class ArticleGenerator:
         return (not errs, errs)
 
     def final_review(self, title, price, content):
-        prompt = f"次の楽天ブログ記事を審査。価格一致・FAQ3組・Amazon禁止・文字数・構成を満たせばOK、否ならNGと理由。タイトル:{title} 価格:{price} 本文:{content[:6000]}"
-        for m in ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.7-flash', 'gemini-3.8-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest']:
+        plain_len = len(re.sub(r'<[^>]+>', '', content).strip())
+        if plain_len < 2200:
+            print(f"[FinalReview] NG: plain_len={plain_len} < 2200")
+            return False
+        prompt = (
+            "次の楽天ブログ記事を固定チェックリストのみで審査してください。3000〜5000字等の独自基準は絶対に使わないでください。\n"
+            "【固定チェックリスト】\n"
+            f"1. 実文字数（プログラム算出）: {plain_len}字（2200字以上なので合格）\n"
+            f"2. 価格一致: {price} が本文に含まれること\n"
+            "3. FAQ: 商品固有の Q. / A. がちょうど3組含まれること\n"
+            "4. Amazonリンク・Amazon言及が含まれないこと\n"
+            "5. タイトルと本文の整合性があること\n"
+            "すべて満たせば「OK」、1つでも欠ければ「NG: 理由」と先頭に出力してください。\n"
+            f"タイトル:{title}\n価格:{price}\n本文:{content[:6000]}"
+        )
+        for m in ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest']:
             r = self._generate_with_gemini(prompt, specific_model=m)
             print(f"[FinalReview] model={m} {str(r)[:200]}")
             if r:
