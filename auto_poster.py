@@ -675,7 +675,7 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
     if not q_ok:
         print(f"Quality Gate FAILED! Skipping publish/draft. Errors: {q_errs}")
         return False
-    print("Quality Gate PASSED!")
+    print("Quality Gate PASSED!"); _fr=article_gen._generate_with_gemini(f"次の楽天ブログ記事を審査。タイトル形式（悩み共感｜商品名・価格・評価）、価格一致、FAQ3組、Amazon禁止、文字数1800以上、構成を満たせばOK、否ならNGと理由。タイトル:{blog_title} 価格:{target_item.get('price')} 本文:{article_content[:6000]}",specific_model='gemini-flash-latest'); print('[FinalReview] model=gemini-flash-latest',str(_fr)[:200]); _fr_ok=bool(_fr) and _fr.strip().upper().startswith('OK')!")
 
     success = blog_api.post_entry(
         title=blog_title,
