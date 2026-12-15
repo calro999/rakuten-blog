@@ -14,7 +14,10 @@ def clean_product_name(name):
 def fetch(kw):
  params={"applicationId":os.environ["RAKUTEN_APP_ID"],"affiliateId":os.getenv("RAKUTEN_AFFILIATE_ID",""),"keyword":kw,"hits":30,"sort":"-reviewCount","imageFlag":1,"format":"json"}
  if os.getenv("RAKUTEN_ACCESS_KEY"): params["accessKey"]=os.environ["RAKUTEN_ACCESS_KEY"]
- time.sleep(3);r=requests.get("https://openapi.rakuten.co.jp/ichibams/api/IchibaItem/Search/20260401",params=params,timeout=30);r=requests.get("https://openapi.rakuten.co.jp/ichibams/api/IchibaItem/Search/20260401",params=params,timeout=30) if r.status_code==429 and not time.sleep(20) else r  if r.status_code!=429: break  print('[RakutenAPI] 429 backoff',_try,flush=True)
+ for _try in range(3):
+  time.sleep(3);r=requests.get("https://openapi.rakuten.co.jp/ichibams/api/IchibaItem/Search/20260401",params=params,timeout=30)
+  if r.status_code!=429: break
+  print('[RakutenAPI] 429 backoff',_try,flush=True);time.sleep(20)
  print(f"[RakutenAPI] keyword={kw} status={r.status_code}",flush=True);r.raise_for_status()
  items=[x.get("Item",x) for x in r.json().get("Items",[])]
  print(f"[RakutenAPI] items={len(items)} prices={[i.get('itemPrice') for i in items[:5]]}",flush=True)
