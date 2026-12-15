@@ -419,6 +419,33 @@ class ArticleGenerator:
             return tag
             
         html_output = re.sub(r'<a\s+[^>]*>', add_target_blank, raw_article)
+        if len(re.findall(r'Q\.', html_output)) < 3:
+            try:
+                api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+                if api_key:
+                    item_name = item.get("clean_title") or item.get("itemName") or "本商品"
+                    faq_prompt = (
+                        f"商品「{item_name}」について、購入検討者が抱く具体的な実質問と回答（Q. と A.）を3組だけ作成してください。\n"
+                        "条件:\n"
+                        "- 「Q. 〜」「A. 〜」の形式で3組出力する（HTMLタグや前置き不要）。\n"
+                        "- 価格（円）やAmazonに関する言及は絶対に含めない。\n"
+                    )
+                    resp = requests.post(
+                        f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key={api_key}",
+                        json={"contents": [{"parts": [{"text": faq_prompt}]}]},
+                        timeout=20,
+                    )
+                    if resp.status_code == 200:
+                        faq_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                        if len(re.findall(r'Q\.', faq_text)) >= 3:
+                            faq_html = "\n<h2>よくある質問（FAQ）</h2>\n" + "\n".join(
+                                f"<p>{line.strip()}</p>" for line in faq_text.splitlines() if line.strip()
+                            )
+                            html_output += faq_html
+                    else:
+                        print(f"FAQ fallback generation status {resp.status_code}: {resp.text[:200]}")
+            except Exception as e:
+                print(f"FAQ fallback generation skipped due to error: {e}")
         return html_output
 
     def build_comparison_article(self, items: list, affiliate_urls: list, image_urls_list: list, category_label: str) -> str:
