@@ -2,8 +2,8 @@ name: Rakuten Blog Auto Poster
 
 on:
   schedule:
-    # 毎日0:00(JST) = 15:00(UTC) に開始し、20分ごとに実行 (*/20)
-    - cron: '*/20 * * * *'
+    # 30分ごとに実行 (*/30) + プログラム側で1800秒+0〜600秒揺らぎ・1日15本上限
+    - cron: '*/30 * * * *'
   workflow_dispatch: # 手動実行も可能にします
 
 jobs:

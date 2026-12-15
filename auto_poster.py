@@ -23,7 +23,9 @@ CACHE_FILE = "posted_cache.txt"
 RECENT_CATEGORIES_FILE = "recent_categories.json"
 RECENT_KEYWORDS_FILE = "recent_keywords.json"
 DAILY_POSTS_FILE = "daily_posts.json"
-DAILY_MAX_PUBLIC_POSTS = int(os.environ.get('DAILY_MAX_POSTS', '20'))
+DAILY_MAX_PUBLIC_POSTS = int(os.environ.get('DAILY_MAX_POSTS', '15'))
+MIN_POST_INTERVAL_SEC = 1800
+POST_JITTER_MAX_SEC = 600
 
 # 高需要・高成約率 厳選11カテゴリー（1日23件の中で同じジャンルが重ならないよう細分化＆幅拡大）
 EXPANDED_CATEGORIES = {
