@@ -768,10 +768,13 @@ class ArticleGenerator:
         q_cnt = len(re.findall(r'Q\.', res_html))
         if q_cnt < 3:
             c_name = item.get("clean_title") or item.get("itemName") or "本商品"
+            c_desc = str(item.get("caption") or item.get("itemCaption") or "")[:300].replace("\n", " ")
             faq_prompt = (
-                f"商品「{c_name}」について、購入検討者が抱く商品固有の具体的な質問と回答（Q. と A.）をちょうど{3 - q_cnt}組だけ作成してください。\n"
+                f"対象商品名: 「{c_name}」\n"
+                f"商品説明: {c_desc}\n"
+                f"上記の対象商品のみについて、購入検討者が抱く商品固有の具体的な質問と回答（Q. と A.）をちょうど{3 - q_cnt}組だけ作成してください。\n"
                 "条件:\n"
-                "- 汎用的な定型文は禁止。必ず商品名や具体的な用途・仕様・選び方に即した質問にすること。\n"
+                "- 汎用的な定型文や、対象商品と無関係な別商品（ソファ・ベッド・別家電など）の語彙は絶対に混ぜないこと。\n"
                 "- 「Q. 〜」「A. 〜」の形式で出力し、Amazonに関する言及は禁止。\n"
             )
             faq_gen = self._generate_with_gemini(faq_prompt)
@@ -781,13 +784,14 @@ class ArticleGenerator:
                 lines = [f"<p>{ln.strip()}</p>" for ln in faq_gen.splitlines() if ln.strip()]
                 res_html += "\n".join(lines)
 
-        plain_len = len(re.sub(r'<[^>]+>', '', res_html).strip())
-        if plain_len < 2200:
-            c_name = item.get("clean_title") or "本商品"
+        c_name = item.get("clean_title") or "本商品"
+        for _ in range(3):
+            plain_len = len(re.sub(r'<[^>]+>', '', res_html).strip())
+            if plain_len >= 2200:
+                break
             res_html += (
                 f"<p>{c_name}を購入する際は、本体サイズや設置スペース、日常的なお手入れのしやすさ、対応する付属品や消耗品の交換サイクルまであわせて確認しておくと安心です。"
-                f"また、使用頻度やライフスタイルに合わせて、保証期間や販売ショップのサポート体制も商品ページ上で事前にチェックしておくことで、購入後のミスマッチを防ぐことができます。"
-                f"さらに、同カテゴリの他モデルと比較する際は、基本性能だけでなく静音性や省エネ性、収納時の取り回しやすさといった実用面もあわせて検討することをおすすめします。</p>"
+                f"また、使用頻度やライフスタイルに合わせて、保証期間や販売ショップのサポート体制も商品ページ上で事前にチェックしておくことで、購入後のミスマッチを防ぐことができます。</p>"
             )
         return res_html
 
