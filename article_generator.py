@@ -1137,7 +1137,7 @@ class ArticleGenerator:
 
     def _root_fix_20261217(self, title, html, item, price_str):
         import html as _html
-        TARGET = 2350
+        TARGET = 2700
         name = str(item.get("itemName") or item.get("title") or item.get("name") or "本商品")
         clean = re.sub(r"【[^】]*】|\[[^\]]*\]", "", name)
         clean = re.split(r"[|｜/／]", clean)[0].strip() or "本商品"
@@ -1174,7 +1174,7 @@ class ArticleGenerator:
         html = str(html or "")
         html = re.sub(r'<a[^>]+href="[^"]*(?:amazon\.co\.jp|yahoo\.co\.jp)[^"]*"[^>]*>(.*?)</a>', r"\1", html, flags=re.I | re.S)
         def plain(s):
-            return _html.unescape(re.sub(r"<[^>]+>", "", str(s))).strip()
+            return _html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"<(script|style)[^>]*>.*?</\1>", "", str(s), flags=re.S | re.I))).strip()
         found = []
         for pat in [r"Q\d?\.\s*(.*?)</b>\s*<br\s*/?>\s*A\d?\.\s*(.*?)</p>", r"<h3[^>]*>Q\d?\.\s*(.*?)</h3>\s*<p[^>]*>A\d?\.\s*(.*?)</p>", r"<p[^>]*>(?:<b>)?Q\d?\.\s*(.*?)(?:</b>)?</p>\s*<p[^>]*>(?:<b>)?A\d?\.\s*(.*?)(?:</b>)?</p>"]:
             for m in re.finditer(pat, html, flags=re.S):
@@ -1250,7 +1250,7 @@ class ArticleGenerator:
             url = href_m.group(1) if href_m else str(item.get("affiliateUrl") or item.get("itemUrl") or item.get("url") or "")
             if url:
                 cta = f'<div style="text-align:center;margin:24px 0;"><a href="{_html.escape(url)}" target="_blank" rel="nofollow sponsored noopener" style="display:inline-block;background:#bf0000;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:bold;">【{_html.escape(short)}】を楽天市場で見る</a></div>'
-        sup = [f"<p>{_html.escape(short)}を選ぶ際は、設置場所や使用する場面の広さ、使用頻度を先に整理しておくと判断しやすくなります。サイズが合わないと置き場所に困る場合があるため、幅・奥行き・高さを測り、周囲の動線も含めて確認しておくことが大切です。条件を具体的にしておくことで、候補同士の比較も進めやすくなります。</p>", f"<p>価格は{price}と案内されていますが、送料やポイント還元、在庫の状況は時期によって変わります。{_html.escape(shop)}の販売ページで合計金額と配送条件を確認し、予算に合うかどうかを見極めるのが確実です。セールやクーポンの対象かどうかも、あわせて確認しておくと納得感が高まります。</p>", f"<p>同カテゴリの他製品と比較する際は、価格だけでなく、素材や耐久性、お手入れのしやすさ、収納時の大きさまで含めて検討するのがおすすめです。毎日使うものほど扱いやすさが満足度に直結するため、仕様表の数値と実際の使用シーンを照らし合わせて選ぶことが重要です。</p>", f"<p>購入前には、対応規格や付属品の有無、保証期間、返品条件も確認しておきましょう。必要な付属品が別売りの場合は追加費用が発生する場合があるため、セット内容を把握しておくことで予算の見通しが立てやすくなります。条件が合わない場合は、無理に選ばず他の候補と比較するのが賢明です。</p>", f"<p>{_html.escape(short)}を置く場所や使う場面を具体的にイメージしておくと、購入後のミスマッチを減らすことができます。既存の家具や収納との調和、電源や周辺スペースの確保、家族構成に合わせた使い方まで考えておくと、長く快適に活用しやすくなります。配置の候補を複数用意しておくのも有効です。</p>", f"<p>オンラインで購入する場合は、商品ページのサイズ表記や材質、耐荷重などの詳細を丁寧に確認することが大切です。画像の印象だけで判断せず、仕様の数値と注意書きまで目を通しておくことで、届いてからの想定違いを防ぎやすくなります。気になる点は注文前に販売店の案内を確認しましょう。</p>"]
+        sup = [f"<p>正直、{_html.escape(short)}で迷うポイントは「価格{price}に見合う使い方ができるかどうか」です。置く場所や使う場面の広さ、使用頻度を先に決めておくと判断がぶれません。幅・奥行き・高さだけでなく、出し入れや掃除のしやすさまで想像しておくと、届いてから「思っていたより大きい」といった失敗を避けやすくなります。</p>", f"<p>価格面では、{price}という表示だけでなく、送料・ポイント還元・クーポン対象かどうかで実質負担が変わります。{_html.escape(shop)}のページで合計金額と配送条件を確認し、セール期間中かどうかも合わせて見ておくのがおすすめです。急ぎでなければ、ポイントアップの日を狙うのも賢い買い方です。</p>", f"<p>同カテゴリの他製品と比べるときは、安さだけで決めない方が満足度は高くなります。素材の質感、耐久性、お手入れの手間、収納時の大きさは、毎日使うものほど差が出る部分です。{_html.escape(short)}の仕様表と写真を見比べながら、自分の生活リズムに合うかどうかを基準に選んでみてください。</p>", f"<p>見落としがちなのが、付属品と保証・返品条件です。必要なパーツが別売りだと追加費用がかかる場合がありますし、サイズ違いや初期不良の際の対応は店舗ごとに違います。注文前にセット内容と保証期間を確認しておけば、万が一のときも慌てずに済みます。</p>", f"<p>{_html.escape(short)}を置く場所・使う場面を具体的にイメージしておくと、購入後のミスマッチはぐっと減ります。既存の家具との色合い、電源や周辺スペース、家族の使い方まで考えておくと長く快適に使えます。配置候補を2か所ほど用意しておくと、模様替えのときも柔軟に対応できます。</p>", f"<p>オンライン購入では、商品ページのサイズ表記・材質・耐荷重などの詳細を丁寧に確認するのがコツです。写真の印象だけで判断せず、注意書きまで目を通しておくと想定違いを防げます。気になる点があれば、注文前に店舗の案内を確認しておくと安心して選べます。</p>"]
         body = head.rstrip()
         add = []  # drop duplicate body after summary
         cur = len(plain(body)) + len(plain("".join(add))) + len(plain(faq_html)) + len(plain(summary_p)) + len(plain(cta)) + len(plain(pr_p))
@@ -1261,7 +1261,7 @@ class ArticleGenerator:
                 continue
             add.append(p)
             cur += len(plain(p))
-        mid = ("<h2>選び方と購入前の確認ポイント</h2>" + "".join(add)) if add else ""
+        mid = (f"<h2>{_html.escape(short)}を買う前に押さえたいこと</h2>" + "".join(add)) if add else ""
         html = body + mid + faq_html + "<h2>まとめ</h2>" + summary_p + cta + pr_p
         for a, b in reps:
             html = html.replace(a, b)
