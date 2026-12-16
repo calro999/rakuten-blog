@@ -1,32 +1,50 @@
-name: Test Generate (no publish)
+name: Test Article Generation (No Publish)
+
 on:
   workflow_dispatch:
-    inputs:
-      count:
-        description: count
-        default: '3'
-permissions:
-  contents: read
+
 jobs:
-  test:
+  test-generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install requests beautifulsoup4
-      - name: Generate only (no publish)
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - name: Run 2 consecutive generation + final_review tests (No Publish)
         env:
-          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID }}
-          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY }}
-          RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          TEST_COUNT: ${{ inputs.count }}
-        run: python test_generate.py
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: test-articles
-          path: test_output/
+        run: |
+          python3 - << 'EOF'
+          import re
+          from article_generator import ArticleGenerator
+          gen = ArticleGenerator()
+          for run_idx in [1, 2]:
+              item = {
+                  "itemName": f"山崎実業 tower スリムワゴン テスト{run_idx}",
+                  "clean_title": "山崎実業 tower スリムワゴン",
+                  "itemPrice": 12650,
+                  "price": "12,650",
+                  "shopName": "モノギャラリー",
+                  "itemUrl": "https://item.rakuten.co.jp/monogallery/000000/",
+                  "affiliateUrl": "https://hb.afl.rakuten.co.jp/hgc/test/",
+                  "imageUrls": [
+                      "https://tshop.r10s.jp/monogallery/cabinet/1.jpg",
+                      "https://tshop.r10s.jp/monogallery/cabinet/2.jpg",
+                      "https://tshop.r10s.jp/monogallery/cabinet/3.jpg",
+                  ],
+                  "caption": "幅13cmの隙間に収まるハンドル付きスリムワゴン。キッチンや洗面所の収納に便利です。",
+              }
+              title = gen.generate_blog_title(item)
+              html = gen.build_full_featured_article(item, item["imageUrls"], item["affiliateUrl"])
+              html = "<p><b>参考価格：12,650円</b></p>\n" + html
+              ok = gen.final_review(title, "12,650", html)
+              plain_len = len(re.sub(r"<[^>]+>", "", html).strip())
+              q_cnt = len(re.findall(r"Q\.", html))
+              img_cnt = html.count("<img")
+              print(f"RUN {run_idx}: ok={ok} t_len={len(title)} b_len={plain_len} faq={q_cnt} imgs={img_cnt} title={title}")
+              assert ok and len(title) <= 35 and plain_len >= 2200 and q_cnt == 3 and img_cnt >= 3
+          print("2 CONSECUTIVE TESTS PASSED!")
+          EOF

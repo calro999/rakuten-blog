@@ -799,6 +799,17 @@ class ArticleGenerator:
                 res_html += "\n" + add_html
         for _exp, _rep in [("我が家では", "一般家庭では"), ("我が家", "ご家庭"), ("使っています", "活用されています"), ("感じます", "感じられます"), ("私は", "多くの方は"), ("私の", "日々の"), ("私", "利用者の"), ("僕", "利用者の"), ("購入しました", "検討されています"), ("試しました", "確認されています"), ("使ってみた", "仕様を確認した"), ("実際に使って", "実際の仕様として"), ("届いて実際に", "導入時のイメージとして"), ("実感しています", "評価されています"), ("愛用しています", "活用されています")]:
             res_html = res_html.replace(_exp, _rep)
+        # 途中切れの<p>段落（メタ情報除く）を最後の句点・感嘆符・疑問符までで完結させる
+        def _fix_incomplete_p(m):
+            inner = m.group(1)
+            pt = re.sub(r'<[^>]+>', '', inner).strip()
+            if len(pt) >= 20 and "：" not in pt.splitlines()[-1] and "Q&A" not in pt and "よくある質問" not in pt:
+                if not re.search(r'[。！？）」\)す]$', pt):
+                    last_end = max(inner.rfind("。"), inner.rfind("！"), inner.rfind("？"))
+                    if last_end > 0:
+                        return f"<p>{inner[:last_end + 1]}</p>"
+            return m.group(0)
+        res_html = re.sub(r'<p[^>]*>(.*?)</p>', _fix_incomplete_p, res_html, flags=re.S)
         return res_html
 
     def generate_blog_title(self, item: Dict[str, Any]) -> str:
