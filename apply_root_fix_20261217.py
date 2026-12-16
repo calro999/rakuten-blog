@@ -1,24 +1,19 @@
-import re
-
-PLAIN = '''        def plain(s):  # ROOT_FIX_V5
-            return re.sub(r"\\s+", "", _html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"<(script|style)[^>]*>.*?</\\1>", "", str(s), flags=re.S | re.I))))'''
-
 def main():
     path = "article_generator.py"
     s = open(path, encoding="utf-8").read()
     assert "_root_fix_20261217" in s
-    if "ROOT_FIX_V5" in s:
+    if "ROOT_FIX_V6" in s:
         print("already applied")
         return
-    s2 = re.sub(r"        def plain\(s\):\n            return .*", lambda m: PLAIN, s, count=1)
-    assert s2 != s, "plain anchor not found"
-    s = s2
-    anchor = '        clean = re.split(r"[|｜/／]", clean)[0].strip() or "本商品"\n'
-    assert anchor in s, "clean anchor not found"
-    add = '        clean = re.sub(r"\\s*(?:楽天市場店|楽天市場|公式ショップ|公式店)\\s*$", "", clean).strip() or clean\n        _shop0 = str(item.get("shopName") or item.get("shop") or "")\n        if _shop0 and clean.endswith(_shop0):\n            clean = clean[:-len(_shop0)].strip() or clean\n'
-    s = s.replace(anchor, anchor + add, 1)
+    old = 'html = body + mid + faq_html + "<h2>まとめ</h2>" + summary_p + cta + pr_p'
+    assert old in s, "assembly anchor not found"
+    s = s.replace(old, 'html = body + mid + "<h2>まとめ</h2>" + summary_p + cta + pr_p + faq_html  # ROOT_FIX_V6', 1)
+    tail = '安心して選べます。</p>"]'
+    assert tail in s, "sup tail not found"
+    extra = '安心して選べます。</p>", f"<p>カラーやサイズのバリエーションがある場合は、部屋の雰囲気や使う場所に合わせて選ぶと失敗が少なくなります。在庫状況は変わりやすいため、希望のタイプが決まったら早めに確認しておくのがおすすめです。価格{price}で案内されているうちに、条件を比べておくと判断しやすくなります。</p>", f"<p>配送日数や設置の手間も、購入前に把握しておきたいポイントです。大型のものは搬入経路の確認が必要な場合がありますし、組み立てが必要なタイプは工具や作業スペースも考えておくと安心です。{_html.escape(short)}の商品ページで配送条件を確認しておきましょう。</p>", f"<p>長く使うためには、日々のお手入れのしやすさも大切です。汚れがつきやすい場所で使う場合は、拭き取りやすい素材かどうか、取り外して洗えるパーツがあるかどうかを確認しておくと、清潔に保ちやすくなります。メンテナンスの手間が少ないほど、満足度は高くなります。</p>", f"<p>{_html.escape(short)}が向いているのは、使い勝手と価格のバランスを重視する方です。逆に、設置スペースが限られている場合や、細かな仕様にこだわりたい場合は、サイズや機能をよく確認してから選ぶのがおすすめです。用途に合えば、日常の不便を解消してくれる頼もしいアイテムになります。</p>"]'
+    s = s.replace(tail, extra, 1)
     open(path, "w", encoding="utf-8").write(s)
-    print("root fix v5 applied")
+    print("root fix v6 applied")
 
 if __name__ == "__main__":
     main()
