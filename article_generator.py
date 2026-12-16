@@ -1281,7 +1281,7 @@ class ArticleGenerator:
                 html = f'<p style="text-align:center;"><img src="{_html.escape(str(img))}" alt="{_html.escape(short)}" style="max-width:100%;height:auto;"></p>' + html
         if price and price not in html[:300]:
             html = f"<p><b>{_html.escape((clean[:25].rsplit(' ', 1)[0] if len(clean) > 25 and ' ' in clean[:25] else clean[:25]))}／参考価格：{price}</b></p>" + html
-        # ROOT_FIX_V11: FAQ exactly 3, strip shop-name contamination
+        # ROOT_FIX_V12: FAQ exactly 3, strip shop-name contamination
         _qp = html.rsplit("<h2>よくある質問（FAQ）</h2>", 1)
         if len(_qp) == 2:
             _h, _f = _qp
@@ -1308,7 +1308,7 @@ class ArticleGenerator:
         for attempt in range(max_retries):
             html = self.build_full_featured_article(item, image_urls, affiliate_url)
             if _p_str and _p_str not in html[:300]:
-                html = f"<p><b>{_(clean[:25].rsplit(' ', 1)[0] if len(clean) > 25 and ' ' in clean[:25] else clean[:25])}／参考価格：{_p_str}</b></p>\n" + html
+                html = f"<p><b>{(_clean[:25].rsplit(' ', 1)[0] if len(_clean) > 25 and ' ' in _clean[:25] else _clean[:25])}／参考価格：{_p_str}</b></p>\n" + html
             html = re.sub(r'<a[^>]+amazon[^>]*>.*?</a>', '', html, flags=re.I | re.S)
             title, html = self._root_fix_20261217(title, html, item, _p_str)
             if self.final_review(title, _p_str, html, item=item, posted_cache=posted_cache):
