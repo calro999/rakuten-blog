@@ -1,41 +1,39 @@
-import re
-
-TITLE_BLOCK = '''        if len(title) > 35:
-            base = ""
-            for tok in clean.split():
-                if len(base) + len(tok) + 1 > 20:
-                    break
-                base = (base + " " + tok).strip()
-            title = (base + "｜価格と特徴を解説") if base else "注目アイテムの価格と特徴を解説"
-        if len(title) < 28:
-            for tok in clean.split():
-                if tok in title:
+CLEAN = '''        # ROOT_FIX_V3: drop duplicate supplement/summary/FAQ in head
+        for _marker in ["正直に言いますね", "point.a8.net"]:
+            _idx = head.find(_marker)
+            if _idx > 800:
+                _cut = max(head.rfind("<p", 0, _idx), head.rfind("<div", 0, _idx), head.rfind("<h2", 0, _idx))
+                if _cut > 800:
+                    head = head[:_cut]
+                break
+        head = re.sub(r"<p[^>]*>\\s*(?:<b>)?[QA]\\d?\\..*?</p>", "", head, flags=re.S)
+        head = re.sub(r"<h2[^>]*>[^<]*(?:まとめ|よくある質問|FAQ)[^<]*</h2>.*?(?=<h2[^>]*>|$)", "", head, flags=re.S)
+        head = re.sub(r"<p[^>]*>[^<]*■\\s*(?:まとめ|よくある質問).*?</p>\\s*(?:<p[^>]*>.*?</p>)?", "", head, flags=re.S)
+        _secs = re.split(r"(?=<h2[^>]*>)", head)
+        _seen_h, _kept = set(), []
+        for _sec in _secs:
+            _hm = re.match(r"<h2[^>]*>(.*?)</h2>", _sec, flags=re.S)
+            if _hm:
+                _h = plain(_hm.group(1))
+                if _h in _seen_h:
                     continue
-                cand = (title + " " + tok).strip()
-                if len(cand) > 35:
-                    continue
-                title = cand
-                if len(title) >= 28:
-                    break
-        if len(title) < 28 and len(title) + 9 <= 35:
-            title = title + "｜価格と特徴を解説"
-        title = title.rstrip("のをにがとではも、")
-        if len(title) < 20 and len(title) + 7 <= 35:
-            title = title + "｜選び方を解説"
+                _seen_h.add(_h)
+            _kept.append(_sec)
+        head = "".join(_kept)
 '''
 
 def main():
     path = "article_generator.py"
     s = open(path, encoding="utf-8").read()
     assert "_root_fix_20261217" in s
-    s = s.replace("if len(title.strip()) < 40 or len(title.strip()) > 60 or", "if len(title.strip()) > 35 or", 1)
-    s2 = re.sub(r"        if len\(title\) > 60:.*?        html = str\(html or \"\"\)", TITLE_BLOCK + "        html = str(html or \"\")", s, count=1, flags=re.S)
-    assert s2 != s, "title block not found"
-    s = s2
-    assert "add = list(extra)" in s
-    s = s.replace("add = list(extra)", "add = []  # drop duplicate body after summary", 1)
+    if "ROOT_FIX_V3" in s:
+        print("already applied")
+        return
+    anchor = '        head = re.sub(r"<h2[^>]*>[^<]*(?:よくある質問|FAQ)[^<]*</h2>.*?(?=<h2[^>]*>|$)", "", head, flags=re.S)\n'
+    assert anchor in s, "head anchor not found"
+    s = s.replace(anchor, anchor + CLEAN, 1)
     open(path, "w", encoding="utf-8").write(s)
-    print("root fix v2 applied")
+    print("root fix v3 applied")
 
 if __name__ == "__main__":
     main()
