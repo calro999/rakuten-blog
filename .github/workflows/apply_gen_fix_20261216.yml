@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python apply_gen_fix_20261216.py && python -m py_compile article_generator.py
+      - run: python apply_gen_fix_20261216.py && python -m py_compile article_generator.py && python apply_gen_fix2_20261216.py
       - run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
