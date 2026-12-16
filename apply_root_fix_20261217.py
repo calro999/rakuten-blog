@@ -1,20 +1,21 @@
 def main():
     path = "article_generator.py"
     s = open(path, encoding="utf-8").read()
-    assert "ROOT_FIX_V11" in s
-    if "ROOT_FIX_V12" in s:
-        print("already applied v12")
+    assert "ROOT_FIX_V12" in s
+    if "ROOT_FIX_V13" in s:
+        print("already applied v13")
         return
-    orig = s
-    s = s.replace("ROOT_FIX_V11", "ROOT_FIX_V12")
-    for n in (25, 30):
-        broken = f"_(clean[:{n}].rsplit(' ', 1)[0] if len(clean) > {n} and ' ' in clean[:{n}] else clean[:{n}])"
-        fixed = f"(_clean[:{n}].rsplit(' ', 1)[0] if len(_clean) > {n} and ' ' in _clean[:{n}] else _clean[:{n}])"
-        s = s.replace(broken, fixed)
-    assert "_(clean" not in s
-    assert s != orig
+    s = s.replace("ROOT_FIX_V12", "ROOT_FIX_V13")
     open(path, "w", encoding="utf-8").write(s)
-    print("root fix v12 applied")
+    a = open("auto_poster.py", encoding="utf-8").read()
+    orig = a
+    a = a.replace("all_categories = list(EXPANDED_CATEGORIES.keys())", "all_categories = [c for c in EXPANDED_CATEGORIES.keys() if not c.startswith('furusato')]")
+    a = a.replace('"furusato_meat": ["ふるさと納税 黒毛和牛 切り落とし 1kg", "ふるさと納税 うなぎ 蒲焼き 4尾", "ふるさと納税 シャインマスカット 2房"],', '"gift_sweets": ["シャインマスカット ゼリー ギフト", "うなぎ 蒲焼き ギフト セット", "黒毛和牛 すき焼き セット ギフト"],')
+    
+    assert a != orig
+    assert "startswith('furusato')" in a
+    open("auto_poster.py", "w", encoding="utf-8").write(a)
+    print("root fix v13 applied")
 
 
 if __name__ == "__main__":
