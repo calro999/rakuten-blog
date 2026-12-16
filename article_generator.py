@@ -615,16 +615,16 @@ class ArticleGenerator:
 5. 出力は必ず以下のJSON形式のみを出力してください（マークダウンのコードブロック ```json などは不要、純粋なJSONのみ）。
 
 {{
-  "lead": "導入文（250〜350字・4〜6文。商品の意外性や一番の魅力、どんな悩みに合うかを簡潔に。改行は\\n\\nで表現）",
+  "lead": "導入文（350〜450字・6〜8文。商品の意外性や一番の魅力、どんな悩みに合うかを簡潔に。改行は\\n\\nで表現）",
   "sec1_title": "見出し1（例: 〇〇という発想、デザインやコンセプトの魅力。■は不要）",
-  "sec1_body": "見出し1の本文（3段落・合計500〜600字。商品説明の具体的な仕様・素材・サイズ等を必ず盛り込む。段落間は\\n\\nで区切る）",
+  "sec1_body": "見出し1の本文（3段落・合計700〜800字。商品説明の具体的な仕様・素材・サイズ等を必ず盛り込む。段落間は\\n\\nで区切る）",
   "sec2_title": "見出し2（例: 注目される理由や基本性能・実力について。■は不要）",
-  "sec2_body": "見出し2の本文（3段落・合計500〜600字。商品説明の具体的な仕様・素材・サイズ等を必ず盛り込む。段落間は\\n\\nで区切る）",
+  "sec2_body": "見出し2の本文（3段落・合計700〜800字。商品説明の具体的な仕様・素材・サイズ等を必ず盛り込む。段落間は\\n\\nで区切る）",
   "sec3_title": "見出し3（例: 使い勝手や便利な機能・活用シーン。■は不要）",
-  "sec3_body": "見出し3の本文（3段落・合計500〜600字。商品説明の具体的な仕様・素材・サイズ等を必ず盛り込む。段落間は\\n\\nで区切る）",
-  "spec_body": "スペックまとめ（サイズ、容量、重量、電源、機能、価格目安などを1項目1行・合計200〜300字で記載。改行は\\n\\nで区切る）",
-  "caution_body": "正直な注意点（2段落・合計300〜400字。どんな人・環境に向いているか、逆に合わないケースを正直に書く）",
-  "summary_body": "まとめ（2段落・合計300〜400字。全体の総括と、気になった人への自然な一言。段落間は\\n\\nで区切る）"
+  "sec3_body": "見出し3の本文（3段落・合計700〜800字。商品説明の具体的な仕様・素材・サイズ等を必ず盛り込む。段落間は\\n\\nで区切る）",
+  "spec_body": "スペックまとめ（サイズ、容量、重量、電源、機能、価格目安などを1項目1行・合計300〜400字で記載。改行は\\n\\nで区切る）",
+  "caution_body": "正直な注意点（3段落・合計450〜550字。どんな人・環境に向いているか、逆に合わないケースを正直に書く）",
+  "summary_body": "まとめ（3段落・合計450〜550字。全体の総括と、気になった人への自然な一言。段落間は\\n\\nで区切る）"
 }}"""
 
         raw_article = self._call_llm_with_retries(
@@ -1023,7 +1023,7 @@ class ArticleGenerator:
                 }],
                 "generationConfig": {
                     "temperature": 0.7,
-                    "maxOutputTokens": 4096
+                    "maxOutputTokens": 8192
                 }
             }
             try:
@@ -1137,7 +1137,7 @@ class ArticleGenerator:
 
     def _root_fix_20261217(self, title, html, item, price_str):
         import html as _html
-        TARGET = 2280
+        TARGET = 2250
         name = str(item.get("itemName") or item.get("title") or item.get("name") or "本商品")
         clean = re.sub(r"【[^】]*】|\[[^\]]*\]", "", name)
         clean = re.split(r"[|｜/／]", clean)[0].strip() or "本商品"
@@ -1265,7 +1265,7 @@ class ArticleGenerator:
                 continue
             add.append(p)
             cur += len(plain(p))
-        mid = (f"<h2>{_html.escape(short)}を買う前に押さえたいこと</h2>" + "".join(add)) if add else ""
+        mid = "".join(add) if add else ""
         html = body + mid + "<h2>まとめ</h2>" + summary_p + cta + pr_p + faq_html  # ROOT_FIX_V6
         for a, b in reps:
             html = html.replace(a, b)
@@ -1281,7 +1281,7 @@ class ArticleGenerator:
                 html = f'<p style="text-align:center;"><img src="{_html.escape(str(img))}" alt="{_html.escape(short)}" style="max-width:100%;height:auto;"></p>' + html
         if price and price not in html[:300]:
             html = f"<p><b>{_html.escape(clean[:25])}／参考価格：{price}</b></p>" + html
-        # ROOT_FIX_V8: FAQ exactly 3, strip shop-name contamination
+        # ROOT_FIX_V9: FAQ exactly 3, strip shop-name contamination
         _qp = html.rsplit("<h2>よくある質問（FAQ）</h2>", 1)
         if len(_qp) == 2:
             _h, _f = _qp
