@@ -34,7 +34,7 @@ def main():
         text_all = art.get_text('\n')
         cat_m = re.search(r'カテゴリ：([^\n]+)', text_all)
         category = cat_m.group(1).strip() if cat_m else ''
-        if 'トラベル' in category or any(m in r.text for m in TRAVEL_MARKERS):
+        if 'トラベル' in category or any(m in text_all for m in TRAVEL_MARKERS):
             continue
         total += 1
         body = text_all.split('【PR】', 1)[1] if '【PR】' in text_all else text_all
