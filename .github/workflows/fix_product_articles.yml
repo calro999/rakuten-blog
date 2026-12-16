@@ -1,0 +1,30 @@
+name: Fix Product Articles (in place)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rakuten-blog-posting
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: playwright install --with-deps chromium
+      - run: python fix_product_articles.py
+        env:
+          RAKUTEN_ID: ${{ secrets.RAKUTEN_ID }}
+          RAKUTEN_PASSWORD: ${{ secrets.RAKUTEN_PASSWORD }}
+          RAKUTEN_COOKIES: ${{ secrets.RAKUTEN_COOKIES }}
+          RAKUTEN_COOKIES_JSON: ${{ secrets.RAKUTEN_COOKIES_JSON }}
+          RAKUTEN_SESSION: ${{ secrets.RAKUTEN_SESSION }}
