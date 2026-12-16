@@ -1,5 +1,8 @@
 import re
 
+PLAIN = '''        def plain(s):  # ROOT_FIX_V5
+            return re.sub(r"\\s+", "", _html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"<(script|style)[^>]*>.*?</\\1>", "", str(s), flags=re.S | re.I))))'''
+
 def main():
     path = "article_generator.py"
     s = open(path, encoding="utf-8").read()
@@ -7,7 +10,7 @@ def main():
     if "ROOT_FIX_V5" in s:
         print("already applied")
         return
-    s2 = re.sub(r"return _html\.unescape\(re\.sub\(r\"<\[\^>\]\+\", \"\", re\.sub\(r\"<\(script\|style\).*?\.strip\(\)", lambda m: 'return re.sub(r"\\s+", "", _html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"<(script|style)[^>]*>.*?</\\1>", "", str(s), flags=re.S | re.I))))  # ROOT_FIX_V5', s, count=1, flags=re.S)
+    s2 = re.sub(r"        def plain\(s\):\n            return .*", lambda m: PLAIN, s, count=1)
     assert s2 != s, "plain anchor not found"
     s = s2
     anchor = '        clean = re.split(r"[|｜/／]", clean)[0].strip() or "本商品"\n'
