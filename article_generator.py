@@ -810,7 +810,7 @@ class ArticleGenerator:
             add_html = self._generate_with_gemini(add_prompt)
             if add_html:
                 res_html += "\n" + add_html
-            else:
+            if len(re.sub(r'<[^>]+>', '', res_html).strip()) < 2200:
                 shop = item.get("shopName") or "楽天市場取扱店"
                 p_str = str(item.get("price") or item.get("itemPrice") or "")
                 p_disp = f"{p_str}円" if p_str and not p_str.endswith("円") else p_str
@@ -819,6 +819,8 @@ class ArticleGenerator:
                     f"<p>{c_name}（{desc_snip}）は、{shop}にて参考価格{p_disp}で案内されている製品です。導入を検討する際は、まず設置予定場所の幅・奥行き・高さを正確に採寸し、本体サイズとの余裕を確認しておくことが重要です。</p>",
                     f"<p>また、{c_name}の日常的なメンテナンスやお手入れのしやすさ、対応する付属品や保証期間の有無についても、{shop}の商品ページに記載されたスペック表をあわせて確認しておくと安心です。</p>",
                     f"<p>同カテゴリの他製品と比較する際は、価格（{p_disp}）だけでなく、長期的な使いやすさや耐久面、生活動線への馴染みやすさまで含めて検討することで、納得度の高い選択につながります。</p>",
+                    f"<p>さらに、{c_name}を長く快適に活用するためには、使用環境に合った配置や収納方法、耐荷重や素材特性などの基本仕様を事前に把握しておくことが欠かせません。購入前の確認が、導入後の満足度を高めます。</p>",
+                    f"<p>配送条件や在庫状況、ポイント還元などの最新条件は時期によって変動するため、{shop}の販売ページで最終確認を行ったうえで、ご自身の用途に最も合うタイミングを見極めて検討するのがおすすめです。</p>",
                 ]
                 for fp in fb_paras:
                     if len(re.sub(r'<[^>]+>', '', res_html).strip()) >= 2200:
