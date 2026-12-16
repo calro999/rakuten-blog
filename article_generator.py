@@ -783,6 +783,19 @@ class ArticleGenerator:
                     res_html += "<h2>よくある質問（FAQ）</h2>"
                 lines = [f"<p>{ln.strip()}</p>" for ln in faq_gen.splitlines() if ln.strip()]
                 res_html += "\n".join(lines)
+            else:
+                shop = item.get("shopName") or "楽天市場取扱店"
+                p_str = str(item.get("price") or item.get("itemPrice") or "")
+                p_disp = f"{p_str}円" if p_str and not p_str.endswith("円") else p_str
+                desc_snip = c_desc[:40] if c_desc else c_name
+                fb_faqs = [
+                    f"<p><b>Q. {c_name}（{desc_snip}）はどのショップで販売されていますか？</b><br>A. {shop}にて参考価格{p_disp}で取り扱われており、最新の在庫や送料条件は商品ページで確認できます。</p>",
+                    f"<p><b>Q. {c_name}を選ぶ際に事前に確認しておくべき仕様は？</b><br>A. 商品ページのスペック表で本体サイズ・付属品・対応規格を確認し、設置予定スペースと照らし合わせて選ぶのがポイントです。</p>",
+                    f"<p><b>Q. {c_name}の保証や返品条件はどこで確認できますか？</b><br>A. {shop}の商品ページに記載されている保証規定および返品特約を購入前にご確認ください。</p>",
+                ]
+                if "よくある質問" not in res_html and "FAQ" not in res_html:
+                    res_html += "<h2>よくある質問（FAQ）</h2>"
+                res_html += "\n" + "\n".join(fb_faqs[: 3 - q_cnt])
 
         c_name = item.get("clean_title") or item.get("itemName") or "本商品"
         c_desc = str(item.get("caption") or item.get("itemCaption") or "")[:300].replace("\n", " ")
