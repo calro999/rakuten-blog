@@ -1096,7 +1096,7 @@ class ArticleGenerator:
             if exp in content:
                 print(f"[FinalReview] NG: fabricated/first-person phrase '{exp}' found")
                 return False
-        if len(title.strip()) < 40 or len(title.strip()) > 60 or re.search(r'[のをにがとではも、]$', title.strip()):
+        if len(title.strip()) > 35 or re.search(r'[のをにがとではも、]$', title.strip()):
             print(f"[FinalReview] NG: title too long or truncated '{title}' ({len(title.strip())} chars)")
             return False
         _body_no_hdr = re.sub(r'<h[1-6][^>]*>.*?</h[1-6]>', '\n', content, flags=re.S | re.I)
@@ -1149,32 +1149,28 @@ class ArticleGenerator:
         title = str(title or "").strip().rstrip("、。")
         for a, b in reps:
             title = title.replace(a, b)
-        if len(title) > 60:
+        if len(title) > 35:
             base = ""
             for tok in clean.split():
-                if len(base) + len(tok) + 1 > 42:
+                if len(base) + len(tok) + 1 > 20:
                     break
                 base = (base + " " + tok).strip()
-            title = (base + "｜選び方と価格のポイントを解説") if base else "注目アイテムの選び方と価格のポイントを解説"
-        if len(title) < 40:
+            title = (base + "｜価格と特徴を解説") if base else "注目アイテムの価格と特徴を解説"
+        if len(title) < 28:
             for tok in clean.split():
                 if tok in title:
                     continue
                 cand = (title + " " + tok).strip()
-                if len(cand) > 58:
+                if len(cand) > 35:
                     continue
                 title = cand
-                if len(title) >= 40:
+                if len(title) >= 28:
                     break
-        for phrase in ["選び方のポイントと価格をチェック", "楽天市場で確認したい注目アイテム", "向いている人と注意点を解説"]:
-            if len(title) >= 40:
-                break
-            cand = title + "｜" + phrase
-            if len(cand) <= 60:
-                title = cand
+        if len(title) < 28 and len(title) + 9 <= 35:
+            title = title + "｜価格と特徴を解説"
         title = title.rstrip("のをにがとではも、")
-        if len(title) < 40:
-            title = (title + "｜価格と特徴をまとめて解説")[:60].rstrip("のをにがとではも、")
+        if len(title) < 20 and len(title) + 7 <= 35:
+            title = title + "｜選び方を解説"
         html = str(html or "")
         html = re.sub(r'<a[^>]+href="[^"]*(?:amazon\.co\.jp|yahoo\.co\.jp)[^"]*"[^>]*>(.*?)</a>', r"\1", html, flags=re.I | re.S)
         def plain(s):
@@ -1234,7 +1230,7 @@ class ArticleGenerator:
                 cta = f'<div style="text-align:center;margin:24px 0;"><a href="{_html.escape(url)}" target="_blank" rel="nofollow sponsored noopener" style="display:inline-block;background:#bf0000;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:bold;">【{_html.escape(short)}】を楽天市場で見る</a></div>'
         sup = [f"<p>{_html.escape(short)}を選ぶ際は、設置場所や使用する場面の広さ、使用頻度を先に整理しておくと判断しやすくなります。サイズが合わないと置き場所に困る場合があるため、幅・奥行き・高さを測り、周囲の動線も含めて確認しておくことが大切です。条件を具体的にしておくことで、候補同士の比較も進めやすくなります。</p>", f"<p>価格は{price}と案内されていますが、送料やポイント還元、在庫の状況は時期によって変わります。{_html.escape(shop)}の販売ページで合計金額と配送条件を確認し、予算に合うかどうかを見極めるのが確実です。セールやクーポンの対象かどうかも、あわせて確認しておくと納得感が高まります。</p>", f"<p>同カテゴリの他製品と比較する際は、価格だけでなく、素材や耐久性、お手入れのしやすさ、収納時の大きさまで含めて検討するのがおすすめです。毎日使うものほど扱いやすさが満足度に直結するため、仕様表の数値と実際の使用シーンを照らし合わせて選ぶことが重要です。</p>", f"<p>購入前には、対応規格や付属品の有無、保証期間、返品条件も確認しておきましょう。必要な付属品が別売りの場合は追加費用が発生する場合があるため、セット内容を把握しておくことで予算の見通しが立てやすくなります。条件が合わない場合は、無理に選ばず他の候補と比較するのが賢明です。</p>", f"<p>{_html.escape(short)}を置く場所や使う場面を具体的にイメージしておくと、購入後のミスマッチを減らすことができます。既存の家具や収納との調和、電源や周辺スペースの確保、家族構成に合わせた使い方まで考えておくと、長く快適に活用しやすくなります。配置の候補を複数用意しておくのも有効です。</p>", f"<p>オンラインで購入する場合は、商品ページのサイズ表記や材質、耐荷重などの詳細を丁寧に確認することが大切です。画像の印象だけで判断せず、仕様の数値と注意書きまで目を通しておくことで、届いてからの想定違いを防ぎやすくなります。気になる点は注文前に販売店の案内を確認しましょう。</p>"]
         body = head.rstrip()
-        add = list(extra)
+        add = []  # drop duplicate body after summary
         cur = len(plain(body)) + len(plain("".join(add))) + len(plain(faq_html)) + len(plain(summary_p)) + len(plain(cta)) + len(plain(pr_p))
         for p in sup:
             if cur >= TARGET:
