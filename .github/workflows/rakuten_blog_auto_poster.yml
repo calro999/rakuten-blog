@@ -41,7 +41,7 @@ jobs:
           RAKUTEN_BLOG_ID: ${{ secrets.RAKUTEN_BLOG_ID }}
           RAKUTEN_BLOG_SESSION_B64: ${{ secrets.RAKUTEN_BLOG_SESSION_B64 }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          DAILY_MAX_POSTS: '20'
+          DAILY_MAX_POSTS: '15'
           MIN_POST_INTERVAL_SEC: '1800'
           POST_JITTER_MAX_SEC: '600'
           # 予備の各種LLMトークン（設定している場合のみ有効になります）

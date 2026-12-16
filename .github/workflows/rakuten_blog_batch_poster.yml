@@ -15,7 +15,7 @@ on:
           - draft
           - publish
 env:
-  DAILY_MAX_POSTS: '20'
+  DAILY_MAX_POSTS: '15'
   MIN_POST_INTERVAL_SEC: '1800'
   POST_JITTER_MAX_SEC: '600'
 concurrency:
