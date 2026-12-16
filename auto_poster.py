@@ -678,33 +678,15 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
         "search_keyword": keyword
     }
     
-    article_content = article_gen.build_full_featured_article(
+    _price = str(target_item.get('price', '')).strip()
+    _review_ok, blog_title, article_content = article_gen.generate_verified_article(
         item=generator_input_item,
         image_urls=highres_images,
-        affiliate_url=affiliate_url
+        affiliate_url=affiliate_url,
+        posted_cache=posted_cache if 'posted_cache' in locals() else None,
+        max_retries=3
     )
-    time.sleep(2)
-    blog_title = article_gen.generate_blog_title(generator_input_item)
     print(f"Generated Title: {blog_title}")
-
-    # dai-maintained: API price, no Amazon, final review
-    _price = str(target_item.get('price', '')).strip()
-    if _price:
-        _p_str = _price if _price.endswith('円') else _price + '円'
-        article_content = re.sub(r'[0-9,]+円', _p_str, article_content)
-        if _p_str not in article_content[:300]:
-            article_content = f"<p><b>参考価格：{_p_str}</b></p>\n" + article_content
-    article_content = re.sub(r'<a[^>]+amazon[^>]*>.*?</a>', '', article_content, flags=re.I | re.S)
-    _review_ok = False
-    for _attempt in range(3):
-        if article_gen.final_review(blog_title, _price, article_content):
-            _review_ok = True
-            break
-        print(f'[FinalReview] NG (attempt {_attempt + 1}/3): regenerating article...')
-        article_content = article_gen.build_full_featured_article(target_item, highres_images, affiliate_url)
-        if _price:
-            article_content = re.sub(r'[0-9,]+円', _price if _price.endswith('円') else _price + '円', article_content)
-        article_content = re.sub(r'<a[^>]+amazon[^>]*>.*?</a>', '', article_content, flags=re.I | re.S)
     if not _review_ok:
         print('[FinalReview] NG after 3 attempts: skip posting')
         return False

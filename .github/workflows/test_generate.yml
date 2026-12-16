@@ -13,7 +13,7 @@ jobs:
           python-version: '3.11'
           cache: 'pip'
       - run: pip install -r requirements.txt
-      - name: Run 2 consecutive generation + final_review tests with 3 retries (No Publish)
+      - name: Run 10 consecutive distinct-item unified generation + final_review tests (No Publish)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
@@ -21,39 +21,44 @@ jobs:
           import re, time
           from article_generator import ArticleGenerator
           gen = ArticleGenerator()
-          for run_idx in [1, 2]:
-              if run_idx == 2:
-                  time.sleep(15)
+          test_items = [
+              ("山崎実業 tower スリムワゴン", 12650, "12,650", "幅13cmの隙間に収まるハンドル付きスリムワゴン。キッチンや洗面所の収納に便利です。"),
+              ("象印 電気ケトル 0.8L CK-DB08", 6980, "6,980", "倒れてもお湯もれしにくい転倒湯もれ防止構造の電気ケトル。蒸気レスで安心です。"),
+              ("アイリスオーヤマ サーキュレーター 18畳", 5480, "5,480", "上下左右の首振り機能付きで部屋の空気を効率よく循環させるコンパクトサーキュレーター。"),
+              ("西川 羽毛布団 シングル 掛け布団", 19800, "19,800", "ホワイトダックダウン85%使用の軽量で暖かい日本製羽毛掛け布団。"),
+              ("Anker Soundcore Liberty 4", 14990, "14,990", "ウルトラノイズキャンセリング2.0搭載の完全ワイヤレスイヤホン。高音質と長時間再生を実現。"),
+              ("マキタ コードレス掃除機 CL107FDSHW", 16800, "16,800", "軽量1.1kgで取り回しが良く、紙パック式でゴミ捨ても簡単な充電式クリーナー。"),
+              ("ティファール フライパン 9点セット", 11800, "11,800", "取っ手がとれてコンパクトに収納できるIH対応フライパン・鍋セット。"),
+              ("シャープ 加湿空気清浄機 KC-S50", 22800, "22,800", "プラズマクラスター7000搭載で乾燥対策と空気清浄を同時にこなす薄型スリムモデル。"),
+              ("エルゴヒューマン オフィスチェア", 49800, "49,800", "独立型ランバーサポートが腰を支える高機能メッシュデスクチェア。"),
+              ("山善 防災リュック 30点セット", 4980, "4,980", "一次避難に必要な防災グッズをひとまとめにした軽量防災バッグ。"),
+          ]
+          for idx, (cname, iprice, pstr, cap) in enumerate(test_items, 1):
+              if idx > 1:
+                  time.sleep(5)
               item = {
-                  "itemName": f"山崎実業 tower スリムワゴン テスト{run_idx}",
-                  "clean_title": "山崎実業 tower スリムワゴン",
-                  "itemPrice": 12650,
-                  "price": "12,650",
-                  "shopName": "モノギャラリー",
-                  "itemUrl": "https://item.rakuten.co.jp/monogallery/000000/",
-                  "affiliateUrl": "https://hb.afl.rakuten.co.jp/hgc/test/",
+                  "itemCode": f"test-item-{idx}",
+                  "itemName": f"{cname} 楽天市場店",
+                  "clean_title": cname,
+                  "itemPrice": iprice,
+                  "price": pstr,
+                  "shopName": "楽天市場公式ショップ",
+                  "itemUrl": f"https://item.rakuten.co.jp/testshop/item{idx}/",
+                  "affiliateUrl": f"https://hb.afl.rakuten.co.jp/hgc/test{idx}/",
                   "imageUrls": [
-                      "https://tshop.r10s.jp/monogallery/cabinet/1.jpg",
-                      "https://tshop.r10s.jp/monogallery/cabinet/2.jpg",
-                      "https://tshop.r10s.jp/monogallery/cabinet/3.jpg",
+                      f"https://tshop.r10s.jp/testshop/cabinet/{idx}_1.jpg",
+                      f"https://tshop.r10s.jp/testshop/cabinet/{idx}_2.jpg",
+                      f"https://tshop.r10s.jp/testshop/cabinet/{idx}_3.jpg",
                   ],
-                  "caption": "幅13cmの隙間に収まるハンドル付きスリムワゴン。キッチンや洗面所の収納に便利です。",
+                  "caption": cap,
               }
-              title = gen.generate_blog_title(item)
-              ok = False
-              html = ""
-              for attempt in range(3):
-                  html = gen.build_full_featured_article(item, item["imageUrls"], item["affiliateUrl"])
-                  html = "<p><b>参考価格：12,650円</b></p>\n" + html
-                  if gen.final_review(title, "12,650", html):
-                      ok = True
-                      break
-                  print(f"RUN {run_idx} retry {attempt + 1}/3...")
+              ok, title, html = gen.generate_verified_article(item, item["imageUrls"], item["affiliateUrl"], max_retries=3)
               plain_len = len(re.sub(r"<[^>]+>", "", html).strip())
               q_cnt = len(re.findall(r"Q\.", html))
               img_cnt = html.count("<img")
               amz_cnt = html.lower().count("amazon")
-              print(f"RUN {run_idx}: ok={ok} t_len={len(title)} b_len={plain_len} faq={q_cnt} imgs={img_cnt} amazon={amz_cnt} price_head={'12,650円' in html[:300]} title={title}")
-              assert ok and len(title) <= 35 and plain_len >= 2200 and q_cnt == 3 and img_cnt >= 3 and amz_cnt == 0
-          print("2 CONSECUTIVE TESTS PASSED!")
+              price_head = f"{pstr}円" in html[:300]
+              print(f"ITEM {idx}/10 [{cname}]: ok={ok} t_len={len(title)} b_len={plain_len} faq={q_cnt} imgs={img_cnt} amazon={amz_cnt} price_head={price_head} title={title}")
+              assert ok and len(title) <= 35 and plain_len >= 2200 and q_cnt == 3 and img_cnt >= 3 and amz_cnt == 0 and price_head
+          print("10 CONSECUTIVE DISTINCT-ITEM TESTS PASSED!")
           EOF

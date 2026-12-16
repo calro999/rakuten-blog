@@ -1062,8 +1062,17 @@ class ArticleGenerator:
                 html += f"</{tag}>" * (opens - closes)
         return html
 
-    def final_review(self, title, price, content):
+    def final_review(self, title, price, content, item=None, posted_cache=None):
         content = self._sanitize_html_tags(content)
+        if "ふるさと納税" in title or "ふるさと納税" in content:
+            print("[FinalReview] NG: furusato-nozei excluded")
+            return False
+        if item and posted_cache:
+            _ic = str(item.get("itemCode") or "").strip()
+            _iu = str(item.get("itemUrl") or "").strip()
+            if (_ic and _ic in posted_cache) or (_iu and _iu in posted_cache):
+                print(f"[FinalReview] NG: duplicate item ({_ic or _iu})")
+                return False
         plain_len = len(re.sub(r'<[^>]+>', '', content).strip())
         if plain_len < 2200:
             print(f"[FinalReview] NG: plain_len={plain_len} < 2200")
@@ -1071,9 +1080,15 @@ class ArticleGenerator:
         if 'amazon' in content.lower():
             print("[FinalReview] NG: Amazon link/mention found")
             return False
-        if price and price not in content and (price + '円') not in content:
-            print(f"[FinalReview] NG: price mismatch ({price})")
+        _p_digits = re.sub(r'[^0-9]', '', str(price or ''))
+        _p_comma = f"{int(_p_digits):,}円" if _p_digits else str(price or '').strip()
+        if _p_comma and _p_comma not in content[:300]:
+            print(f"[FinalReview] NG: comma price '{_p_comma}' missing in head")
             return False
+        for _href in re.findall(r'<a\s[^>]*href=["\']([^"\']+)["\']', content, re.I):
+            if _href.startswith("http") and "rakuten.co.jp" not in _href and "r10s.jp" not in _href:
+                print(f"[FinalReview] NG: non-rakuten CTA domain '{_href}'")
+                return False
         if content.count('<img') < 3:
             print(f"[FinalReview] NG: img count={content.count('<img')} < 3")
             return False
@@ -1118,6 +1133,25 @@ class ArticleGenerator:
                 return r.strip().upper().startswith('OK')
         print("[FinalReview] LLM review unavailable (429/timeout); passing based on programmatic checks.")
         return True
+
+    def generate_verified_article(self, item: Dict[str, Any], image_urls: list, affiliate_url: str, posted_cache=None, max_retries: int = 3):
+        """本番・テスト共通の統一生成＋厳格ゲート関数。"""
+        _raw_p = str(item.get("price") or item.get("itemPrice") or "").strip()
+        _digits = re.sub(r"[^0-9]", "", _raw_p)
+        _p_str = f"{int(_digits):,}円" if _digits else (_raw_p if _raw_p.endswith("円") else f"{_raw_p}円")
+        _clean = item.get("clean_title") or self.get_clean_product_name(item.get("itemName", ""), item.get("search_keyword", ""))
+        title = self.generate_blog_title(item)
+        for attempt in range(max_retries):
+            html = self.build_full_featured_article(item, image_urls, affiliate_url)
+            if _p_str and _p_str not in html[:300]:
+                html = f"<p><b>{_clean[:25]}／参考価格：{_p_str}</b></p>\n" + html
+            html = re.sub(r'<a[^>]+amazon[^>]*>.*?</a>', '', html, flags=re.I | re.S)
+            if self.final_review(title, _p_str, html, item=item, posted_cache=posted_cache):
+                return True, title, html
+            print(f"[UnifiedGenerate] NG (attempt {attempt + 1}/{max_retries}): regenerating...")
+            if attempt == 0:
+                title = self.generate_blog_title(item)
+        return False, title, html
 
     def _generate_with_openrouter(self, prompt: str, system_prompt: Optional[str] = None, model_name: Optional[str] = None) -> Optional[str]:
         api_key = os.environ.get("OPENROUTER_API_KEY")
