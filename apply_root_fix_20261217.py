@@ -46,7 +46,7 @@ METHOD = r'''
         def plain(s):
             return _html.unescape(re.sub(r"<[^>]+>", "", str(s))).strip()
         found = []
-        for pat in [r"Q\d?\.\s*(.*?)</b>\s*<br\s*/?>\s*A\d?\.\s*(.*?)</p>", r"<h3[^>]*>Q\d?\.\s*(.*?)</h3>\s*<p[^>]*>A\d?\.\s*(.*?)</p>"]:
+        for pat in [r"Q\d?\.\s*(.*?)</b>\s*<br\s*/?>\s*A\d?\.\s*(.*?)</p>", r"<h3[^>]*>Q\d?\.\s*(.*?)</h3>\s*<p[^>]*>A\d?\.\s*(.*?)</p>", r"<p[^>]*>(?:<b>)?Q\d?\.\s*(.*?)(?:</b>)?</p>\s*<p[^>]*>(?:<b>)?A\d?\.\s*(.*?)(?:</b>)?</p>"]:
             for m in re.finditer(pat, html, flags=re.S):
                 found.append((m.start(), plain(m.group(1)), plain(m.group(2))))
         pairs, seen_q = [], set()
@@ -61,7 +61,7 @@ METHOD = r'''
             if q not in seen_q:
                 pairs.append((q, a))
         pairs = pairs[:3]
-        faq_html = "<h2>よくある質問（FAQ）</h2>" + "".join(f"<p><b>Q{i}. {_html.escape(q if q.endswith(('？', '?')) else q + '？')}</b><br>A{i}. {_html.escape(a if a.endswith('。') else a + '。')}</p>" for i, (q, a) in enumerate(pairs, 1))
+        faq_html = "<h2>よくある質問（FAQ）</h2>" + "".join(f"<p>Q. {_html.escape(q if q.endswith(('？', '?')) else q + '？')}</p><p>A. {_html.escape(a if a.endswith('。') else a + '。')}</p>" for q, a in pairs)
         sm = re.search(r"<h2[^>]*>\s*まとめ\s*</h2>", html)
         head, tail = (html[:sm.start()], html[sm.end():]) if sm else (html, "")
         head = re.sub(r"<h2[^>]*>[^<]*(?:よくある質問|FAQ)[^<]*</h2>.*?(?=<h2[^>]*>|$)", "", head, flags=re.S)
@@ -78,7 +78,7 @@ METHOD = r'''
         summary_p, pr_p, extra = "", "", []
         for p in re.findall(r"<p[^>]*>.*?</p>", tail, flags=re.S):
             t = plain(p)
-            if re.match(r"Q\d?\.", t):
+            if re.match(r"[QA]\d?\.", t):
                 continue
             if "【PR】" in t or t.startswith("※価格"):
                 pr_p = pr_p or p
@@ -137,10 +137,7 @@ def main():
         return
     assert "if len(title.strip()) > 35 or" in s
     s = s.replace("if len(title.strip()) > 35 or", "if len(title.strip()) < 40 or len(title.strip()) > 60 or", 1)
-    s2 = re.sub(r"^(\s*)_after = _paras\[_faq_pos\[-1\] \+ 1:\]\s*$", r"\1_after = []\n\1for _p in _paras[_faq_pos[-1] + 1:]:\n\1    if _p.strip() == 'まとめ':\n\1        break\n\1    _after.append(_p)", s, count=1, flags=re.M)
-    assert s2 != s, "after-faq anchor not found"
-    s = s2
-    s2 = re.sub(r"            # GEN_FIX:.*?            ok, reasons = self\.final_review", "            title, html = self._root_fix_20261217(title, html, item, price_str)\n            ok, reasons = self.final_review", s, count=1, flags=re.S)
+    s2 = re.sub(r"            # GEN_FIX_20261216.*?            if self\.final_review", "            title, html = self._root_fix_20261217(title, html, item, _p_str)\n            if self.final_review", s, count=1, flags=re.S)
     assert s2 != s, "GEN_FIX block not found"
     s = s2
     anchor = "    def generate_verified_article"
