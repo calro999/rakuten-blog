@@ -1141,6 +1141,10 @@ class ArticleGenerator:
         name = str(item.get("itemName") or item.get("title") or item.get("name") or "本商品")
         clean = re.sub(r"【[^】]*】|\[[^\]]*\]", "", name)
         clean = re.split(r"[|｜/／]", clean)[0].strip() or "本商品"
+        clean = re.sub(r"\s*(?:楽天市場店|楽天市場|公式ショップ|公式店)\s*$", "", clean).strip() or clean
+        _shop0 = str(item.get("shopName") or item.get("shop") or "")
+        if _shop0 and clean.endswith(_shop0):
+            clean = clean[:-len(_shop0)].strip() or clean
         short = clean[:30]
         shop = str(item.get("shopName") or item.get("shop") or "楽天市場取扱店")
         digits = re.sub(r"[^0-9]", "", str(price_str or item.get("itemPrice") or item.get("price") or ""))
@@ -1173,8 +1177,8 @@ class ArticleGenerator:
             title = title + "｜選び方を解説"
         html = str(html or "")
         html = re.sub(r'<a[^>]+href="[^"]*(?:amazon\.co\.jp|yahoo\.co\.jp)[^"]*"[^>]*>(.*?)</a>', r"\1", html, flags=re.I | re.S)
-        def plain(s):
-            return _html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"<(script|style)[^>]*>.*?</\1>", "", str(s), flags=re.S | re.I))).strip()
+        def plain(s):  # ROOT_FIX_V5
+            return re.sub(r"\s+", "", _html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"<(script|style)[^>]*>.*?</\1>", "", str(s), flags=re.S | re.I))))
         found = []
         for pat in [r"Q\d?\.\s*(.*?)</b>\s*<br\s*/?>\s*A\d?\.\s*(.*?)</p>", r"<h3[^>]*>Q\d?\.\s*(.*?)</h3>\s*<p[^>]*>A\d?\.\s*(.*?)</p>", r"<p[^>]*>(?:<b>)?Q\d?\.\s*(.*?)(?:</b>)?</p>\s*<p[^>]*>(?:<b>)?A\d?\.\s*(.*?)(?:</b>)?</p>"]:
             for m in re.finditer(pat, html, flags=re.S):
