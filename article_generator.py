@@ -839,6 +839,30 @@ class ArticleGenerator:
                         return f"<p>{inner[:last_end + 1]}</p>"
             return m.group(0)
         res_html = re.sub(r'<p[^>]*>(.*?)</p>', _fix_incomplete_p, res_html, flags=re.S)
+        if len(re.sub(r'<[^>]+>', '', res_html).strip()) < 2200:
+            shop = item.get("shopName") or "楽天市場取扱店"
+            p_str = str(item.get("price") or item.get("itemPrice") or "")
+            p_disp = f"{p_str}円" if p_str and not p_str.endswith("円") else p_str
+            desc_snip = c_desc[:60] if c_desc else c_name
+            extra_paras = [
+                f"<p>{c_name}（{desc_snip}）は、{shop}にて参考価格{p_disp}で取り扱われている商品です。設置場所の幅や奥行き、周囲の動線を事前に採寸しておくことで、導入後のミスマッチを防げます。</p>",
+                f"<p>また、{c_name}の日常のお手入れ方法や素材特性、対応する付属品・保証条件についても、{shop}の商品ページに記載された最新スペックをあわせて確認しておくと安心です。</p>",
+                f"<p>同カテゴリの製品と比較する際は、価格（{p_disp}）だけでなく、長期的な使いやすさや収納効率、設置環境との相性まで含めて検討することが納得度の高い選択につながります。</p>",
+                f"<p>在庫状況や配送条件、ポイント還元などの最新情報は時期によって変動するため、{shop}の販売ページで最終確認を行ったうえで検討するのがおすすめです。</p>",
+            ]
+            ins_block = ""
+            cur_len = len(re.sub(r'<[^>]+>', '', res_html).strip())
+            for ep in extra_paras:
+                if cur_len >= 2250:
+                    break
+                ins_block += "\n" + ep
+                cur_len += len(re.sub(r'<[^>]+>', '', ep).strip())
+            if ins_block:
+                faq_idx = res_html.find("<h2>よくある質問")
+                if faq_idx != -1:
+                    res_html = res_html[:faq_idx] + ins_block + "\n" + res_html[faq_idx:]
+                else:
+                    res_html += ins_block
         return res_html
 
     def generate_blog_title(self, item: Dict[str, Any]) -> str:
