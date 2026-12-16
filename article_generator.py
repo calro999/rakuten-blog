@@ -1146,6 +1146,20 @@ class ArticleGenerator:
             if _p_str and _p_str not in html[:300]:
                 html = f"<p><b>{_clean[:25]}／参考価格：{_p_str}</b></p>\n" + html
             html = re.sub(r'<a[^>]+amazon[^>]*>.*?</a>', '', html, flags=re.I | re.S)
+            # GEN_FIX_20261216 title pad / dedupe / price comma / banned phrases
+            _name=''
+            try:
+             _name=str(item.get('itemName') or item.get('name') or item.get('title') or '') if isinstance(item,dict) else ''
+            except Exception:
+             _name=''
+            if len(title)<40 and _name and _name[:10] not in title:
+             title=(title.rstrip()+' '+_name[:30]).strip()
+            _parts=html.split('まとめ')
+            if len(_parts)>2:
+             html='まとめ'.join(_parts[:2])
+            html=re.sub(r'(?<![\d,])(\d{4,})円', lambda m: format(int(m.group(1)),',')+'円', html)
+            for _w in ['我が家','実際に使ってみると','使ってみました','試してみました']:
+             html=html.replace(_w,'')
             if self.final_review(title, _p_str, html, item=item, posted_cache=posted_cache):
                 return True, title, html
             print(f"[UnifiedGenerate] NG (attempt {attempt + 1}/{max_retries}): regenerating...")
