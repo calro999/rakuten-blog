@@ -762,41 +762,6 @@ class ArticleGenerator:
         res_html = "".join(parts)
         # FAQをちょうど3組に正規化（4組以上は削除、3組未満は商品固有の実質問で補完）
         q_matches = list(re.finditer(r'(?:<p>\s*)?(?:<b>\s*)?Q\..*?(?=(?:<p>\s*)?(?:<b>\s*)?Q\.|<h2>|$)', res_html, re.S))
-        if len(q_matches) > 3:
-            for m in reversed(q_matches[3:]):
-                res_html = res_html[:m.start()] + res_html[m.end():]
-        q_cnt = len(re.findall(r'Q\.', res_html))
-        if q_cnt < 3:
-            c_name = item.get("clean_title") or item.get("itemName") or "本商品"
-            c_desc = str(item.get("caption") or item.get("itemCaption") or "")[:300].replace("\n", " ")
-            faq_prompt = (
-                f"対象商品名: 「{c_name}」\n"
-                f"商品説明: {c_desc}\n"
-                f"上記の対象商品のみについて、購入検討者が抱く商品固有の具体的な質問と回答（Q. と A.）をちょうど{3 - q_cnt}組だけ作成してください。\n"
-                "条件:\n"
-                "- 汎用的な定型文や、対象商品と無関係な別商品（ソファ・ベッド・別家電など）の語彙は絶対に混ぜないこと。\n"
-                "- 「Q. 〜」「A. 〜」の形式で出力し、Amazonに関する言及は禁止。\n"
-            )
-            faq_gen = self._generate_with_gemini(faq_prompt)
-            if faq_gen and len(re.findall(r'Q\.', faq_gen)) >= (3 - q_cnt):
-                if "よくある質問" not in res_html and "FAQ" not in res_html:
-                    res_html += "<h2>よくある質問（FAQ）</h2>"
-                lines = [f"<p>{ln.strip()}</p>" for ln in faq_gen.splitlines() if ln.strip()]
-                res_html += "\n".join(lines)
-            else:
-                shop = item.get("shopName") or "楽天市場取扱店"
-                p_str = str(item.get("price") or item.get("itemPrice") or "")
-                p_disp = f"{p_str}円" if p_str and not p_str.endswith("円") else p_str
-                desc_snip = c_desc[:40] if c_desc else c_name
-                fb_faqs = [
-                    f"<p><b>Q. {c_name}（{desc_snip}）はどのショップで販売されていますか？</b><br>A. {shop}にて参考価格{p_disp}で取り扱われており、最新の在庫や送料条件は商品ページで確認できます。</p>",
-                    f"<p><b>Q. {c_name}を選ぶ際に事前に確認しておくべき仕様は？</b><br>A. 商品ページのスペック表で本体サイズ・付属品・対応規格を確認し、設置予定スペースと照らし合わせて選ぶのがポイントです。</p>",
-                    f"<p><b>Q. {c_name}の保証や返品条件はどこで確認できますか？</b><br>A. {shop}の商品ページに記載されている保証規定および返品特約を購入前にご確認ください。</p>",
-                ]
-                if "よくある質問" not in res_html and "FAQ" not in res_html:
-                    res_html += "<h2>よくある質問（FAQ）</h2>"
-                res_html += "\n" + "\n".join(fb_faqs[: 3 - q_cnt])
-
         c_name = item.get("clean_title") or item.get("itemName") or "本商品"
         c_desc = str(item.get("caption") or item.get("itemCaption") or "")[:300].replace("\n", " ")
         plain_len = len(re.sub(r'<[^>]+>', '', res_html).strip())
@@ -826,6 +791,41 @@ class ArticleGenerator:
                     if len(re.sub(r'<[^>]+>', '', res_html).strip()) >= 2200:
                         break
                     res_html += "\n" + fp
+
+        q_matches = list(re.finditer(r'(?:<p[^>]*>\s*(?:<b[^>]*>)?\s*Q\..*?</p>|Q\.[^\n<]+(?:\n|<br\s*/?>)\s*A\.[^\n<]+)', res_html, re.S))
+        if len(q_matches) > 3:
+            for m in reversed(q_matches[3:]):
+                res_html = res_html[:m.start()] + res_html[m.end():]
+        q_cnt = len(re.findall(r'Q\.', res_html))
+        if q_cnt < 3:
+            faq_prompt = (
+                f"対象商品名: 「{c_name}」\n"
+                f"商品説明: {c_desc}\n"
+                f"上記の対象商品のみについて、購入検討者が抱く商品固有の具体的な質問と回答（Q. と A.）をちょうど{3 - q_cnt}組だけ作成してください。\n"
+                "条件:\n"
+                "- 汎用的な定型文や、対象商品と無関係な別商品（ソファ・ベッド・別家電など）の語彙は絶対に混ぜないこと。\n"
+                "- 「Q. 〜」「A. 〜」の形式で出力し、Amazonに関する言及は禁止。\n"
+            )
+            faq_gen = self._generate_with_gemini(faq_prompt)
+            if faq_gen and len(re.findall(r'Q\.', faq_gen)) >= (3 - q_cnt):
+                if "よくある質問" not in res_html and "FAQ" not in res_html:
+                    res_html += "<h2>よくある質問（FAQ）</h2>"
+                lines = [f"<p>{ln.strip()}</p>" for ln in faq_gen.splitlines() if ln.strip()]
+                res_html += "\n".join(lines)
+            else:
+                shop = item.get("shopName") or "楽天市場取扱店"
+                p_str = str(item.get("price") or item.get("itemPrice") or "")
+                p_disp = f"{p_str}円" if p_str and not p_str.endswith("円") else p_str
+                desc_snip = c_desc[:40] if c_desc else c_name
+                fb_faqs = [
+                    f"<p><b>Q. {c_name}（{desc_snip}）はどのショップで販売されていますか？</b><br>A. {shop}にて参考価格{p_disp}で取り扱われており、最新の在庫や送料条件は商品ページで確認できます。</p>",
+                    f"<p><b>Q. {c_name}を選ぶ際に事前に確認しておくべき仕様は？</b><br>A. 商品ページのスペック表で本体サイズ・付属品・対応規格を確認し、設置予定スペースと照らし合わせて選ぶのがポイントです。</p>",
+                    f"<p><b>Q. {c_name}の保証や返品条件はどこで確認できますか？</b><br>A. {shop}の商品ページに記載されている保証規定および返品特約を購入前にご確認ください。</p>",
+                ]
+                if "よくある質問" not in res_html and "FAQ" not in res_html:
+                    res_html += "<h2>よくある質問（FAQ）</h2>"
+                res_html += "\n" + "\n".join(fb_faqs[: 3 - q_cnt])
+
         for _exp, _rep in [("思ってました", "考えられていました"), ("思っていました", "考えられていました"), ("使ってみて", "仕様を確認して"), ("試して", "確認して"), ("我が家では", "一般家庭では"), ("我が家", "ご家庭"), ("使っています", "活用されています"), ("感じています", "評価されています"), ("感じます", "感じられます"), ("私は", "多くの方は"), ("私の", "日々の"), ("私", "利用者の"), ("僕", "利用者の"), ("購入しました", "検討されています"), ("試しました", "確認されています"), ("使ってみた", "仕様を確認した"), ("実際に使って", "実際の仕様として"), ("届いて実際に", "導入時のイメージとして"), ("実感しています", "評価されています"), ("愛用しています", "活用されています")]:
             res_html = res_html.replace(_exp, _rep)
         # 途中切れの<p>段落（メタ情報除く）を最後の句点・感嘆符・疑問符までで完結させる
@@ -833,7 +833,7 @@ class ArticleGenerator:
             inner = m.group(1)
             pt = re.sub(r'<[^>]+>', '', inner).strip()
             if len(pt) >= 20 and "：" not in pt.splitlines()[-1] and "Q&A" not in pt and "よくある質問" not in pt:
-                if not re.search(r'[。！？）」\)す]$', pt):
+                if not re.search(r'[。！？）」\)]$', pt):
                     last_end = max(inner.rfind("。"), inner.rfind("！"), inner.rfind("？"))
                     if last_end > 0:
                         return f"<p>{inner[:last_end + 1]}</p>"
@@ -1070,6 +1070,15 @@ class ArticleGenerator:
         if q_cnt != 3:
             print(f"[FinalReview] NG: FAQ Q. count={q_cnt} != 3")
             return False
+        _last_q_pos = content.rfind("Q.")
+        if _last_q_pos != -1:
+            _after_q = content[_last_q_pos:]
+            _after_ps = re.findall(r'<p[^>]*>(.*?)</p>', _after_q, flags=re.S | re.I)
+            for _ap in _after_ps:
+                _apt = re.sub(r'<[^>]+>', '', _ap).strip()
+                if len(_apt) >= 20 and not _apt.startswith("Q.") and not _apt.startswith("A.") and "楽天" not in _apt:
+                    print(f"[FinalReview] NG: body paragraph found after FAQ: '{_apt[:30]}'")
+                    return False
         prompt = (
             "次の楽天ブログ記事について、「タイトルと本文の内容が一致しているか」「文章構成が自然か」の2点のみを審査してください。\n"
             "注意: 文字数・FAQ組数・価格一致・Amazon有無はすでにプログラムで合格判定済みのため、これらを理由にNGにしないでください。\n"
