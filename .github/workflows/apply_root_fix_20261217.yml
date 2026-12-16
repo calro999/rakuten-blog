@@ -1,0 +1,21 @@
+name: Apply Root Fix 20261217
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Apply root fix
+        run: |
+          python apply_root_fix_20261217.py
+          python -m py_compile article_generator.py apply_root_fix_20261217.py
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add article_generator.py
+          if git diff --cached --quiet; then echo "no changes"; else git commit -m "fix: root normalization title/FAQ/dedupe 20261217"; git push; fi
