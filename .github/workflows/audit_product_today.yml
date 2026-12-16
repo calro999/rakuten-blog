@@ -1,0 +1,26 @@
+name: Audit Product Today (travel excluded)
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Audit date YYYYMMDD (blank = today JST)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests beautifulsoup4
+      - run: python audit_product_today.py
+        env:
+          AUDIT_DATE: ${{ inputs.date }}
