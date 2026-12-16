@@ -861,7 +861,7 @@ class ArticleGenerator:
         cut = clean_res[:35]
         for sep in ["！", "？", "。", "、", "｜", " "]:
             idx = cut.rfind(sep)
-            if idx >= 15:
+            if idx >= 10:
                 cut = cut[: idx + (0 if sep in ["、", "｜", " "] else 1)]
                 break
         return re.sub(r'[のをにがとではも、]+$', '', cut).strip()
