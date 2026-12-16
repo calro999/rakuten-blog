@@ -1124,7 +1124,7 @@ class ArticleGenerator:
             "次の楽天ブログ記事について、「タイトルと本文の内容が一致しているか」「文章構成が自然か」の2点のみを審査してください。\n"
             "注意: 文字数・FAQ組数・価格一致・Amazon有無はすでにプログラムで合格判定済みのため、これらを理由にNGにしないでください。\n"
             "問題なければ先頭に「OK」、タイトル不一致や構成崩壊がある場合のみ「NG: 理由」と出力してください。\n"
-            f"タイトル:{title}\n本文:{content[:6000]}"
+            f"タイトル:{title}\n本文:{content[:20000]}"
         )
         for m in ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest']:
             r = self._generate_with_gemini(prompt, specific_model=m)
@@ -1266,7 +1266,7 @@ class ArticleGenerator:
             add.append(p)
             cur += len(plain(p))
         mid = "".join(add) if add else ""
-        html = body + mid + "<h2>まとめ</h2>" + summary_p + cta + pr_p + faq_html  # ROOT_FIX_V6
+        html = body + mid + "<h2>まとめ</h2>" + summary_p + "".join(extra) + cta + pr_p + faq_html  # ROOT_FIX_V6
         for a, b in reps:
             html = html.replace(a, b)
         html = re.sub(r"(?<![0-9,])(\d{4,})円", lambda m: f"{int(m.group(1)):,}円", html)
@@ -1281,7 +1281,7 @@ class ArticleGenerator:
                 html = f'<p style="text-align:center;"><img src="{_html.escape(str(img))}" alt="{_html.escape(short)}" style="max-width:100%;height:auto;"></p>' + html
         if price and price not in html[:300]:
             html = f"<p><b>{_html.escape(clean[:25])}／参考価格：{price}</b></p>" + html
-        # ROOT_FIX_V9: FAQ exactly 3, strip shop-name contamination
+        # ROOT_FIX_V10: FAQ exactly 3, strip shop-name contamination
         _qp = html.rsplit("<h2>よくある質問（FAQ）</h2>", 1)
         if len(_qp) == 2:
             _h, _f = _qp
