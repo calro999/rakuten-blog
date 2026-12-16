@@ -221,7 +221,7 @@ def generate_diverse_keyword(excluded_categories: list = None) -> tuple:
     全11カテゴリーを順番に散らしながら最適なジャンルとキーワードを選定する。
     戻り値: (category_id, keyword)
     """
-    all_categories = list(EXPANDED_CATEGORIES.keys())
+    all_categories = [c for c in EXPANDED_CATEGORIES.keys() if not c.startswith('furusato')]
     recent_cats = load_json_history(RECENT_CATEGORIES_FILE)
     
     # 直近9件のカテゴリーを除外対象とする（ほぼ全ジャンルを1周するまで同じジャンルを出さない）
