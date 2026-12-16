@@ -1087,7 +1087,7 @@ class ArticleGenerator:
         _body_no_hdr = re.sub(r'<br\s*/?>|</(?:p|div|li)>', '\n', _body_no_hdr, flags=re.I)
         for _raw_line in _body_no_hdr.splitlines():
             _pt = re.sub(r'<[^>]+>', '', _raw_line).strip()
-            if len(_pt) >= 20 and "：" not in _pt and "Q&A" not in _pt and "よくある質問" not in _pt and not _pt.startswith("Q.") and not re.search(r'[。！？）」\)]$', _pt):
+            if len(_pt) >= 20 and "：" not in _pt and ":" not in _pt and "Q&A" not in _pt and "よくある質問" not in _pt and not _pt.startswith("Q.") and not re.search(r'[。！？）」\)]$', _pt):
                 print(f"[FinalReview] NG: truncated text block ending '{_pt[-20:]}'")
                 return False
         q_cnt = len(re.findall(r'Q\.', content))
