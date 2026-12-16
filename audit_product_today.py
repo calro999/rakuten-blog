@@ -1,20 +1,18 @@
 # -*- coding: utf-8 -*-
-"""Audit today's Rakuten Blog PRODUCT articles only. Travel skipped silently."""
+"""Audit today's Rakuten Blog PRODUCT articles only. Travel skipped silently by title/category."""
 import os, re, time, datetime, requests
 from bs4 import BeautifulSoup
 BLOG = os.environ.get('BLOG_ID', 'jack5555')
 DATE = os.environ.get('AUDIT_DATE') or datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y%m%d')
 UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36'}
 BANNED = ['実際に使って','使ってみました','使ってみた','試してみました','試してみた','買ってみました','買ってみた','愛用しています','愛用中','我が家では','我が家で','自宅で使','体験談','使用感は','使った感想']
-TRAVEL_MARKERS = ['楽天トラベル', 'travel.rakuten.co.jp']
+TRAVEL_WORDS = ['トラベル','温泉','旅館','宿泊','ホテル','旅行','旅']
 def main():
     total = 0; passed = 0; missing = 0
     for seq in range(1, 61):
         url = f'https://plaza.rakuten.co.jp/{BLOG}/diary/{DATE}{seq:04d}/'
-        try:
-            r = requests.get(url, headers=UA, timeout=25)
-        except Exception as e:
-            print(seq, url, 'FETCH_ERROR', e); continue
+        try: r = requests.get(url, headers=UA, timeout=25)
+        except Exception as e: print(seq, url, 'FETCH_ERROR', e); continue
         if r.status_code != 200 or 'diary' not in r.url:
             missing += 1
             if total and missing >= 8: break
@@ -27,11 +25,10 @@ def main():
         text_all = art.get_text('\n')
         cat_m = re.search(r'カテゴリ：([^\n]+)', text_all)
         category = cat_m.group(1).strip() if cat_m else ''
-        pr_body = text_all.split('【PR】',1)[-1].split('Last updated')[0]
-        if 'トラベル' in category or any(m in pr_body for m in TRAVEL_MARKERS):
-            continue
+        if any(w in title + category for w in TRAVEL_WORDS): continue
         total += 1
-        body = pr_body.split('Last updated')[0].split('----Blo-katsu')[0]
+        pr_body = text_all.split('【PR】', 1)[-1].split('Last updated')[0]
+        body = pr_body.split('----Blo-katsu')[0]
         lines = [x.strip() for x in body.split('\n') if x.strip()]
         clean = '\n'.join(lines)
         prose = '\n'.join([x for x in lines if '商品価格に関しまして' not in x and not x.startswith('価格：') and '楽天で購入' not in x])
@@ -39,8 +36,7 @@ def main():
         if len(title) < 40: problems.append(f'title_no_2nd_line_len={len(title)}')
         if title.endswith(('…','...','、')): problems.append('title_truncated')
         prices = [(m.start(), m.group(0)) for m in re.finditer(r'[0-9][0-9,]*\s*円', prose)]
-        pos = prices[0][0] if prices else -1
-        ratio = round(pos / max(len(prose), 1), 2) if prices else -1
+        pos = prices[0][0] if prices else -1; ratio = round(pos / max(len(prose), 1), 2) if prices else -1
         if not prices: problems.append('price_none_in_prose')
         elif ratio > 0.5: problems.append(f'price_in_second_half@{pos}({ratio})')
         nc = re.findall(r'(?<![0-9,])[0-9]{4,}\s*円', prose)
