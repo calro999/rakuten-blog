@@ -615,16 +615,16 @@ class ArticleGenerator:
 5. 出力は必ず以下のJSON形式のみを出力してください（マークダウンのコードブロック ```json などは不要、純粋なJSONのみ）。
 
 {{
-  "lead": "導入文（2〜3文。商品の意外性や一番の魅力、どんな悩みに合うかを簡潔に。改行は\\n\\nで表現）",
+  "lead": "導入文（250〜350字・4〜6文。商品の意外性や一番の魅力、どんな悩みに合うかを簡潔に。改行は\\n\\nで表現）",
   "sec1_title": "見出し1（例: 〇〇という発想、デザインやコンセプトの魅力。■は不要）",
-  "sec1_body": "見出し1の本文（2段落程度。段落間は\\n\\nで区切る）",
+  "sec1_body": "見出し1の本文（3段落・合計450〜550字。商品説明の具体的な仕様・素材・サイズ等を必ず盛り込む。段落間は\\n\\nで区切る）",
   "sec2_title": "見出し2（例: 注目される理由や基本性能・実力について。■は不要）",
-  "sec2_body": "見出し2の本文（2段落程度。段落間は\\n\\nで区切る）",
+  "sec2_body": "見出し2の本文（3段落・合計450〜550字。商品説明の具体的な仕様・素材・サイズ等を必ず盛り込む。段落間は\\n\\nで区切る）",
   "sec3_title": "見出し3（例: 使い勝手や便利な機能・活用シーン。■は不要）",
-  "sec3_body": "見出し3の本文（2段落程度。段落間は\\n\\nで区切る）",
-  "spec_body": "スペックまとめ（サイズ、容量、重量、電源、機能、価格目安などを簡潔に1項目1行で記載。改行は\\n\\nで区切る）",
-  "caution_body": "正直な注意点（1〜2段落。どんな人・環境に向いているか、逆に合わないケースを正直に書く）",
-  "summary_body": "まとめ（2段落程度。全体の総括と、気になった人への自然な一言。段落間は\\n\\nで区切る）"
+  "sec3_body": "見出し3の本文（3段落・合計450〜550字。商品説明の具体的な仕様・素材・サイズ等を必ず盛り込む。段落間は\\n\\nで区切る）",
+  "spec_body": "スペックまとめ（サイズ、容量、重量、電源、機能、価格目安などを1項目1行・合計200〜300字で記載。改行は\\n\\nで区切る）",
+  "caution_body": "正直な注意点（2段落・合計300〜400字。どんな人・環境に向いているか、逆に合わないケースを正直に書く）",
+  "summary_body": "まとめ（2段落・合計300〜400字。全体の総括と、気になった人への自然な一言。段落間は\\n\\nで区切る）"
 }}"""
 
         raw_article = self._call_llm_with_retries(
@@ -1023,7 +1023,7 @@ class ArticleGenerator:
                 }],
                 "generationConfig": {
                     "temperature": 0.7,
-                    "maxOutputTokens": 2048
+                    "maxOutputTokens": 4096
                 }
             }
             try:
@@ -1137,7 +1137,7 @@ class ArticleGenerator:
 
     def _root_fix_20261217(self, title, html, item, price_str):
         import html as _html
-        TARGET = 2700
+        TARGET = 2350
         name = str(item.get("itemName") or item.get("title") or item.get("name") or "本商品")
         clean = re.sub(r"【[^】]*】|\[[^\]]*\]", "", name)
         clean = re.split(r"[|｜/／]", clean)[0].strip() or "本商品"
@@ -1281,6 +1281,21 @@ class ArticleGenerator:
                 html = f'<p style="text-align:center;"><img src="{_html.escape(str(img))}" alt="{_html.escape(short)}" style="max-width:100%;height:auto;"></p>' + html
         if price and price not in html[:300]:
             html = f"<p><b>{_html.escape(clean[:25])}／参考価格：{price}</b></p>" + html
+        # ROOT_FIX_V7: FAQ exactly 3, strip shop-name contamination
+        _qp = html.rsplit("<h2>よくある質問（FAQ）</h2>", 1)
+        if len(_qp) == 2:
+            _h, _f = _qp
+            _h = re.sub(r"<h3[^>]*>\s*Q\d?\..*?</h3>\s*<p[^>]*>\s*A\d?\..*?</p>", "", _h, flags=re.S)
+            _h = re.sub(r"<p[^>]*>\s*(?:<b[^>]*>)?\s*[QA]\d?\..*?</p>", "", _h, flags=re.S)
+            _h = _h.replace("Q.", "質問：").replace("Q．", "質問：")
+            _seen = [0]
+            def _keep3(m):
+                _seen[0] += 1
+                return "Q." if _seen[0] <= 3 else "質問："
+            _f = re.sub(r"Q\.", _keep3, _f)
+            html = _h + "<h2>よくある質問（FAQ）</h2>" + _f
+        html = html.replace("楽天市場店", "取扱店")
+        title = title.replace("楽天市場店", "").strip()
         return title, html
 
     def generate_verified_article(self, item: Dict[str, Any], image_urls: list, affiliate_url: str, posted_cache=None, max_retries: int = 3):
