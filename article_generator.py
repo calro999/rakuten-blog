@@ -797,7 +797,7 @@ class ArticleGenerator:
             add_html = self._generate_with_gemini(add_prompt)
             if add_html:
                 res_html += "\n" + add_html
-        for _exp, _rep in [("我が家では", "一般家庭では"), ("我が家", "ご家庭"), ("使っています", "活用されています"), ("感じています", "評価されています"), ("感じます", "感じられます"), ("私は", "多くの方は"), ("私の", "日々の"), ("私", "利用者の"), ("僕", "利用者の"), ("購入しました", "検討されています"), ("試しました", "確認されています"), ("使ってみた", "仕様を確認した"), ("実際に使って", "実際の仕様として"), ("届いて実際に", "導入時のイメージとして"), ("実感しています", "評価されています"), ("愛用しています", "活用されています")]:
+        for _exp, _rep in [("思ってました", "考えられていました"), ("思っていました", "考えられていました"), ("使ってみて", "仕様を確認して"), ("試して", "確認して"), ("我が家では", "一般家庭では"), ("我が家", "ご家庭"), ("使っています", "活用されています"), ("感じています", "評価されています"), ("感じます", "感じられます"), ("私は", "多くの方は"), ("私の", "日々の"), ("私", "利用者の"), ("僕", "利用者の"), ("購入しました", "検討されています"), ("試しました", "確認されています"), ("使ってみた", "仕様を確認した"), ("実際に使って", "実際の仕様として"), ("届いて実際に", "導入時のイメージとして"), ("実感しています", "評価されています"), ("愛用しています", "活用されています")]:
             res_html = res_html.replace(_exp, _rep)
         # 途中切れの<p>段落（メタ情報除く）を最後の句点・感嘆符・疑問符までで完結させる
         def _fix_incomplete_p(m):
@@ -1022,17 +1022,20 @@ class ArticleGenerator:
         if content.count('<img') < 3:
             print(f"[FinalReview] NG: img count={content.count('<img')} < 3")
             return False
-        for exp in ["テストしてみた", "実際に本体", "我が家では", "使っています", "感じています", "感じます", "我が家", "私", "僕", "購入しました", "試しました", "使ってみた", "実際に使って", "届いて実際に", "実感しています", "愛用しています"]:
+        for exp in ["思ってました", "思っていました", "使ってみて", "試して", "テストしてみた", "実際に本体", "我が家では", "使っています", "感じています", "感じます", "我が家", "私", "僕", "購入しました", "試しました", "使ってみた", "実際に使って", "届いて実際に", "実感しています", "愛用しています"]:
             if exp in content:
                 print(f"[FinalReview] NG: fabricated/first-person phrase '{exp}' found")
                 return False
         if len(title.strip()) > 35 or re.search(r'[のをにがとではも、]$', title.strip()):
             print(f"[FinalReview] NG: title too long or truncated '{title}' ({len(title.strip())} chars)")
             return False
-        for _p in re.findall(r'<p[^>]*>(.*?)</p>', content, re.S):
-            _pt = re.sub(r'<[^>]+>', '', _p).strip()
-            if len(_pt) >= 20 and "：" not in _pt.splitlines()[-1] and "Q&A" not in _pt and "よくある質問" not in _pt and not re.search(r'[。！？）」\)]$', _pt):
-                print(f"[FinalReview] NG: truncated paragraph ending '{_pt[-20:]}'")
+        _body_no_hdr = re.sub(r'<h[1-6][^>]*>.*?</h[1-6]>', '\n', content, flags=re.S | re.I)
+        _body_no_hdr = re.sub(r'<a[^>]*>.*?</a>', '', _body_no_hdr, flags=re.S | re.I)
+        _body_no_hdr = re.sub(r'<br\s*/?>|</(?:p|div|li)>', '\n', _body_no_hdr, flags=re.I)
+        for _raw_line in _body_no_hdr.splitlines():
+            _pt = re.sub(r'<[^>]+>', '', _raw_line).strip()
+            if len(_pt) >= 20 and "：" not in _pt and "Q&A" not in _pt and "よくある質問" not in _pt and not _pt.startswith("Q.") and not re.search(r'[。！？）」\)]$', _pt):
+                print(f"[FinalReview] NG: truncated text block ending '{_pt[-20:]}'")
                 return False
         q_cnt = len(re.findall(r'Q\.', content))
         if q_cnt != 3:
