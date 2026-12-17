@@ -90,7 +90,7 @@ def ensure_rating(item):
         if avg <= 0 or cnt <= 0:
             continue
         overlap = sum(1 for w in words if w in str(it.get('itemName') or ''))
-        if overlap == 0 and not (price and pr == price):
+        if not (price and pr == price and overlap >= 2) and str(it.get('itemCode') or '') != str(item.get('item_code') or item.get('itemCode') or 'x'):
             continue
         score = overlap * 100000 + (10000 if price and pr == price else 0) + cnt
         if best is None or score > best[0]:
@@ -123,25 +123,6 @@ def specific_faq(name, item):
     return ''.join(parts)
 
 
-def fix_title(title, item):
-    title = str(title or '').replace('�', '').strip()
-    for bad, good in REPLACE:
-        title = title.replace(bad, good)
-    name = product_name(item)
-    if '！' in title:
-        head, suffix = title.rsplit('！', 1)
-        if suffix.strip() and is_fragment(suffix.strip()):
-            title = head + '！' + name
-    tokens = title.split()
-    while len(tokens) > 1 and tokens[-1] in FRAG:
-        tokens.pop()
-    title = ' '.join(tokens)
-    if name and name not in title and len(title) + len(name) + 1 <= 35:
-        title = title + ' ' + name
-    if len(title) > 35:
-        base = title[:max(1, 34 - len(name))].rstrip(' ！|｜')
-        title = base if name in base else base + ' ' + name
-    return title[:35]
 
 
 def fix_html(html, item):
@@ -263,18 +244,6 @@ def _prepare(item):
         ensure_rating(item)
     return item
 
-
-def install_gate(cls):
-    if getattr(cls, '_quality_gate_20261217', False):
-        return cls
-    cls._quality_gate_20261217 = True
-    orig_clean = cls.get_clean_product_name
-    orig_title = cls.generate_blog_title
-    orig_build = cls.build_full_featured_article
-    orig_final = cls.final_review
-    orig_validate = cls.validate_article_quality
-    orig_verified = cls.generate_verified_article
-    orig_root = getattr(cls, '_root_fix_20261217', None)
 
 def get_clean(self, title, search_keyword=''):
     result = orig_clean(self, title, search_keyword)
