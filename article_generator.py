@@ -11,7 +11,8 @@ import time
 import random
 import urllib.parse
 from typing import Dict, Any, Optional
-
+from quality_gate_20261217 import install_gate as _install_gate_20261217
+@_install_gate_20261217
 class ArticleGenerator:
     def __init__(self, model_id: str = ""):
         # ローカルの .env ファイルがあれば読み込む
