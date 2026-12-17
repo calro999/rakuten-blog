@@ -208,7 +208,7 @@ def fix_title(title, item):
     name = product_name(item)
     if '！' in title:
         head, suffix = title.rsplit('！', 1)
-        if suffix.strip() and (is_fragment(suffix.strip()) or name in suffix or any(n in suffix for n in NOUN)):
+        if suffix.strip() and len(head) >= 10:
             title = head + '！'
     if name and name in title:
         title = title.replace(name, '').strip(' 　！|｜')
