@@ -51,6 +51,7 @@ jobs:
                       f"https://tshop.r10s.jp/testshop/cabinet/{idx}_3.jpg",
                   ],
                   "caption": cap,
+                  "review_average": 4.50, "review_count": 100,
               }
               ok, title, html = gen.generate_verified_article(item, item["imageUrls"], item["affiliateUrl"], max_retries=3)
               plain_len = len(re.sub(r"<[^>]+>", "", html).strip())
