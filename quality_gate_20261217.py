@@ -119,7 +119,7 @@ def specific_faq(name, item):
             qa.append((q, a))
     parts = ['<h2>よくある質問（FAQ）</h2>']
     for i, pair in enumerate(qa[:3], 1):
-        parts.append('<h3>Q%d. %s</h3><p>A. %s</p>' % (i, pair[0], pair[1]))
+        parts.append('<p><b>Q. %s</b><br>A. %s</p>' % (pair[0], pair[1]))
     return ''.join(parts)
 
 
@@ -239,7 +239,7 @@ def gate_reasons(title, html, item=None, price=None):
         reasons.append('体験談風表現あり')
     if any(m in html for m in GENERIC_FAQ):
         reasons.append('FAQ汎用テンプレあり')
-    if len(re.findall(r'Q[1-9][.．]', html)) != 3:
+    if len(re.findall(r'Q\.', html)) != 3:
         reasons.append('FAQ数が3ではない')
     clean = str((item or {}).get('clean_title') or '')
     if clean and is_fragment(clean):
