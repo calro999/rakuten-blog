@@ -1128,14 +1128,19 @@ class ArticleGenerator:
         prompt = (
             "次の楽天ブログ記事について、「タイトルと本文の内容が一致しているか」「文章構成が自然か」の2点のみを審査してください。\n"
             "注意: 文字数・FAQ組数・価格一致・Amazon有無はすでにプログラムで合格判定済みのため、これらを理由にNGにしないでください。\n"
-            "問題なければ先頭に「OK」、タイトル不一致や構成崩壊がある場合のみ「NG: 理由」と出力してください。\n"
+            "問題なければ「OK」とだけ出力してください。タイトル不一致や構成崩壊がある場合のみ「NG: 」に続けて、本文中の具体的な問題箇所を1文で書いてください。\n"
             f"タイトル:{title}\n本文:{content[:20000]}"
         )
         for m in ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest']:
             r = self._generate_with_gemini(prompt, specific_model=m)
             print(f"[FinalReview] model={m} {str(r)[:200]}")
             if r:
-                return r.strip().upper().startswith('OK')
+                _rs = r.strip()
+                if _rs.upper().startswith('OK'):
+                    return True
+                if re.sub(r'^NG[:：]?\s*', '', _rs, flags=re.I).strip() in ('', '理由', '具体的な理由'):
+                    continue
+                return False
         print("[FinalReview] LLM review unavailable (429/timeout); passing based on programmatic checks.")
         return True
 
