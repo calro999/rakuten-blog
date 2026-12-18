@@ -22,13 +22,17 @@ jobs:
         id: maintenance
         run: |
           python3 - <<'PY'
-          import os, urllib.request
+          import os, urllib.request, urllib.error
           skip = 'false'
           try:
               raw = urllib.request.urlopen('https://plaza.rakuten.co.jp/', timeout=20).read()
               text = raw.decode('utf-8', 'ignore') + raw.decode('shift_jis', 'ignore')
               if 'サーバーメンテナンス' in text or 'メンテナンスのお知らせ' in text:
                   skip = 'true'
+          except urllib.error.HTTPError as e:
+              if e.code == 503:
+                  skip = 'true'
+              print(f'plaza HTTP {e.code}, skip={skip}')
           except Exception as e:
               print(f'maintenance check failed, proceeding normally: {e}')
           print(f'Rakuten Blog maintenance skip={skip}')
@@ -67,7 +71,6 @@ jobs:
           DAILY_MAX_POSTS: '15'
           MIN_POST_INTERVAL_SEC: '1800'
           POST_JITTER_MAX_SEC: '600'
-          # 予備の各種LLMトークン（設定している場合のみ有効になります）
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           HF_API_KEY: ${{ secrets.HF_API_KEY }}
