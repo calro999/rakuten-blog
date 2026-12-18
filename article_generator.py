@@ -908,7 +908,7 @@ class ArticleGenerator:
 4. 【文字数】:
    スマホ画面で一目で読め、検索結果でも途切れにくい28〜38文字程度に収めてください。
 5. 【購買意欲を高める型】:
-   「悩み共感の冒頭→具体的な変化・ベネフィット→商品名」の順にし、数字（サイズ・時間・容量など商品説明にある事実のみ）や『〜するだけ』『〜なのに』『もう〜しなくていい』など、読者が自分ごと化できる言い回しを1つ入れてください。誇大表現・煽り・根拠のない最上級・体験談（我が家、使ってみた等）は禁止です。末尾は必ず完結した表現で終えてください。
+   「悩み共感の冒頭→具体的な変化・ベネフィット→商品名」の順にし、数字（サイズ・時間・容量など商品説明にある事実のみ）や『〜するだけ』『〜なのに』『もう〜しなくていい』など、読者が自分ごと化できる言い回しを1つ入れてください。誇大表現・煽り・根拠のない最上級・体験談（我が家、使ってみた等）は禁止です。特に「一瞬で」「即」「劇的」など即効性・極端な効果を断言する語は、商品説明に根拠がある場合を除き使わず、本文で実際に説明できる事実の範囲で表現してください。末尾は必ず完結した表現で終えてください。
 6. 【記号・陳腐表現の禁止】:
    【】や『』、「」などの不自然な囲み記号の多用や、「QOL爆上がり」「生活の質向上」「おすすめ商品」などの陳腐な定型句は禁止。「！」は1〜2回程度で感情と勢いを表現してください。
 7. 【出力フォーマット】:
@@ -1324,8 +1324,7 @@ class ArticleGenerator:
             if self.final_review(title, _p_str, html, item=item, posted_cache=posted_cache):
                 return True, title, html
             print(f"[UnifiedGenerate] NG (attempt {attempt + 1}/{max_retries}): regenerating...")
-            if attempt == 0:
-                title = self.generate_blog_title(item)
+            title = self.generate_blog_title(item)
         return False, title, html
 
     def _generate_with_openrouter(self, prompt: str, system_prompt: Optional[str] = None, model_name: Optional[str] = None) -> Optional[str]:
