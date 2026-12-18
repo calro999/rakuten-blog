@@ -17,22 +17,45 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # 楽天ブログ側メンテナンス中は投稿を試みず正常スキップ（カウント消費なし・次回cronで再試行）
+      - name: Check Rakuten Blog maintenance
+        id: maintenance
+        run: |
+          python3 - <<'PY'
+          import os, urllib.request
+          skip = 'false'
+          try:
+              raw = urllib.request.urlopen('https://plaza.rakuten.co.jp/', timeout=20).read()
+              text = raw.decode('utf-8', 'ignore') + raw.decode('shift_jis', 'ignore')
+              if 'サーバーメンテナンス' in text or 'メンテナンスのお知らせ' in text:
+                  skip = 'true'
+          except Exception as e:
+              print(f'maintenance check failed, proceeding normally: {e}')
+          print(f'Rakuten Blog maintenance skip={skip}')
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+              f.write(f'skip={skip}\n')
+          PY
+
       - name: Set up Python
+        if: steps.maintenance.outputs.skip != 'true'
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
           cache: 'pip'
 
       - name: Install dependencies
+        if: steps.maintenance.outputs.skip != 'true'
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: Install Playwright Browsers
+        if: steps.maintenance.outputs.skip != 'true'
         run: |
           playwright install --with-deps chromium
 
       - name: Run Auto Poster
+        if: steps.maintenance.outputs.skip != 'true'
         env:
           PYTHONUNBUFFERED: "1"
           RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID }}
@@ -52,6 +75,7 @@ jobs:
           python auto_poster.py
 
       - name: Commit and push cache update
+        if: steps.maintenance.outputs.skip != 'true'
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]"
@@ -59,4 +83,3 @@ jobs:
           git add posted_cache.txt recent_categories.json recent_keywords.json daily_posts.json || true
           git commit -m "chore: Update posted cache and genre history [skip ci]" || true
           git push origin main || true
-
