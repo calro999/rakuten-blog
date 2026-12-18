@@ -1131,8 +1131,9 @@ class ArticleGenerator:
             "問題なければ「OK」とだけ出力してください。タイトル不一致や構成崩壊がある場合のみ「NG: 」に続けて、本文中の具体的な問題箇所を1文で書いてください。\n"
             f"タイトル:{title}\n本文:{content[:20000]}"
         )
+        _rev_sys = "あなたは客観的な記事品質審査員です。体験談・一人称は禁止されているため体験談がないことを理由にNGにせず、タイトルと本文の致命的な不一致または文章の明らかな崩壊がある場合のみNGとしてください。"
         for m in ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest']:
-            r = self._generate_with_gemini(prompt, specific_model=m)
+            r = self._generate_with_gemini(prompt, system_prompt=_rev_sys, specific_model=m)
             print(f"[FinalReview] model={m} {str(r)[:200]}")
             if r:
                 _rs = r.strip()
