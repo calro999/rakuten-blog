@@ -1271,7 +1271,18 @@ class ArticleGenerator:
             url = href_m.group(1) if href_m else str(item.get("affiliateUrl") or item.get("itemUrl") or item.get("url") or "")
             if url:
                 cta = f'<div style="text-align:center;margin:24px 0;"><a href="{_html.escape(url)}" target="_blank" rel="nofollow sponsored noopener" style="display:inline-block;background:#bf0000;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:bold;">【{_html.escape(short)}】を楽天市場で見る</a></div>'
-        sup = [f"<p>正直、{_html.escape(short)}で迷うポイントは「価格{price}に見合う使い方ができるかどうか」です。使う場面、使用頻度を先に決めておくと判断がぶれません。仕様だけでなく、出し入れや手入れのしやすさまで想像しておくと、届いてから「思っていたより大きい」といった失敗を避けやすくなります。</p>", f"<p>価格面では、{price}という表示だけでなく、送料・ポイント還元・クーポン対象かどうかで実質負担が変わります。{_html.escape(shop)}のページで合計金額と配送条件を確認し、セール期間中かどうかも合わせて見ておくのがおすすめです。急ぎでなければ、ポイントアップの日を狙うのも賢い買い方です。</p>", f"<p>同カテゴリの他製品と比べるときは、安さだけで決めない方が満足度は高くなります。素材の質感、耐久性、お手入れの手間、収納時の大きさは、毎日使うものほど差が出る部分です。{_html.escape(short)}の仕様表と写真を見比べながら、自分の生活リズムに合うかどうかを基準に選んでみてください。</p>", f"<p>見落としがちなのが、付属品と保証・返品条件です。必要なパーツが別売りだと追加費用がかかる場合がありますし、サイズ違いや初期不良の際の対応は店舗ごとに違います。注文前にセット内容と保証期間を確認しておけば、万が一のときも慌てずに済みます。</p>", f"<p>{_html.escape(short)}を使う場面・使う場面を具体的にイメージしておくと、購入後のミスマッチはぐっと減ります。既存の家具との色合い、電源や周辺スペース、家族の使い方まで考えておくと長く快適に使えます。配置候補を2か所ほど用意しておくと、模様替えのときも柔軟に対応できます。</p>", f"<p>オンライン購入では、商品ページのサイズ表記・材質・対応条件などの詳細を丁寧に確認するのがコツです。写真の印象だけで判断せず、注意書きまで目を通しておくと想定違いを防げます。気になる点があれば、注文前に店舗の案内を確認しておくと安心して選べます。</p>", f"<p>カラーやサイズのバリエーションがある場合は、部屋の雰囲気や使う場所に合わせて選ぶと失敗が少なくなります。在庫状況は変わりやすいため、希望のタイプが決まったら早めに確認しておくのがおすすめです。価格{price}で案内されているうちに、条件を比べておくと判断しやすくなります。</p>", f"<p>配送日数や設置の手間も、購入前に把握しておきたいポイントです。大型のものは搬入経路の確認が必要な場合がありますし、組み立てが必要なタイプは工具や作業スペースも考えておくと安心です。{_html.escape(short)}の商品ページで配送条件を確認しておきましょう。</p>", f"<p>長く使うためには、日々のお手入れのしやすさも大切です。汚れがつきやすい場所で使う場合は、拭き取りやすい素材かどうか、取り外して洗えるパーツがあるかどうかを確認しておくと、清潔に保ちやすくなります。メンテナンスの手間が少ないほど、満足度は高くなります。</p>", f"<p>{_html.escape(short)}が向いているのは、使い勝手と価格のバランスを重視する方です。逆に、設置スペースが限られている場合や、細かな仕様にこだわりたい場合は、サイズや機能をよく確認してから選ぶのがおすすめです。用途に合えば、日常の不便を解消してくれる頼もしいアイテムになります。</p>"]
+        sup = [
+            f'<p style="margin:1.2em 0;line-height:1.9;">正直、{_html.escape(short)}でいちばん迷うのは「価格{price}に見合うかどうか」ですよね。<br /><br />置き場所や使う場面を先にイメージしておくと、判断がグッとラクになります。</p>',
+            f'<p style="margin:1.2em 0;line-height:1.9;">価格面では、{price}という表示だけでなく送料やポイントの付き方も大事なポイント。<br /><br />{_html.escape(shop)}のページで合計金額をサッと見ておくと、おトクな日を選びやすいですよ。</p>',
+            f'<p style="margin:1.2em 0;line-height:1.9;">ほかの候補と比べるときは、安さだけで決めない方が満足しやすいです。<br /><br />素材の質感やお手入れのラクさは、毎日使うものほどじわっと差が出てきます。</p>',
+            f'<p style="margin:1.2em 0;line-height:1.9;">見落としがちなのが、付属品や保証・返品の条件です。<br /><br />注文前にセット内容を確認しておけば、万が一のときも慌てずに済みます。</p>',
+            f'<p style="margin:1.2em 0;line-height:1.9;">どこで使うか具体的に思い浮かべると、購入後のギャップはかなり減ります。<br /><br />普段の動線になじみそうか、軽くチェックしてみてくださいね。</p>',
+            f'<p style="margin:1.2em 0;line-height:1.9;">ネットで買うときは、実物を見られないぶんサイズ表記や材質・注意書きの確認がコツ。<br /><br />写真の印象だけで決めずにサッと目を通しておくと安心です。</p>',
+            f'<p style="margin:1.2em 0;line-height:1.9;">カラーやサイズの選択肢がある場合は、お部屋の雰囲気に合うものを選びたいですよね。<br /><br />人気タイプは在庫が動きやすいので、気になるうちに見比べておくとスムーズです。</p>',
+            f'<p style="margin:1.2em 0;line-height:1.9;">配送の日数や組み立ての手間も、あらかじめ見ておきたいポイントです。<br /><br />届いてすぐ使いやすいかどうかも、{_html.escape(shop)}のページで確かめておきましょう。</p>',
+            f'<p style="margin:1.2em 0;line-height:1.9;">長く気持ちよく使うには、やっぱりお手入れのラクさが大切。<br /><br />拭き取りやすい素材か、洗えるパーツがあるかを見ておくと清潔に保ちやすいですよ。</p>',
+            f'<p style="margin:1.2em 0;line-height:1.9;">{_html.escape(short)}は、使い勝手と価格のバランスを大事にしたい人にぴったり。<br /><br />サイズや条件が暮らしに合うなら、毎日の小さなストレスを軽くしてくれる候補になりそうです。</p>',
+        ]
         body = head.rstrip()
         add = []  # drop duplicate body after summary
         cur = len(plain(body)) + len(plain("".join(add))) + len(plain(faq_html)) + len(plain(summary_p)) + len(plain(cta)) + len(plain(pr_p))
@@ -1283,7 +1294,12 @@ class ArticleGenerator:
             add.append(p)
             cur += len(plain(p))
         mid = "".join(add) if add else ""
-        html = body + mid + "<h2>まとめ</h2>" + summary_p + "".join(extra) + cta + pr_p + faq_html  # ROOT_FIX_V6
+        if not pr_p:
+            pr_p = '<p style="font-size:0.8em;color:#888;margin-top:2em;">【PR】本記事にはアフィリエイトリンクを含みます。</p>'
+        html = body + mid + "<h2>まとめ</h2>" + summary_p + "".join(extra) + cta + faq_html
+        # 冒頭や途中に重複して入ったPR表記を除去して一番最後だけに残す
+        html = re.sub(r'<p[^>]*>\s*(?:【PR】[^<]*アフィリエイト[^<]*|※この記事はアフィリエイト[^<]*|PR)\s*</p>\s*', '', html)
+        html = html + pr_p  # PR at very end
         for a, b in reps:
             html = html.replace(a, b)
         html = re.sub(r"(?<![0-9,])(\d{4,})円", lambda m: f"{int(m.group(1)):,}円", html)
