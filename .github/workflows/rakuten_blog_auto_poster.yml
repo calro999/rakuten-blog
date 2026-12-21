@@ -27,7 +27,7 @@ jobs:
           try:
               raw = urllib.request.urlopen('https://plaza.rakuten.co.jp/', timeout=20).read()
               text = raw.decode('utf-8', 'ignore') + raw.decode('shift_jis', 'ignore')
-              if 'サーバーメンテナンス' in text or 'メンテナンスのお知らせ' in text:
+              if 'サーバーメンテナンス' in text:
                   skip = 'true'
           except urllib.error.HTTPError as e:
               if e.code == 503:

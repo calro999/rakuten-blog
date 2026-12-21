@@ -921,7 +921,9 @@ class ArticleGenerator:
    余計な前置きや解説（「タイトル案：」等）は一切含めず、タイトル文字列のみを1行で出力してください。
 """
         raw_title = self._call_llm_with_retries(prompt, system_prompt=system_prompt, min_length=5, task_name="Blog Title", item_context={**item, "clean_title": clean_title})
-        clean_res = re.sub(r'<[^>]+>|[\"\'「」『』【】\n\r]', '', raw_title).strip()
+        clean_res = re.sub(r'【[^】]*】', '', raw_title)
+        clean_res = re.sub(r'<[^>]+>|[\"\'「」『』【】\n\r]', '', clean_res).strip()
+        clean_res = re.sub(r'^(?:\d{1,2}月|PR|特集|セール|送料無料)[:：\s]*', '', clean_res)
         # 万一「タイトル：」などのプレフィックスが入った場合は削除
         clean_res = re.sub(r'^(タイトル|ブログタイトル|記事タイトル)[:：]\s*', '', clean_res)
         cut = clean_res[:35]
@@ -1107,6 +1109,9 @@ class ArticleGenerator:
             if exp in content:
                 print(f"[FinalReview] NG: fabricated/first-person phrase '{exp}' found")
                 return False
+        if re.search(r'【[^】]*】|^\d{1,2}月', title.strip()):
+            print(f"[FinalReview] NG: title contains bracketed tag or month prefix '{title}'")
+            return False
         if len(title.strip()) > 35 or re.search(r'[のをにがとではも、]$', title.strip()):
             print(f"[FinalReview] NG: title too long or truncated '{title}' ({len(title.strip())} chars)")
             return False
