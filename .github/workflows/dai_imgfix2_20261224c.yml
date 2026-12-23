@@ -1,0 +1,16 @@
+name: dai_imgfix2_20261224c
+on:
+  workflow_dispatch:
+jobs:
+  imgfix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install playwright && playwright install --with-deps chromium
+      - env:
+          RAKUTEN_SESSION: ${{ secrets.RAKUTEN_BLOG_SESSION_B64 }}
+        run: python dai_imgfix2_20261224c.py
