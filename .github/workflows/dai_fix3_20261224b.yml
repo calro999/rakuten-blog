@@ -1,0 +1,50 @@
+name: dai_fix3_20261224b
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: correct patch
+        run: |
+          grep -rn "image_urls\|mediumImageUrl" --include='*.py' . | head -40 || true
+          python3 - <<'PY'
+          import re
+          p='quality_gate_20261217.py';s=open(p,encoding='utf-8').read();orig=s
+          s=s.split('# dai_fix2_hbb')[0].rstrip()+'\n'
+          s=s.replace('ov >= 2','ov >= 1')
+          if 'dai_fix3_fallback' not in s:
+              s=re.sub(r'(?m)^(\s*)if not best:',r"\1if not best and scored:  # dai_fix3_fallback\n\1    best=max(scored,key=lambda x:(x[1],x[0]))[2] if max(scored,key=lambda x:x[1])[1]>=1 else None\n\1if not best:",s,count=1)
+          s+='''
+          # dai_fix3_hbb item image direct URL
+          import re as _re3, urllib.parse as _up3, html as _h3
+          def _direct(u):
+              if isinstance(u,str) and 'hbb.afl.rakuten.co.jp' in u:
+                  q=_up3.parse_qs(_up3.urlparse(_h3.unescape(u)).query);pc=(q.get('pc') or [''])[0]
+                  return pc or u
+              return u
+          def _fix_item_images(item):
+              if isinstance(item,dict):
+                  for k in ('image_url','image','thumbnail'):
+                      if k in item:item[k]=_direct(item[k])
+                  if isinstance(item.get('image_urls'),list):item['image_urls']=[_direct(x) for x in item['image_urls']]
+              return item
+          _orig_ensure_rating3=ensure_rating
+          def ensure_rating(item,*a,**k):
+              return _fix_item_images(_orig_ensure_rating3(_fix_item_images(item),*a,**k))
+          '''
+          open(p,'w',encoding='utf-8').write(s);print('PATCHED',s!=orig)
+          import importlib.util;spec=importlib.util.spec_from_file_location('qg',p);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+          print('DIRECT',m._direct('https://hbb.afl.rakuten.co.jp/hgc/x/?pc=https%3A%2F%2Fthumbnail.image.rakuten.co.jp%2Fa.jpg'))
+          print('GATE_OK',callable(m.gate),callable(m.ensure_rating))
+          PY
+      - name: commit
+        run: |
+          git config user.name calro999;git config user.email calro999@users.noreply.github.com
+          git add quality_gate_20261217.py;git diff --cached --quiet || git commit -m 'fix: rating ov>=1 fallback + direct image urls, remove bad wrapper (dai20261224b)';git push
