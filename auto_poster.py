@@ -831,5 +831,20 @@ def main():
 
     print("=== Auto Post Process Completed! ===")
 
+
+# dai_fix4_extract
+try:
+    _orig_extract4=extract_rakuten_highres_images
+    def extract_rakuten_highres_images(*a,**k):
+        import urllib.parse as _up,html as _h
+        out=[]
+        for u in (_orig_extract4(*a,**k) or []):
+            if isinstance(u,str) and 'hbb.afl.rakuten.co.jp' in u:
+                q=_up.parse_qs(_up.urlparse(_h.unescape(u)).query);u=(q.get('pc') or [u])[0]
+            if u not in out:out.append(u)
+        return out
+except Exception:
+    pass
+
 if __name__ == "__main__":
     main()

@@ -315,19 +315,30 @@ def install_gate(cls):
     if g['orig_root']:
         cls._root_fix_20261217 = root_fix
     return cls
-    
 
-# dai_fix2_hbb: hbb affiliate image URLs 404; use direct pc= image, keep distinct images
-import re as _re2, urllib.parse as _up2
-def _fix_hbb(html):
-    def _r(m):
-        q=_up2.parse_qs(_up2.urlparse(H.unescape(m.group(1))).query)
-        pc=(q.get('pc') or [''])[0]
-        return 'src="'+pc+'"' if pc else m.group(0)
-    return _re2.sub(r'src="(https://hbb\.afl\.rakuten\.co\.jp/[^"]+)"',_r,html)
-try:
-    _orig_ensure_rating=ensure_rating
-    def ensure_rating(html,*a,**k):
-        return _fix_hbb(_orig_ensure_rating(_fix_hbb(html),*a,**k))
-except NameError:
-    pass
+# dai_fix4_hbb
+import re as _re4, urllib.parse as _up4, html as _h4
+def _direct4(u):
+    if isinstance(u,str) and 'hbb.afl.rakuten.co.jp' in u:
+        q=_up4.parse_qs(_up4.urlparse(_h4.unescape(u)).query);pc=(q.get('pc') or [''])[0]
+        return pc or u
+    return u
+def _fix_html4(html):
+    if not isinstance(html,str):return html
+    return _re4.sub(r'src="(https://hbb\.afl\.rakuten\.co\.jp/[^"]+)"',lambda m:'src="'+_direct4(m.group(1))+'"',html)
+def _fix_item4(item):
+    if isinstance(item,dict):
+        for k in ('image_url','image','thumbnail'):
+            if k in item:item[k]=_direct4(item[k])
+        if isinstance(item.get('image_urls'),list):item['image_urls']=[_direct4(x) for x in item['image_urls']]
+    return item
+if 'ensure_rating' in globals():
+    _o4=ensure_rating
+    def ensure_rating(item,*a,**k):
+        return _fix_item4(_o4(_fix_item4(item),*a,**k))
+if 'apply' in globals():
+    _a4=apply
+    def apply(title,html,*a,**k):
+        r=_a4(title,_fix_html4(html),*a,**k)
+        if isinstance(r,tuple) and len(r)>=2:return (r[0],_fix_html4(r[1]))+r[2:]
+        return r
