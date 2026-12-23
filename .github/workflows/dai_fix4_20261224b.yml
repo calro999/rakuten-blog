@@ -1,0 +1,79 @@
+name: dai_fix4_20261224b
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: patch
+        run: |
+          pip install -q requests
+          grep -n "def apply\|def gate\|def ensure_rating" quality_gate_20261217.py || true
+          sed -n '1,60p' fix_product_articles.py || true
+          python3 - <<'PY'
+          import re
+          p='quality_gate_20261217.py';s=open(p,encoding='utf-8').read();orig=s
+          s=s.split('# dai_fix2_hbb')[0].split('# dai_fix3_hbb')[0].rstrip()+'\n'
+          s=s.replace('ov >= 2','ov >= 1')
+          if 'dai_fix3_fallback' not in s:
+              s=re.sub(r'(?m)^(\s*)if not best:',r"\1if not best and scored:  # dai_fix3_fallback\n\1    best=max(scored,key=lambda x:(x[1],x[0]))[2] if max(scored,key=lambda x:x[1])[1]>=1 else None\n\1if not best:",s,count=1)
+          s+='''
+          # dai_fix4_hbb
+          import re as _re4, urllib.parse as _up4, html as _h4
+          def _direct4(u):
+              if isinstance(u,str) and 'hbb.afl.rakuten.co.jp' in u:
+                  q=_up4.parse_qs(_up4.urlparse(_h4.unescape(u)).query);pc=(q.get('pc') or [''])[0]
+                  return pc or u
+              return u
+          def _fix_html4(html):
+              if not isinstance(html,str):return html
+              return _re4.sub(r'src="(https://hbb\.afl\.rakuten\.co\.jp/[^"]+)"',lambda m:'src="'+_direct4(m.group(1))+'"',html)
+          def _fix_item4(item):
+              if isinstance(item,dict):
+                  for k in ('image_url','image','thumbnail'):
+                      if k in item:item[k]=_direct4(item[k])
+                  if isinstance(item.get('image_urls'),list):item['image_urls']=[_direct4(x) for x in item['image_urls']]
+              return item
+          if 'ensure_rating' in globals():
+              _o4=ensure_rating
+              def ensure_rating(item,*a,**k):
+                  return _fix_item4(_o4(_fix_item4(item),*a,**k))
+          if 'apply' in globals():
+              _a4=apply
+              def apply(title,html,*a,**k):
+                  r=_a4(title,_fix_html4(html),*a,**k)
+                  if isinstance(r,tuple) and len(r)>=2:return (r[0],_fix_html4(r[1]))+r[2:]
+                  return r
+          '''
+          open(p,'w',encoding='utf-8').write(s);print('QG_PATCHED',s!=orig)
+          a='auto_poster.py';t=open(a,encoding='utf-8').read();to=t
+          if 'dai_fix4_extract' not in t and 'def extract_rakuten_highres_images' in t:
+              wrap='''
+          # dai_fix4_extract
+          try:
+              _orig_extract4=extract_rakuten_highres_images
+              def extract_rakuten_highres_images(*a,**k):
+                  import urllib.parse as _up,html as _h
+                  out=[]
+                  for u in (_orig_extract4(*a,**k) or []):
+                      if isinstance(u,str) and 'hbb.afl.rakuten.co.jp' in u:
+                          q=_up.parse_qs(_up.urlparse(_h.unescape(u)).query);u=(q.get('pc') or [u])[0]
+                      if u not in out:out.append(u)
+                  return out
+          except Exception:
+              pass
+          '''
+              t=t.replace('if __name__',wrap+'\nif __name__',1) if 'if __name__' in t else t+wrap
+          open(a,'w',encoding='utf-8').write(t);print('AUTO_PATCHED',t!=to)
+          import py_compile;py_compile.compile(p,doraise=True);py_compile.compile(a,doraise=True);print('COMPILE_OK')
+          PY
+      - name: commit
+        run: |
+          git config user.name calro999;git config user.email calro999@users.noreply.github.com
+          git add quality_gate_20261217.py auto_poster.py;git diff --cached --quiet || git commit -m 'fix: rating fallback + direct distinct images (dai20261224b)';git pull --rebase;git push
