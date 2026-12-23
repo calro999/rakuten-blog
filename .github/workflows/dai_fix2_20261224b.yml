@@ -1,0 +1,73 @@
+name: dai_fix2_20261224b
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: diag patch audit
+        run: |
+          sed -n '40,100p' quality_gate_20261217.py
+          grep -rn "hbb\|affiliateImageUrl\|ensure_rating" --include='*.py' . | head -50
+          python3 - <<'PY'
+          import re,urllib.request,html as H,collections,json,urllib.parse
+          p='quality_gate_20261217.py';s=open(p,encoding='utf-8').read();orig=s
+          if 'ov>=1' not in s:
+              pat=re.compile(r'(?m)^(\s*)if not avg:\s*\n\s*return html')
+              def rep(m):
+                  i=m.group(1)
+                  return (i+'if not avg:\n'+i+'    for _sc,_ov,_it in scored:\n'+i+'        if _ov>=1 and float(_it.get("reviewAverage") or 0)>0 and int(_it.get("reviewCount") or 0)>0:\n'+i+'            avg=float(_it["reviewAverage"]);cnt=int(_it["reviewCount"]);break\n'+i+'if not avg:\n'+i+'    return html')
+              s,n=pat.subn(rep,s,count=1);print('RATING_PATCH',n)
+          if 'dai_fix2_hbb' not in s:
+              s+='''
+          # dai_fix2_hbb: hbb affiliate image URLs 404; use direct pc= image, keep distinct images
+          import re as _re2, urllib.parse as _up2
+          def _fix_hbb(html):
+              def _r(m):
+                  q=_up2.parse_qs(_up2.urlparse(H.unescape(m.group(1))).query)
+                  pc=(q.get('pc') or [''])[0]
+                  return 'src="'+pc+'"' if pc else m.group(0)
+              return _re2.sub(r'src="(https://hbb\.afl\.rakuten\.co\.jp/[^"]+)"',_r,html)
+          try:
+              _orig_ensure_rating=ensure_rating
+              def ensure_rating(html,*a,**k):
+                  return _fix_hbb(_orig_ensure_rating(_fix_hbb(html),*a,**k))
+          except NameError:
+              pass
+          '''
+          open(p,'w',encoding='utf-8').write(s);print('PATCHED',s!=orig)
+          import py_compile;py_compile.compile(p,doraise=True);print('COMPILE_OK')
+          UA={'User-Agent':'Mozilla/5.0'}
+          def get(u):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=20) as r:return r.status,r.read().decode('utf-8','ignore')
+              except Exception as e:return getattr(e,'code',0),str(e)
+          urls=[]
+          for pg in ['https://plaza.rakuten.co.jp/jack5555/','https://plaza.rakuten.co.jp/jack5555/?page=2','https://plaza.rakuten.co.jp/jack5555/?page=3']:
+              st,body=get(pg)
+              for d in re.findall(r'/jack5555/diary/(\d+)',body):urls.append('https://plaza.rakuten.co.jp/jack5555/diary/'+d+'/')
+          urls=list(dict.fromkeys(urls))[:30];print('ENTRIES',len(urls))
+          tot=broken=dup=noimg=0
+          for u in urls:
+              st,body=get(u)
+              imgs=[H.unescape(i) for i in re.findall(r'<img[^>]+src="([^"]+)"',body) if any(k in i for k in ['thumbnail','hbb.afl','r10s.jp']) and 'icon' not in i]
+              d=[k for k,v in collections.Counter(imgs).items() if v>1];bad=[]
+              for i in dict.fromkeys(imgs):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(i,headers=UA),timeout=15) as r:
+                          if r.status>=400:bad.append((r.status,i[:120]))
+                  except Exception as e:bad.append((getattr(e,'code',str(e)),i[:120]))
+              tot+=len(imgs);broken+=len(bad);dup+=len(d);noimg+=1 if not imgs else 0
+              print(json.dumps({'url':u,'imgs':len(imgs),'uniq':len(set(imgs)),'dup':len(d),'bad':bad},ensure_ascii=False))
+          print('SUMMARY entries',len(urls),'imgs',tot,'broken',broken,'dup',dup,'noimg',noimg)
+          PY
+      - name: commit
+        run: |
+          git config user.name calro999;git config user.email calro999@users.noreply.github.com
+          git add quality_gate_20261217.py;git diff --cached --quiet || git commit -m 'fix: rating fallback + hbb image direct URL (dai20261224b)';git push
