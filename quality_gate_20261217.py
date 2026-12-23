@@ -316,3 +316,18 @@ def install_gate(cls):
         cls._root_fix_20261217 = root_fix
     return cls
     
+
+# dai_fix2_hbb: hbb affiliate image URLs 404; use direct pc= image, keep distinct images
+import re as _re2, urllib.parse as _up2
+def _fix_hbb(html):
+    def _r(m):
+        q=_up2.parse_qs(_up2.urlparse(H.unescape(m.group(1))).query)
+        pc=(q.get('pc') or [''])[0]
+        return 'src="'+pc+'"' if pc else m.group(0)
+    return _re2.sub(r'src="(https://hbb\.afl\.rakuten\.co\.jp/[^"]+)"',_r,html)
+try:
+    _orig_ensure_rating=ensure_rating
+    def ensure_rating(html,*a,**k):
+        return _fix_hbb(_orig_ensure_rating(_fix_hbb(html),*a,**k))
+except NameError:
+    pass
