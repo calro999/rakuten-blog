@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt playwright && playwright install --with-deps chromium
-      - name: Run title/PR fix v2
+      - name: Run title/PR fix v3
         env:
           RAKUTEN_ID: ${{ secrets.RAKUTEN_ID }}
           RAKUTEN_PASSWORD: ${{ secrets.RAKUTEN_PASSWORD }}
