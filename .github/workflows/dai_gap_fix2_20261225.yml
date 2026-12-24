@@ -1,0 +1,24 @@
+name: dai_gap_fix2_20261225
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/dai_gap_fix2_20261225.yml'
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python dai_gap_fix2_20261225.py
+      - run: python -m py_compile auto_poster.py && grep -n '12, 30' auto_poster.py
+      - run: |
+          git config user.name dai-fix
+          git config user.email dai-fix@example.com
+          git add auto_poster.py
+          git diff --cached --quiet || git commit -m 'dai: narrow 12:30 slot to 29min'
+          git push
