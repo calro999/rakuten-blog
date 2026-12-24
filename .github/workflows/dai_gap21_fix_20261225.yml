@@ -12,10 +12,10 @@ jobs:
         with:
           python-version: '3.11'
       - run: python dai_gap21_fix_20261225.py
-      - run: python -m py_compile quality_gate_20261217.py && grep -A16 schedule .github/workflows/rakuten_blog_auto_poster.yml && grep DAILY_MAX_POSTS .github/workflows/rakuten_blog_auto_poster.yml
+      - run: python -m py_compile quality_gate_20261217.py auto_poster.py && grep -n 'gap21\|DAILY_MAX_PUBLIC' auto_poster.py | head
       - run: |
           git config user.name dai-fix
           git config user.email dai-fix@example.com
-          git add .github/workflows/rakuten_blog_auto_poster.yml quality_gate_20261217.py
-          git diff --cached --quiet || git commit -m 'dai: rakuten gap21 schedule and rating gate fix'
+          git add auto_poster.py quality_gate_20261217.py
+          git diff --cached --quiet || git commit -m 'dai: rakuten gap21 guard cap13 and rating gate fix'
           git push
