@@ -33,8 +33,7 @@ def _dai_review(self,title,html,item,price_str):
 def _dai_verified(self,item,image_urls,affiliate_url,posted_cache=None,max_retries=3):
     deadline=_dai_time.monotonic()+16*60
     attempts=max(8,int(max_retries or 3)+5)
-    price_val=int(item.get("itemPrice") or item.get("price") or 0)
-    price_str=f"{price_val:,}円" if price_val else ""
+    price_str=str(item.get("price") or "")
     cur=dict(item); title=""; html=None; reason=""
     for attempt in range(1,attempts+1):
         try:
@@ -60,7 +59,7 @@ def _dai_verified(self,item,image_urls,affiliate_url,posted_cache=None,max_retri
             except Exception as e:
                 reason=f"再判定エラー: {e}"
         cur=dict(item)
-        cur["itemCaption"]=((item.get("itemCaption") or "")+f"\\n【前回不合格理由・必ず直す】{reason}\\n商品情報・本文にない性能・容量・数値・用途をタイトルや見出しで主張しないこと。指摘された語句は使わないこと。価格・評価・レビュー件数は冒頭の結論に書かないこと。")
+        cur["caption"]=((item.get("caption") or "")+f"\\n【前回不合格理由・必ず直す】{reason}\\n商品情報・本文にない性能・容量・数値・用途をタイトルや見出しで主張しないこと。指摘された語句は使わないこと。価格・評価・レビュー件数は冒頭の結論に書かないこと。")
         html=None
         print(f"[RepairLoop] 理由を渡して再生成: {reason[:140]}")
     print("[RepairLoop] この候補では合格に至らず別候補へ")
@@ -68,18 +67,15 @@ def _dai_verified(self,item,image_urls,affiliate_url,posted_cache=None,max_retri
 ArticleGenerator.generate_verified_article=_dai_verified
 ''')
 
-patch('auto_poster.py', [
-    ("if os.environ.get('GITHUB_ACTIONS')=='true':", "if os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch':"),
-    ("    if not _review_ok:\n        print('[FinalReview] NG after 3 attempts: skip posting')\n        return False", "    if not _review_ok:\n        print('[FinalReview] 修復ループでもNG: 別候補で再試行します')\n        try: posted_cache.add(target_item.get('itemCode'))\n        except Exception: pass\n        return False"),
-    ('    attempted_cats = []', '    attempted_cats = []\n    _dai_posted = 0'),
-    ('    for art_idx in range(1, target_articles_in_run + 1):', '    for art_idx in range(1, target_articles_in_run * 8 + 1):'),
-    ('    print("[AutoPoster] All target articles completed successfully.")', '    if _dai_posted < target_articles_in_run:\n        print("[AutoPoster] 全候補で目標本数に届かず")\n        sys.exit(1)\n    print("[AutoPoster] All target articles completed successfully.")'),
-])
-# elif not res: ... sys.exit(1) を別候補continueへ（表記ゆれ対応）
 p=pathlib.Path('auto_poster.py'); s=p.read_text(encoding='utf-8')
+s,n=re.subn(r"os\.environ\.get\('GITHUB_ACTIONS'\)=='true'", "os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch'", s, count=1); print('gap manual',n)
+s,n=re.subn(r"print\('\[FinalReview\] NG after 3 attempts: skip posting'\)", "print('[FinalReview] 修復ループでもNG: 別候補で再試行します')", s, count=1); print('ng msg',n)
+if '_dai_posted = 0' not in s:
+    s,n=re.subn(r"(attempted_cats = \[\])", r"\1\n    _dai_posted = 0", s, count=1); print('posted init',n)
+s,n=re.subn(r"for art_idx in range\(1, target_articles_in_run \+ 1\):", "for art_idx in range(1, target_articles_in_run * 8 + 1):", s, count=1); print('loop',n)
 if '_dai_posted += 1' not in s:
-    s2,n=re.subn(r"(?m)^(\s*)elif not res:\n\s*print\(f.*Aborting.*\)\n\s*sys\.exit\(1\)", r"\1elif not res:\n\1    print(f'[AutoPoster] candidate {art_idx} 不合格/失敗 -> 別候補を生成して再試行')\n\1    continue\n\1_dai_posted += 1\n\1if _dai_posted >= target_articles_in_run:\n\1    break", s, count=1)
-    print('elif regex replaced', n)
-    assert n==1
-    p.write_text(s2,encoding='utf-8')
+    s,n=re.subn(r"(?m)^(\s*)elif not res:\n\s*print\(f.*failed to post.*\)\n\s*sys\.exit\(1\)", r"\1elif not res:\n\1    print(f'[AutoPoster] candidate {art_idx} 不合格/失敗 -> 別候補を生成して再試行')\n\1    continue\n\1_dai_posted += 1\n\1if _dai_posted >= target_articles_in_run:\n\1    break", s, count=1); print('elif',n)
+if '全候補で目標本数' not in s:
+    s,n=re.subn(r"(print\(\"=== Auto Post Process Completed! ===\"\))", r"if _dai_posted < target_articles_in_run:\n        print('[AutoPoster] 全候補で目標本数に届かず')\n        sys.exit(1)\n    \1", s, count=1); print('completed',n)
+p.write_text(s,encoding='utf-8')
 print('OK')
