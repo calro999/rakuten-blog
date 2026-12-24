@@ -16,10 +16,11 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt playwright && playwright install --with-deps chromium
-      - name: Run title/PR fix v3
+      - name: Run title/PR fix v4
         env:
           RAKUTEN_ID: ${{ secrets.RAKUTEN_ID }}
           RAKUTEN_PASSWORD: ${{ secrets.RAKUTEN_PASSWORD }}
+          RAKUTEN_BLOG_SESSION_B64: ${{ secrets.RAKUTEN_BLOG_SESSION_B64 }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python dai_title_pr_fix_20261225.py
       - name: Commit patched gate
