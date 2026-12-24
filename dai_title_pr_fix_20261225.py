@@ -1,16 +1,14 @@
 # -*- coding: utf-8 -*-
-"""dai 2026-12-25 v2 rakuten title/PR fix"""
+"""dai 2026-12-25 v4 rakuten title/PR fix"""
 import os, re, time, json, html as H, requests
 PATCH = open('dai_patch_snippet_20261225.py', encoding='utf-8').read()
 
 def patch_gate():
     p = 'quality_gate_20261217.py'
-    s = open(p, encoding='utf-8').read()
-    s = s.split('# === dai 2026-12-25 title/PR rules')[0].rstrip() + '\n'
-    open(p, 'w', encoding='utf-8').write(s + PATCH + '\n')
-    print('PATCHED quality_gate', flush=True)
+    s = open(p, encoding='utf-8').read().split('# === dai 2026-12-25 title/PR rules')[0].rstrip() + '\n'
+    open(p, 'w', encoding='utf-8').write(s + PATCH + '\n'); print('PATCHED quality_gate', flush=True)
     import quality_gate_20261217 as q
-    for t in ['【家電】布団乾燥機で冬', '布団に入っても足が冷たい夜に、眠る前のひんやりをやわらげたい', '人感センサーの電気毛布、毎日の使い心地がぐっと変わる理由']:
+    for t in ['【家電】布団乾燥機で冬', '布団に入っても足が冷たい夜に、眠る前のひんやりをやわらげたい']:
         print('TITLE_TEST', t, q._dai_title_bad(t), '->', q.fix_title(t, {'itemName': '人感センサー 電気毛布 洗える'}), flush=True)
     print('PR_TEST', q._dai_plain(q.fix_html('<p>【PR】広告です。</p><p>魅力1です。魅力2です。魅力3です。続きです。</p>'))[:140], flush=True)
     return q
@@ -19,12 +17,13 @@ def scrape():
     out = []; seen = set()
     for pg in range(3):
         url = 'https://plaza.rakuten.co.jp/jack5555/diaryall/' + (f'?PageId={pg}' if pg else '')
-        r = requests.get(url, timeout=30, headers={'User-Agent': 'Mozilla/5.0'})
-        for date, seq, title in re.findall(r'/jack5555/diary/(\d{8})/(\d+)/"[^>]*>([^<]+)</a>', r.text):
+        r = requests.get(url, timeout=30, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36'})
+        print('SCRAPE_PAGE', pg, r.status_code, len(r.text), flush=True)
+        for date, seq, title in re.findall(r'diary/(\d{8})/(\d+)/"[^>]*>(?:<[^>]+>\s*)*([^<]{3,})', r.text):
             title = H.unescape(title).strip()
-            if (date, seq) in seen: continue
+            if (date, seq) in seen or title in ('続きを読む', 'コメント'): continue
             seen.add((date, seq)); out.append((date, int(seq), title))
-    print('SCRAPED', len(out), flush=True)
+    print('SCRAPED', len(out), out[:3], flush=True)
     return out
 
 def is_travel(title):
@@ -73,10 +72,10 @@ def main():
         for date, seq, title in arts:
             if is_travel(title): continue
             try:
-                page.goto(f'https://my.plaza.rakuten.co.jp/diary/update/public/?d_date={date}&d_seq={seq}', wait_until='domcontentloaded', timeout=60000); page.wait_for_timeout(1200)
+                page.goto(f'https://my.plaza.rakuten.co.jp/diary/update/public/?d_date={date}&d_seq={seq}', wait_until='domcontentloaded', timeout=60000); page.wait_for_timeout(1000)
                 cur_title = page.locator('input[name="title"]').first.input_value(); body = page.locator('textarea').first.input_value()
             except Exception as e:
-                print('READ err', date, seq, e, flush=True); continue
+                print('READ err', date, seq, str(e)[:200], flush=True); continue
             if 'travel.rakuten.co.jp' in body or '楽天トラベル' in q._dai_plain(body)[:2000]:
                 print('SKIP travel body', date, seq, cur_title, flush=True); continue
             bad = q._dai_title_bad(cur_title); plain = q._dai_plain(body)
@@ -94,10 +93,10 @@ def main():
                 used.add(new_title)
             new_body = q._dai_move_pr(t['body']) if t['pr_top'] else t['body']
             if new_title == t['title'] and new_body == t['body']: continue
-            page.goto(f"https://my.plaza.rakuten.co.jp/diary/update/public/?d_date={t['date']}&d_seq={t['seq']}", wait_until='domcontentloaded', timeout=60000); page.wait_for_timeout(1200)
+            page.goto(f"https://my.plaza.rakuten.co.jp/diary/update/public/?d_date={t['date']}&d_seq={t['seq']}", wait_until='domcontentloaded', timeout=60000); page.wait_for_timeout(1000)
             page.locator('input[name="title"]').first.fill(new_title)
             if new_body != t['body']: page.locator('textarea').first.fill(new_body)
-            page.wait_for_timeout(600)
+            page.wait_for_timeout(500)
             btn = page.locator('button:has-text("投稿する"), input[value="投稿する"]').first
             btn.scroll_into_view_if_needed(); btn.click(); page.wait_for_timeout(3000)
             print('FIXED', t['key'], t['title'], '=>', new_title, 'pr', t['pr_top'], page.url, flush=True)
