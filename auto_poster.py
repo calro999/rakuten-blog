@@ -23,9 +23,21 @@ CACHE_FILE = "posted_cache.txt"
 RECENT_CATEGORIES_FILE = "recent_categories.json"
 RECENT_KEYWORDS_FILE = "recent_keywords.json"
 DAILY_POSTS_FILE = "daily_posts.json"
-DAILY_MAX_PUBLIC_POSTS = min(15, int(os.environ.get('DAILY_MAX_POSTS', '15')))
+DAILY_MAX_PUBLIC_POSTS = min(13, int(os.environ.get('DAILY_MAX_POSTS', '15')))
 MIN_POST_INTERVAL_SEC = 1800
 POST_JITTER_MAX_SEC = 600
+# dai gap21 guard 20261225
+if os.environ.get('GITHUB_ACTIONS')=='true':
+    import datetime as _dt
+    _now=_dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9)))
+    _slots=[(0,30),(2,0),(3,30),(5,0),(6,30),(8,0),(9,0),(11,0),(14,0),(16,0),(18,0),(20,0),(22,0)]
+    if _now.date().isoformat()=='2026-12-25':
+        _slots.append((12,30))
+    _mins=_now.hour*60+_now.minute
+    if not any(0<=_mins-(h*60+m)<=29 for h,m in _slots):
+        print('dai gap21: outside gap slot', _now, 'skip')
+        raise SystemExit(0)
+    print('dai gap21: gap slot ok', _now)
 
 # 高需要・高成約率 厳選11カテゴリー（1日23件の中で同じジャンルが重ならないよう細分化＆幅拡大）
 EXPANDED_CATEGORIES = {

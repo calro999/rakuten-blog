@@ -455,3 +455,17 @@ def _dai_title_bad(t):
     if any(x in str(t) for x in ('暮らしの道具','使いやすさにこだわった','毎日の使い心地がぐっと変わる理由','使って実感する便利さとは','暮らしが整う','面倒が減る！','毎日の負担を軽くする','ここで差がつく')): b.append('generic_template')
     return b
 
+
+# dai gap21 20261225
+try:
+    _dai_prev_gate_reasons=gate_reasons
+    def gate_reasons(title,html,item=None):
+        rs=_dai_prev_gate_reasons(title,html,item)
+        try:
+            if item is None or not rating_of(item):
+                rs=[r for r in rs if chr(9733) not in str(r)]
+        except Exception:
+            pass
+        return rs
+except Exception:
+    pass
