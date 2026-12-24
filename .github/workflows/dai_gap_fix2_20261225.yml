@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python dai_gap_fix2_20261225.py
-      - run: python -m py_compile auto_poster.py && grep -n '12, 30' auto_poster.py
+      - run: python -m py_compile auto_poster.py && grep -n '12,30' auto_poster.py
       - run: |
           git config user.name dai-fix
           git config user.email dai-fix@example.com
