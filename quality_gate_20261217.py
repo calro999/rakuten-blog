@@ -448,3 +448,10 @@ def _dai_wrap(name):
 for _dai_name in ('apply', 'gate', 'gate_article', 'apply_gate', 'process'):
     _dai_wrap(_dai_name)
 
+_DAI_NOUN += 'エフェクター ワウペダル 体組成計 給餌器 スーツケース 食洗機 ドライブレコーダー シェーバー プロジェクター スマートロック 除雪機 ラベルライター ホットサンドメーカー リンサークリーナー 見守りカメラ 高圧洗浄機 電熱ベスト モニターアーム シーリングライト スマートスピーカー ゲームコントローラー 電動ドライバー 真空パック機 餅つき機 ホームベーカリー 電気ポット 毛玉取り器 宅配ボックス 空気入れ 衣類乾燥機'.split()
+_dai_prev_bad = _dai_title_bad
+def _dai_title_bad(t):
+    b = _dai_prev_bad(t)
+    if any(x in str(t) for x in ('暮らしの道具','使いやすさにこだわった','毎日の使い心地がぐっと変わる理由','使って実感する便利さとは','暮らしが整う','面倒が減る！','毎日の負担を軽くする','ここで差がつく')): b.append('generic_template')
+    return b
+
