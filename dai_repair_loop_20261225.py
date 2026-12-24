@@ -11,7 +11,7 @@ def patch(path, pairs, append=''):
 
 patch('article_generator.py', [], append='''# dai-repair-loop-20261225: NG理由ごとに修正して合格まで再判定（ゲート無効化なし・勝ち型本文は合格時は不変）
 import re as _dai_re, time as _dai_time, io as _dai_io, contextlib as _dai_ctx
-_DAI_CLAIMS=["大容量","大画面","高画質","高性能","長時間","大音量","大出力","防水","軽量","コンパクト","静音","速乾","保温","保冷","大判","ワイド","高級","本格","プロ仕様","業務用","大人数","大盛り","特大","超大","大風量","強力","高速","急速","自動","簡単","手軽","大容量タイプ"]
+_DAI_CLAIMS=["大容量","大画面","高画質","高性能","長時間","大音量","大出力","防水","軽量","コンパクト","静音","速乾","保温","保冷","大判","ワイド","高級","本格","プロ仕様","業務用","大人数","大盛り","特大","超大","大風量","強力","高速","急速","自動","簡単","手軽"]
 def _dai_repair_title(title, reason):
     t=title or ""
     words=_dai_re.findall(r"「([^」]{2,30})」", reason or "")+[c for c in _DAI_CLAIMS if c in (reason or "")]
@@ -68,28 +68,11 @@ ArticleGenerator.generate_verified_article=_dai_verified
 ''')
 
 patch('auto_poster.py', [
-    ('if os.environ.get("GITHUB_ACTIONS") == "true":', 'if os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch":'),
-    ("""    if not _review_ok:
-        print('[FinalReview] NG after 3 attempts: skip posting')
-        return False""", """    if not _review_ok:
-        print('[FinalReview] 修復ループでもNG: 別候補で再試行します')
-        try: posted_cache.add(target_item.get('itemCode'))
-        except Exception: pass
-        return False"""),
+    ("if os.environ.get('GITHUB_ACTIONS')=='true':", "if os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch':"),
+    ("    if not _review_ok:\n        print('[FinalReview] NG after 3 attempts: skip posting')\n        return False", "    if not _review_ok:\n        print('[FinalReview] 修復ループでもNG: 別候補で再試行します')\n        try: posted_cache.add(target_item.get('itemCode'))\n        except Exception: pass\n        return False"),
     ('    attempted_cats = []', '    attempted_cats = []\n    _dai_posted = 0'),
     ('    for art_idx in range(1, target_articles_in_run + 1):', '    for art_idx in range(1, target_articles_in_run * 8 + 1):'),
-    ("""        elif not res:
-            print(f"[AutoPoster] Article {art_idx} failed. Aborting to avoid infinite loop.")
-            sys.exit(1)""", """        elif not res:
-            print(f"[AutoPoster] candidate {art_idx} 不合格/失敗 -> 別候補を生成して再試行")
-            continue
-        _dai_posted += 1
-        if _dai_posted >= target_articles_in_run:
-            break"""),
+    ("        elif not res:\n            print(f\"[AutoPoster] Article {art_idx} failed. Aborting to avoid infinite loop.\")\n            sys.exit(1)", "        elif not res:\n            print(f\"[AutoPoster] candidate {art_idx} 不合格/失敗 -> 別候補を生成して再試行\")\n            continue\n        _dai_posted += 1\n        if _dai_posted >= target_articles_in_run:\n            break"),
     ('    print("[AutoPoster] All target articles completed successfully.")', '    if _dai_posted < target_articles_in_run:\n        print("[AutoPoster] 全候補で目標本数に届かず")\n        sys.exit(1)\n    print("[AutoPoster] All target articles completed successfully.")'),
 ])
 print('OK')
-import pathlib as _p
-_f=_p.Path('auto_poster.py'); _s=_f.read_text(encoding='utf-8')
-_s=_s.replace('\n_dai_posted += 1\nif _dai_posted >= target_articles_in_run:\n    break', '\n        _dai_posted += 1\n        if _dai_posted >= target_articles_in_run:\n            break')
-_f.write_text(_s,encoding='utf-8')
