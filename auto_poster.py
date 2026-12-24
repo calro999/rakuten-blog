@@ -27,7 +27,7 @@ DAILY_MAX_PUBLIC_POSTS = min(13, int(os.environ.get('DAILY_MAX_POSTS', '15')))
 MIN_POST_INTERVAL_SEC = 1800
 POST_JITTER_MAX_SEC = 600
 # dai gap21 guard 20261225
-if os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch':
+if os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch' and os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch':
     import datetime as _dt
     _now=_dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9)))
     _slots=[(0,30),(2,0),(3,30),(5,0),(6,30),(8,0),(9,0),(11,0),(14,0),(16,0),(18,0),(20,0),(22,0)]

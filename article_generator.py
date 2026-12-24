@@ -1510,10 +1510,10 @@ def _dai_repair_title(title, reason):
     t=_dai_re.sub(r"(の|な|で|に|を)、","、",t)
     t=_dai_re.sub(r"[、・]{2,}","、",t).strip(" 、・")
     return t if len(t)>=18 else title
-def _dai_review(self,title,html,item,price_str):
+def _dai_review(self,title,html,item,price_str,posted_cache=None):
     buf=_dai_io.StringIO()
     with _dai_ctx.redirect_stdout(buf):
-        ok=self.final_review(title,html,item,price_str)
+        ok=self.final_review(title,price_str,html,item=item,posted_cache=posted_cache)
     out=buf.getvalue(); print(out,end="")
     reason=""
     for line in out.splitlines():
@@ -1522,15 +1522,15 @@ def _dai_review(self,title,html,item,price_str):
 def _dai_verified(self,item,image_urls,affiliate_url,posted_cache=None,max_retries=3):
     deadline=_dai_time.monotonic()+16*60
     attempts=max(8,int(max_retries or 3)+5)
-    price_str=str(item.get("price") or "")
+    _pm=_dai_re.search(r"[0-9,]+",str(item.get("price") or "")); price_str=(_pm.group(0)+"円") if _pm else ""
     cur=dict(item); title=""; html=None; reason=""
     for attempt in range(1,attempts+1):
         try:
             if html is None:
                 print(f"[RepairLoop] attempt {attempt}/{attempts} 生成")
-                title,html=self.build_full_featured_article(cur,image_urls,affiliate_url,posted_cache)
-                title,html=self.root_fix(title,html,cur)
-            ok,reason=_dai_review(self,title,html,cur,price_str)
+                title=self.generate_blog_title(cur); html=self.build_full_featured_article(cur,image_urls,affiliate_url)
+                title,html=_root_fix_20261217(title,html,cur,price_str)
+            ok,reason=_dai_review(self,title,html,cur,price_str,posted_cache)
             if ok:
                 print(f"[RepairLoop] attempt {attempt} 合格: {title}")
                 return True,title,html
@@ -1542,7 +1542,7 @@ def _dai_verified(self,item,image_urls,affiliate_url,posted_cache=None,max_retri
             print(f"[RepairLoop] 理由に応じてタイトル修正して再判定: {title} -> {repaired}")
             title=repaired
             try:
-                ok,reason2=_dai_review(self,title,html,cur,price_str)
+                ok,reason2=_dai_review(self,title,html,cur,price_str,posted_cache)
                 if ok: return True,title,html
                 reason=reason2 or reason
             except Exception as e:
