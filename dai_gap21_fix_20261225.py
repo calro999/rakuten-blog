@@ -1,24 +1,19 @@
 import pathlib
 qp=pathlib.Path('quality_gate_20261217.py'); q=qp.read_text()
-marker='# dai gap21 v7 20261225'
+marker='# dai gap21 v8 20261225'
 if marker not in q:
     q+=chr(10)+marker+chr(10)+'''try:
-    _dai_prev_fix_title_v7=fix_title
-    def fix_title(title,name,item=None,*a,**k):
-        try:
-            t=_dai_prev_fix_title_v7(title,name,item,*a,**k)
-        except TypeError:
-            t=_dai_prev_fix_title_v7(title,name)
-        t=str(t).strip()
-        t=t.replace('、使うほど手放せなくなる便利さが魅力','、手放せなくなる便利さ')
-        if len(t)>38:
-            t=t[:38].rstrip('、')
-        if len(t)<30:
-            t=t.rstrip('！!')+'、手放せなくなる便利さ'
-        return t[:38]
+    _dai_prev_category_of_v8=category_of
+    def category_of(name):
+        n=str(name or '')
+        nouns=['サイドテーブル','ナイトテーブル','コーヒーテーブル','ダイニングテーブル','テーブル','チェア','ソファ','ベッド','マットレス','ラグ','カーテン','収納ボックス','収納ラック','棚','デスク','クローゼット','タンス','鏡','照明','ライト','加湿器','除湿機','空気清浄機','掃除機','炊飯器','電子レンジ','トースター','ケトル','フライパン','鍋','包丁','まな板','水筒','タンブラー','マグカップ','ドライヤー','ヘアアイロン','シェーバー','電動歯ブラシ','体重計','血圧計','マッサージ器','ヒーター','扇風機','サーキュレーター','エアコン','冷蔵庫','洗濯機','乾燥機','食洗機','コーヒーメーカー','ミキサー','ブレンダー','ホットプレート','電気圧力鍋','スロークッカー','ヨーグルトメーカー','ホームベーカリー','バッグ','リュック','財布','傘','靴','スニーカー','ジャケット','コート','パジャマ','布団','枕','毛布','タオル','シャンプー','化粧水','美容液','日焼け止め','イヤホン','ヘッドホン','スピーカー','キーボード','マウス','モニター','充電器','モバイルバッテリー','スマートウォッチ','カメラ','三脚','自転車','ベビーカー','チャイルドシート','ペット用品','キャットタワー','犬用ベッド','猫用トイレ','プランター','工具','ドリル','脚立','掃除用品','洗剤','柔軟剤','ゴミ箱','時計','カレンダー','手帳','ノート','ペン']
+        hits=[w for w in nouns if w in n]
+        if hits:
+            return max(hits,key=len)
+        return _dai_prev_category_of_v8(n)
 except Exception:
     pass
 '''
     qp.write_text(q)
-    print('gate v7 title length patched')
-print('RESULT gap21 v7 ok')
+    print('gate v8 category nouns patched')
+print('RESULT gap21 v8 ok')
