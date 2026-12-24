@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""dai 2026-12-25 v4 rakuten title/PR fix"""
+"""dai 2026-12-25 v5 rakuten title/PR fix"""
 import os, re, time, json, html as H, requests
 PATCH = open('dai_patch_snippet_20261225.py', encoding='utf-8').read()
 
@@ -8,8 +8,6 @@ def patch_gate():
     s = open(p, encoding='utf-8').read().split('# === dai 2026-12-25 title/PR rules')[0].rstrip() + '\n'
     open(p, 'w', encoding='utf-8').write(s + PATCH + '\n'); print('PATCHED quality_gate', flush=True)
     import quality_gate_20261217 as q
-    for t in ['【家電】布団乾燥機で冬', '布団に入っても足が冷たい夜に、眠る前のひんやりをやわらげたい']:
-        print('TITLE_TEST', t, q._dai_title_bad(t), '->', q.fix_title(t, {'itemName': '人感センサー 電気毛布 洗える'}), flush=True)
     print('PR_TEST', q._dai_plain(q.fix_html('<p>【PR】広告です。</p><p>魅力1です。魅力2です。魅力3です。続きです。</p>'))[:140], flush=True)
     return q
 
@@ -17,9 +15,9 @@ def scrape():
     out = []; seen = set()
     for pg in range(3):
         url = 'https://plaza.rakuten.co.jp/jack5555/diaryall/' + (f'?PageId={pg}' if pg else '')
-        r = requests.get(url, timeout=30, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36'})
+        r = requests.get(url, timeout=30, headers={'User-Agent': 'Mozilla/5.0'})
         print('SCRAPE_PAGE', pg, r.status_code, len(r.text), flush=True)
-        for date, seq, title in re.findall(r'diary/(\d{8})/(\d+)/"[^>]*>(?:<[^>]+>\s*)*([^<]{3,})', r.text):
+        for date, seq, title in re.findall(r'diary/(\d{8})(\d{4})/"[^>]*>(?:<[^>]+>\s*)*([^<]{3,})', r.text):
             title = H.unescape(title).strip()
             if (date, seq) in seen or title in ('続きを読む', 'コメント'): continue
             seen.add((date, seq)); out.append((date, int(seq), title))
@@ -60,7 +58,7 @@ def main():
     print('BRACKET total', len(bracket), 'travel', sum(is_travel(a[2]) for a in bracket), 'non_travel', sum(not is_travel(a[2]) for a in bracket), flush=True)
     from playwright.sync_api import sync_playwright
     from rakuten_blog_api import RakutenBlogAPI
-    api = RakutenBlogAPI(os.environ.get('RAKUTEN_ID', ''), os.environ.get('RAKUTEN_PASSWORD', ''))
+    api = RakutenBlogAPI('jack5555', os.environ.get('RAKUTEN_BLOG_SESSION_B64', ''))
     session_file = api._prepare_session_file(); targets = []
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=['--no-sandbox'])
