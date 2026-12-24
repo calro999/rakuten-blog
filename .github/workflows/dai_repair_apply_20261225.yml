@@ -1,0 +1,24 @@
+name: dai repair apply 20261225
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Apply repair loop patch
+        run: |
+          python dai_repair_loop_20261225.py
+          python -m py_compile article_generator.py auto_poster.py 2>/dev/null || python -m py_compile article_generator.py article_formatter.py draft_poster.py amazon_hatena_poster.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "dai: 不合格理由ごとに自動修正して合格まで再判定、別候補でも必ず投稿" || echo "no changes"
+          git push
