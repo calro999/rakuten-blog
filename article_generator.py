@@ -1529,7 +1529,7 @@ def _dai_verified(self,item,image_urls,affiliate_url,posted_cache=None,max_retri
             if html is None:
                 print(f"[RepairLoop] attempt {attempt}/{attempts} 生成")
                 title=self.generate_blog_title(cur); html=self.build_full_featured_article(cur,image_urls,affiliate_url)
-                title,html=_root_fix_20261217(title,html,cur,price_str)
+                title,html=self._root_fix_20261217(title,html,cur,price_str)
             ok,reason=_dai_review(self,title,html,cur,price_str,posted_cache)
             if ok:
                 print(f"[RepairLoop] attempt {attempt} 合格: {title}")
