@@ -469,3 +469,20 @@ try:
         return rs
 except Exception:
     pass
+
+# dai gap21 v3 20261225
+try:
+    _dai_prev_gate_reasons_v3=gate_reasons
+    def gate_reasons(title,html,item=None,*a,**k):
+        try:
+            rs=_dai_prev_gate_reasons_v3(title,html,item,*a,**k)
+        except TypeError:
+            rs=_dai_prev_gate_reasons_v3(title,html,item)
+        try:
+            if item is None or not rating_of(item):
+                rs=[r for r in rs if chr(9733) not in str(r)]
+        except Exception:
+            pass
+        return rs
+except Exception:
+    pass
