@@ -27,7 +27,7 @@ DAILY_MAX_PUBLIC_POSTS = min(13, int(os.environ.get('DAILY_MAX_POSTS', '15')))
 MIN_POST_INTERVAL_SEC = 1800
 POST_JITTER_MAX_SEC = 600
 # dai gap21 guard 20261225
-if os.environ.get('GITHUB_ACTIONS')=='true':
+if os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch':
     import datetime as _dt
     _now=_dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9)))
     _slots=[(0,30),(2,0),(3,30),(5,0),(6,30),(8,0),(9,0),(11,0),(14,0),(16,0),(18,0),(20,0),(22,0)]
@@ -700,7 +700,7 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
     )
     print(f"Generated Title: {blog_title}")
     if not _review_ok:
-        print('[FinalReview] NG after 3 attempts: skip posting')
+        print('[FinalReview] 修復ループでもNG: 別候補で再試行します')
         return False
 
     # 1日23件上限チェック ＆ 下書き50件上限判定
@@ -813,7 +813,8 @@ def main():
         target_articles_in_run = 1
 
     attempted_cats = []
-    for art_idx in range(1, target_articles_in_run + 1):
+    _dai_posted = 0
+    for art_idx in range(1, target_articles_in_run * 8 + 1):
         if target_articles_in_run > 1:
             print(f"\n--- Running Article {art_idx}/{target_articles_in_run} for this session ---")
 
@@ -833,14 +834,20 @@ def main():
             print("Draft limit reached (>=50). Exiting gracefully.")
             break
         elif not res:
-            print(f"Article {art_idx} failed to post; exiting with non-zero status.")
-            sys.exit(1)
+            print(f'[AutoPoster] candidate {art_idx} 不合格/失敗 -> 別候補を生成して再試行')
+            continue
+        _dai_posted += 1
+        if _dai_posted >= target_articles_in_run:
+            break
 
         if art_idx < target_articles_in_run:
             wait_sec = random.randint(15, 25)
             print(f"Waiting {wait_sec} seconds before next post in midnight run...")
             time.sleep(wait_sec)
 
+    if _dai_posted < target_articles_in_run:
+        print('[AutoPoster] 全候補で目標本数に届かず')
+        sys.exit(1)
     print("=== Auto Post Process Completed! ===")
 
 

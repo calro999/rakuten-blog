@@ -1498,3 +1498,59 @@ class ArticleGenerator:
         except Exception as e:
             print(f"DEBUG: Pollinations AI failed: {e}")
         return None
+
+# dai-repair-loop-20261225: NG理由ごとに修正して合格まで再判定（ゲート無効化なし・勝ち型本文は合格時は不変）
+import re as _dai_re, time as _dai_time, io as _dai_io, contextlib as _dai_ctx
+_DAI_CLAIMS=["大容量","大画面","高画質","高性能","長時間","大音量","大出力","防水","軽量","コンパクト","静音","速乾","保温","保冷","大判","ワイド","高級","本格","プロ仕様","業務用","大人数","大盛り","特大","超大","大風量","強力","高速","急速","自動","簡単","手軽"]
+def _dai_repair_title(title, reason):
+    t=title or ""
+    words=_dai_re.findall(r"「([^」]{2,30})」", reason or "")+[c for c in _DAI_CLAIMS if c in (reason or "")]
+    for w in words:
+        if w and w in t: t=t.replace(w,"")
+    t=_dai_re.sub(r"(の|な|で|に|を)、","、",t)
+    t=_dai_re.sub(r"[、・]{2,}","、",t).strip(" 、・")
+    return t if len(t)>=18 else title
+def _dai_review(self,title,html,item,price_str):
+    buf=_dai_io.StringIO()
+    with _dai_ctx.redirect_stdout(buf):
+        ok=self.final_review(title,html,item,price_str)
+    out=buf.getvalue(); print(out,end="")
+    reason=""
+    for line in out.splitlines():
+        if "NG" in line: reason=line.strip()
+    return ok,reason
+def _dai_verified(self,item,image_urls,affiliate_url,posted_cache=None,max_retries=3):
+    deadline=_dai_time.monotonic()+16*60
+    attempts=max(8,int(max_retries or 3)+5)
+    price_str=str(item.get("price") or "")
+    cur=dict(item); title=""; html=None; reason=""
+    for attempt in range(1,attempts+1):
+        try:
+            if html is None:
+                print(f"[RepairLoop] attempt {attempt}/{attempts} 生成")
+                title,html=self.build_full_featured_article(cur,image_urls,affiliate_url,posted_cache)
+                title,html=self.root_fix(title,html,cur)
+            ok,reason=_dai_review(self,title,html,cur,price_str)
+            if ok:
+                print(f"[RepairLoop] attempt {attempt} 合格: {title}")
+                return True,title,html
+        except Exception as e:
+            reason=f"生成/判定エラー: {e}"; print(f"[RepairLoop] {reason}")
+        if attempt>=attempts or _dai_time.monotonic()>deadline: break
+        repaired=_dai_repair_title(title,reason)
+        if html is not None and repaired!=title:
+            print(f"[RepairLoop] 理由に応じてタイトル修正して再判定: {title} -> {repaired}")
+            title=repaired
+            try:
+                ok,reason2=_dai_review(self,title,html,cur,price_str)
+                if ok: return True,title,html
+                reason=reason2 or reason
+            except Exception as e:
+                reason=f"再判定エラー: {e}"
+        cur=dict(item)
+        cur["caption"]=((item.get("caption") or "")+f"\n【前回不合格理由・必ず直す】{reason}\n商品情報・本文にない性能・容量・数値・用途をタイトルや見出しで主張しないこと。指摘された語句は使わないこと。価格・評価・レビュー件数は冒頭の結論に書かないこと。")
+        html=None
+        print(f"[RepairLoop] 理由を渡して再生成: {reason[:140]}")
+    print("[RepairLoop] この候補では合格に至らず別候補へ")
+    return False,title,html or ""
+ArticleGenerator.generate_verified_article=_dai_verified
