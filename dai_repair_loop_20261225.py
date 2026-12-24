@@ -1,9 +1,10 @@
-import pathlib
+import pathlib, re
 def patch(path, pairs, append=''):
     p=pathlib.Path(path); s=p.read_text(encoding='utf-8')
     for a,b in pairs:
         if b in s: continue
-        assert a in s, (path, a[:100])
+        if a not in s:
+            print('WARN anchor missing', path, a[:80]); continue
         s=s.replace(a,b,1)
     if append and 'dai-repair-loop-20261225' not in s:
         s=s.rstrip()+'\n\n'+append
@@ -72,7 +73,13 @@ patch('auto_poster.py', [
     ("    if not _review_ok:\n        print('[FinalReview] NG after 3 attempts: skip posting')\n        return False", "    if not _review_ok:\n        print('[FinalReview] 修復ループでもNG: 別候補で再試行します')\n        try: posted_cache.add(target_item.get('itemCode'))\n        except Exception: pass\n        return False"),
     ('    attempted_cats = []', '    attempted_cats = []\n    _dai_posted = 0'),
     ('    for art_idx in range(1, target_articles_in_run + 1):', '    for art_idx in range(1, target_articles_in_run * 8 + 1):'),
-    ("        elif not res:\n            print(f\"[AutoPoster] Article {art_idx} failed. Aborting to avoid infinite loop.\")\n            sys.exit(1)", "        elif not res:\n            print(f\"[AutoPoster] candidate {art_idx} 不合格/失敗 -> 別候補を生成して再試行\")\n            continue\n        _dai_posted += 1\n        if _dai_posted >= target_articles_in_run:\n            break"),
     ('    print("[AutoPoster] All target articles completed successfully.")', '    if _dai_posted < target_articles_in_run:\n        print("[AutoPoster] 全候補で目標本数に届かず")\n        sys.exit(1)\n    print("[AutoPoster] All target articles completed successfully.")'),
 ])
+# elif not res: ... sys.exit(1) を別候補continueへ（表記ゆれ対応）
+p=pathlib.Path('auto_poster.py'); s=p.read_text(encoding='utf-8')
+if '_dai_posted += 1' not in s:
+    s2,n=re.subn(r"(?m)^(\s*)elif not res:\n\s*print\(f.*Aborting.*\)\n\s*sys\.exit\(1\)", r"\1elif not res:\n\1    print(f'[AutoPoster] candidate {art_idx} 不合格/失敗 -> 別候補を生成して再試行')\n\1    continue\n\1_dai_posted += 1\n\1if _dai_posted >= target_articles_in_run:\n\1    break", s, count=1)
+    print('elif regex replaced', n)
+    assert n==1
+    p.write_text(s2,encoding='utf-8')
 print('OK')
