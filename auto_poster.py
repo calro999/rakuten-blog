@@ -34,7 +34,7 @@ if os.environ.get('GITHUB_ACTIONS')=='true':
     if _now.date().isoformat()=='2026-12-25':
         _slots.append((12,30))
     _mins=_now.hour*60+_now.minute
-    if not any(0<=_mins-(h*60+m)<=29 for h,m in _slots):
+    if not any(0<=_mins-(h*60+m)<=59 for h,m in _slots):
         print('dai gap21: outside gap slot', _now, 'skip')
         raise SystemExit(0)
     print('dai gap21: gap slot ok', _now)
