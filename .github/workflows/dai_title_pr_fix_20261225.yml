@@ -8,7 +8,7 @@ permissions:
   contents: write
 jobs:
   fix:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt playwright && playwright install --with-deps chromium
-      - name: Run title/PR fix
+      - name: Run title/PR fix v2
         env:
           RAKUTEN_ID: ${{ secrets.RAKUTEN_ID }}
           RAKUTEN_PASSWORD: ${{ secrets.RAKUTEN_PASSWORD }}
