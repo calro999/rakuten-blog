@@ -1,12 +1,20 @@
 # -*- coding: utf-8 -*-
-"""dai 2026-12-25 v5 rakuten title/PR fix"""
+"""dai 2026-12-25 v6 rakuten title/PR fix"""
 import os, re, time, json, html as H, requests
 PATCH = open('dai_patch_snippet_20261225.py', encoding='utf-8').read()
+OVERRIDE = '''
+_DAI_NOUN += 'エフェクター ワウペダル 体組成計 給餌器 スーツケース 食洗機 ドライブレコーダー シェーバー プロジェクター スマートロック 除雪機 ラベルライター ホットサンドメーカー リンサークリーナー 見守りカメラ 高圧洗浄機 電熱ベスト モニターアーム シーリングライト スマートスピーカー ゲームコントローラー 電動ドライバー 真空パック機 餅つき機 ホームベーカリー 電気ポット 毛玉取り器 宅配ボックス 空気入れ 衣類乾燥機'.split()
+_dai_prev_bad = _dai_title_bad
+def _dai_title_bad(t):
+    b = _dai_prev_bad(t)
+    if any(x in str(t) for x in ('暮らしの道具','使いやすさにこだわった','毎日の使い心地がぐっと変わる理由','使って実感する便利さとは','暮らしが整う','面倒が減る！','毎日の負担を軽くする','ここで差がつく')): b.append('generic_template')
+    return b
+'''
 
 def patch_gate():
     p = 'quality_gate_20261217.py'
     s = open(p, encoding='utf-8').read().split('# === dai 2026-12-25 title/PR rules')[0].rstrip() + '\n'
-    open(p, 'w', encoding='utf-8').write(s + PATCH + '\n'); print('PATCHED quality_gate', flush=True)
+    open(p, 'w', encoding='utf-8').write(s + PATCH + OVERRIDE + '\n'); print('PATCHED quality_gate', flush=True)
     import quality_gate_20261217 as q
     print('PR_TEST', q._dai_plain(q.fix_html('<p>【PR】広告です。</p><p>魅力1です。魅力2です。魅力3です。続きです。</p>'))[:140], flush=True)
     return q
@@ -30,25 +38,24 @@ def is_travel(title):
 def gemini_titles(q, items):
     key = os.environ.get('GEMINI_API_KEY', '')
     if not key or not items: return {}
-    try:
-        models = requests.get('https://generativelanguage.googleapis.com/v1beta/models', params={'key': key}, timeout=30).json().get('models', [])
-        names = [m['name'] for m in models if 'flash' in m['name'] and 'generateContent' in m.get('supportedGenerationMethods', [])]
-        model = sorted(names, key=len)[0] if names else 'models/gemini-2.0-flash'
-    except Exception: model = 'models/gemini-2.0-flash'
     result = {}
     for i in range(0, len(items), 8):
         chunk = items[i:i+8]
         lines = [f"{j}. 旧タイトル:{it['title']}\n本文冒頭:{q._dai_plain(it['body'])[:700]}" for j, it in enumerate(chunk)]
-        prompt = ('ブログ記事タイトルを各1つ作り、JSON配列の文字列だけ返してください。条件:22〜38字。商品カテゴリ名を必ず入れ、特徴と魅力が分かる独自キャッチにする。毎回切り口を変えクリックしたくなる表現。禁止:【】接頭辞、末尾の季節語(冬/春/夏/秋)、商品名・ブランド・型番・価格・モール名、抽象的すぎる表現、本文にない性能の断定。\n' + '\n\n'.join(lines))
-        try:
-            r = requests.post(f'https://generativelanguage.googleapis.com/v1beta/{model}:generateContent', params={'key': key}, json={'contents': [{'parts': [{'text': prompt}]}], 'generationConfig': {'temperature': 0.9}}, timeout=90)
-            txt = r.json()['candidates'][0]['content']['parts'][0]['text']
-            arr = json.loads(re.search(r'\[.*\]', txt, re.S).group(0))
-            for j, t in enumerate(arr[:len(chunk)]):
-                t = str(t).strip().strip('"')
-                if not q._dai_title_bad(t): result[chunk[j]['key']] = t
-                else: print('GEMINI rejected', t, q._dai_title_bad(t), flush=True)
-        except Exception as e: print('GEMINI err', e, flush=True)
+        prompt = ('ブログ記事タイトルを各1つ作り、JSON配列の文字列だけ返してください。条件:22〜38字。商品カテゴリ名を必ず入れ、本文から分かる特徴と魅力が伝わる独自キャッチにする。毎回切り口を変えクリックしたくなる表現。禁止:【】接頭辞、末尾の季節語(冬/春/夏/秋)、商品名・ブランド・型番・価格・モール名、抽象的すぎる表現、定型句、本文にない性能の断定。\n' + '\n\n'.join(lines))
+        for model in ('models/gemini-2.5-flash', 'models/gemini-2.0-flash-001', 'models/gemini-2.0-flash'):
+            try:
+                r = requests.post(f'https://generativelanguage.googleapis.com/v1beta/{model}:generateContent', params={'key': key}, json={'contents': [{'parts': [{'text': prompt}]}], 'generationConfig': {'temperature': 0.9}}, timeout=90)
+                if r.status_code != 200:
+                    print('GEMINI http', model, r.status_code, r.text[:300], flush=True); continue
+                txt = r.json()['candidates'][0]['content']['parts'][0]['text']
+                arr = json.loads(re.search(r'\[.*\]', txt, re.S).group(0))
+                for j, t in enumerate(arr[:len(chunk)]):
+                    t = str(t).strip().strip('"')
+                    if not q._dai_title_bad(t): result[chunk[j]['key']] = t
+                    else: print('GEMINI rejected', t, q._dai_title_bad(t), flush=True)
+                break
+            except Exception as e: print('GEMINI err', model, e, flush=True)
     print('GEMINI ok', len(result), '/', len(items), flush=True)
     return result
 
@@ -86,8 +93,8 @@ def main():
         for t in targets:
             new_title = t['title']
             if t['bad']:
-                new_title = new_titles.get(t['key']) or q.fix_title(t['title'], {'itemName': t['title'] + ' ' + q._dai_plain(t['body'])[:500]})
-                if new_title in used: new_title = q._dai_build_title({'itemName': t['title'] + ' ' + q._dai_plain(t['body'])[:500]}, t['key'])
+                new_title = new_titles.get(t['key']) or q.fix_title(t['title'], {'itemName': t['title'] + ' ' + q._dai_plain(t['body'])[:300]})
+                if new_title in used: new_title = q._dai_build_title({'itemName': t['title'] + ' ' + q._dai_plain(t['body'])[:300]}, t['key'])
                 used.add(new_title)
             new_body = q._dai_move_pr(t['body']) if t['pr_top'] else t['body']
             if new_title == t['title'] and new_body == t['body']: continue
