@@ -3,10 +3,10 @@
   "furniture_storage",
   "cooking_nabe",
   "heating_desk",
-  "cooking_grill",
   "lifestyle_gadgets",
   "blanket_wearable",
   "blanket_electric",
   "furniture_table",
-  "heating_room"
+  "heating_room",
+  "cooking_grill"
 ]
