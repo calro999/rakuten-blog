@@ -1,0 +1,33 @@
+name: dai fix 20261226
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: patch generation only
+        run: |
+          cat > /tmp/p.py <<'PY'
+          import re
+          p='auto_poster.py'; s=open(p,encoding='utf-8').read(); o=s
+          s=s.replace('print("Draft limit reached (50). Stopping.")\n                break','print("Draft limit reached (50). Stopping.")\n                _dai_limit_reached=True\n                break')
+          s=s.replace('if _dai_posted < target_articles_in_run:','if _dai_posted < target_articles_in_run and not locals().get("_dai_limit_reached") and _dai_posted == 0:')
+          if s!=o: open(p,'w',encoding='utf-8').write(s); print('auto_poster patched')
+          else: print('auto_poster NOCHANGE')
+          # title head-cut guard: never return title starting with particle
+          p='article_generator.py'; s=open(p,encoding='utf-8').read()
+          if 'dai20261226 title guard' not in s:
+              s=s.replace("if len(title.strip()) > 35", "title=title.strip().lstrip('のをにがとではも、')  # dai20261226 title guard\n        if len(title.strip()) > 35",1)
+              open(p,'w',encoding='utf-8').write(s); print('generator patched')
+          PY
+          python3 /tmp/p.py
+          python3 -m py_compile auto_poster.py article_generator.py && echo COMPILE_OK
+      - name: commit
+        run: |
+          git config user.name dai-fix; git config user.email dai-fix@users.noreply.github.com
+          git add -A; git diff --cached --stat
+          git commit -m "dai: 上限到達時は正常終了しタイトル頭切りを防止" || echo nochange
+          git push
