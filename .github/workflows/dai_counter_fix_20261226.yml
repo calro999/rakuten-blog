@@ -19,9 +19,10 @@ jobs:
           from datetime import datetime, timezone, timedelta
           p = Path('batch_runner.py')
           s = p.read_text(encoding='utf-8')
-          s2, n = re.subn(r'^(\s*)increment_today_post_count\(\)\s*$', r'\1# counter: rakuten_blog_api.post() record_post() is the sole increment (20261226 double-count fix)', s, flags=re.M)
-          print('removed increment calls:', n)
-          assert n >= 1 or 'sole increment' in s
+          assert 'get_today_post_count' in s
+          s2, n = re.subn(r'increment_today_post_count\(\)', 'get_today_post_count()', s)
+          print('replaced increment calls:', n)
+          assert n >= 1
           p.write_text(s2, encoding='utf-8')
           dpath = Path('daily_posts.json')
           d = json.loads(dpath.read_text(encoding='utf-8')) if dpath.exists() else {}
