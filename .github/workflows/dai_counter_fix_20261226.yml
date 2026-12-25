@@ -1,0 +1,49 @@
+name: dai counter fix 20261226
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Remove double counter increment and repair today count
+        run: |
+          python - <<'PY'
+          import json, re
+          from pathlib import Path
+          from datetime import datetime, timezone, timedelta
+          p = Path('batch_runner.py')
+          s = p.read_text(encoding='utf-8')
+          s2, n = re.subn(r'^(\s*)increment_today_post_count\(\)\s*$', r'\1# counter: rakuten_blog_api.post() record_post() is the sole increment (20261226 double-count fix)', s, flags=re.M)
+          print('removed increment calls:', n)
+          assert n >= 1 or 'sole increment' in s
+          p.write_text(s2, encoding='utf-8')
+          dpath = Path('daily_posts.json')
+          d = json.loads(dpath.read_text(encoding='utf-8')) if dpath.exists() else {}
+          today = datetime.now(timezone(timedelta(hours=9))).date().isoformat()
+          print('daily_posts before:', d, 'today:', today)
+          if d.get('date') == today and int(d.get('count', 0)) >= 24:
+              d['count'] = int(d['count']) // 2
+              dpath.write_text(json.dumps(d, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          print('daily_posts after:', d)
+          assert 'increment_today_post_count()' not in p.read_text(encoding='utf-8')
+          if d.get('date') == today:
+              assert int(d.get('count', 0)) < 23, d
+          print('::notice::counter repaired count=' + str(d.get('count')) + ' date=' + str(d.get('date')))
+          PY
+          python -m py_compile batch_runner.py rakuten_blog_api.py auto_poster.py post_guard.py
+      - name: Commit fix
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add batch_runner.py daily_posts.json
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "fix: 楽天件数カウンタ二重加算を解消し本日分を実件数へ補正 (dai 20261226)"
+          git pull --rebase origin main
+          git push origin main
