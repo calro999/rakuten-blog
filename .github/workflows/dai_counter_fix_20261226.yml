@@ -46,5 +46,5 @@ jobs:
           git diff --cached --stat
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git commit -m "fix: 楽天件数カウンタ二重加算を解消し本日分を実件数へ補正 (dai 20261226)"
-          git pull --rebase origin main
+          git pull --rebase --autostash origin main
           git push origin main
