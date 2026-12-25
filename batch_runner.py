@@ -205,7 +205,7 @@ def run_batch():
                     pass  # interval enforced by post_guard (30min+ jitter) in post_entry
                 used_titles.append(blog_title)
                 if blog_api.last_post_type == "publish":
-                    new_count = increment_today_post_count()
+                    new_count = get_today_post_count()
                     print(f"📈 Total public posts today updated to: {new_count}/{DAILY_MAX_PUBLIC_POSTS}")
                 else:
                     print(f"📝 Article safely saved as draft (Total public posts today remains: {get_today_post_count()})")
