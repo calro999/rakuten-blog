@@ -23,21 +23,7 @@ CACHE_FILE = "posted_cache.txt"
 RECENT_CATEGORIES_FILE = "recent_categories.json"
 RECENT_KEYWORDS_FILE = "recent_keywords.json"
 DAILY_POSTS_FILE = "daily_posts.json"
-DAILY_MAX_PUBLIC_POSTS = min(13, int(os.environ.get('DAILY_MAX_POSTS', '15')))
-MIN_POST_INTERVAL_SEC = 1800
-POST_JITTER_MAX_SEC = 600
-# dai gap21 guard 20261225
-if os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch' and os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch' and os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch':
-    import datetime as _dt
-    _now=_dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9)))
-    _slots=[(0,30),(2,0),(3,30),(5,0),(6,30),(8,0),(9,0),(11,0),(14,0),(16,0),(18,0),(20,0),(22,0)]
-    if _now.date().isoformat()=='2026-12-25':
-        _slots.append((12,30))
-    _mins=_now.hour*60+_now.minute
-    if not any(0<=_mins-(h*60+m)<=59 for h,m in _slots):
-        print('dai gap21: outside gap slot', _now, 'skip')
-        raise SystemExit(0)
-    print('dai gap21: gap slot ok', _now)
+DAILY_MAX_PUBLIC_POSTS = 23
 
 # 高需要・高成約率 厳選11カテゴリー（1日23件の中で同じジャンルが重ならないよう細分化＆幅拡大）
 EXPANDED_CATEGORIES = {
@@ -233,7 +219,7 @@ def generate_diverse_keyword(excluded_categories: list = None) -> tuple:
     全11カテゴリーを順番に散らしながら最適なジャンルとキーワードを選定する。
     戻り値: (category_id, keyword)
     """
-    all_categories = [c for c in EXPANDED_CATEGORIES.keys() if not c.startswith('furusato')]
+    all_categories = list(EXPANDED_CATEGORIES.keys())
     recent_cats = load_json_history(RECENT_CATEGORIES_FILE)
     
     # 直近9件のカテゴリーを除外対象とする（ほぼ全ジャンルを1周するまで同じジャンルを出さない）
@@ -690,18 +676,19 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
         "search_keyword": keyword
     }
     
-    _price = str(target_item.get('price', '')).strip()
-    _review_ok, blog_title, article_content = article_gen.generate_verified_article(
+    article_content = article_gen.build_full_featured_article(
         item=generator_input_item,
         image_urls=highres_images,
-        affiliate_url=affiliate_url,
-        posted_cache=posted_cache if 'posted_cache' in locals() else None,
-        max_retries=3
+        affiliate_url=affiliate_url
     )
+    time.sleep(2)
+    blog_title = article_gen.generate_blog_title(generator_input_item)
+    # 公開前タイトル最終チェック（ぶつ切れ・文字数超過の防止）
+    checked_title = article_gen.validate_and_fix_title(blog_title, clean_title)
+    if checked_title != blog_title:
+        print(f"🔧 Title adjusted before publish: '{blog_title}' -> '{checked_title}'")
+        blog_title = checked_title
     print(f"Generated Title: {blog_title}")
-    if not _review_ok:
-        print('[FinalReview] 修復ループでもNG: 別候補で再試行します')
-        return False
 
     # 1日23件上限チェック ＆ 下書き50件上限判定
     today_posts = get_today_post_count()
@@ -734,18 +721,6 @@ def post_single_article(rakuten_app_id: str, rakuten_access_key: str, rakuten_af
         genre_id=theme_genre_id,
         allow_publish_fallback=allow_publish_fallback
     )
-    if not success:
-        print("Post failed; retrying once with strict Rakuten sanitization...")
-        sanitized_content = blog_api._sanitize_for_rakuten(article_content, strict=True)
-        success = blog_api.post_entry(
-            title=blog_title,
-            html_content=sanitized_content,
-            post_mode=post_mode,
-            category_name=cat_label,
-            theme_keyword=keyword,
-            genre_id=theme_genre_id,
-            allow_publish_fallback=allow_publish_fallback
-        )
 
     if success:
         print("Successfully posted/saved to Rakuten Blog!")
@@ -813,8 +788,7 @@ def main():
         target_articles_in_run = 1
 
     attempted_cats = []
-    _dai_posted = 0
-    for art_idx in range(1, target_articles_in_run * 8 + 1):
+    for art_idx in range(1, target_articles_in_run + 1):
         if target_articles_in_run > 1:
             print(f"\n--- Running Article {art_idx}/{target_articles_in_run} for this session ---")
 
@@ -833,37 +807,15 @@ def main():
         if res == "DRAFT_LIMIT_REACHED":
             print("Draft limit reached (>=50). Exiting gracefully.")
             break
-        elif not res:
-            print(f'[AutoPoster] candidate {art_idx} 不合格/失敗 -> 別候補を生成して再試行')
-            continue
-        _dai_posted += 1
-        if _dai_posted >= target_articles_in_run:
-            break
+        elif not res and art_idx == 1:
+            sys.exit(1)
 
         if art_idx < target_articles_in_run:
             wait_sec = random.randint(15, 25)
             print(f"Waiting {wait_sec} seconds before next post in midnight run...")
             time.sleep(wait_sec)
 
-    if _dai_posted < target_articles_in_run and not locals().get("_dai_limit_reached") and _dai_posted == 0:
-        print('[AutoPoster] 全候補で目標本数に届かず')
-        sys.exit(1)
     print("=== Auto Post Process Completed! ===")
-
-
-# dai_fix4_extract
-try:
-    _orig_extract4=extract_rakuten_highres_images
-    def extract_rakuten_highres_images(*a,**k):
-        import urllib.parse as _up,html as _h
-        out=[]
-        for u in (_orig_extract4(*a,**k) or []):
-            if isinstance(u,str) and 'hbb.afl.rakuten.co.jp' in u:
-                q=_up.parse_qs(_up.urlparse(_h.unescape(u)).query);u=(q.get('pc') or [u])[0]
-            if u not in out:out.append(u)
-        return out
-except Exception:
-    pass
 
 if __name__ == "__main__":
     main()
