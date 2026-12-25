@@ -1,0 +1,25 @@
+name: dai restore 20261213
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: restore generation to Dec13
+        run: |
+          git log -1 --format='%H %ci %s' cdab0ff
+          git diff --stat cdab0ff HEAD -- article_generator.py auto_poster.py || true
+          git checkout cdab0ff -- article_generator.py auto_poster.py
+          python3 -m py_compile article_generator.py auto_poster.py && echo COMPILE_OK
+          git diff --cached --stat
+      - name: commit
+        run: |
+          git config user.name dai-fix; git config user.email dai-fix@users.noreply.github.com
+          git add article_generator.py auto_poster.py
+          git commit -m "dai: 楽天生成を12/13頃の形式へ復元（予約・トラベル除く）" || echo nochange
+          git push
