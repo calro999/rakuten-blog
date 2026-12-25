@@ -17,13 +17,15 @@ jobs:
           import json, re
           from pathlib import Path
           from datetime import datetime, timezone, timedelta
-          p = Path('batch_runner.py')
-          s = p.read_text(encoding='utf-8')
-          assert 'get_today_post_count' in s
-          s2, n = re.subn(r'increment_today_post_count\(\)', 'get_today_post_count()', s)
-          print('replaced increment calls:', n)
-          assert n >= 1
-          p.write_text(s2, encoding='utf-8')
+          for fname in ('batch_runner.py', 'auto_poster.py'):
+              p = Path(fname)
+              s = p.read_text(encoding='utf-8')
+              assert 'get_today_post_count' in s, fname
+              s2, n = re.subn(r'=\s*increment_today_post_count\(\)', '= get_today_post_count()', s)
+              print(fname, 'replaced increment calls:', n)
+              p.write_text(s2, encoding='utf-8')
+              assert '= increment_today_post_count()' not in s2, fname
+              assert '=increment_today_post_count()' not in s2, fname
           dpath = Path('daily_posts.json')
           d = json.loads(dpath.read_text(encoding='utf-8')) if dpath.exists() else {}
           today = datetime.now(timezone(timedelta(hours=9))).date().isoformat()
@@ -32,7 +34,6 @@ jobs:
               d['count'] = int(d['count']) // 2
               dpath.write_text(json.dumps(d, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
           print('daily_posts after:', d)
-          assert 'increment_today_post_count()' not in p.read_text(encoding='utf-8')
           if d.get('date') == today:
               assert int(d.get('count', 0)) < 23, d
           print('::notice::counter repaired count=' + str(d.get('count')) + ' date=' + str(d.get('date')))
@@ -42,7 +43,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add batch_runner.py daily_posts.json
+          git add batch_runner.py auto_poster.py daily_posts.json
           git diff --cached --stat
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git commit -m "fix: 楽天件数カウンタ二重加算を解消し本日分を実件数へ補正 (dai 20261226)"
