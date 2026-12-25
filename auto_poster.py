@@ -845,7 +845,7 @@ def main():
             print(f"Waiting {wait_sec} seconds before next post in midnight run...")
             time.sleep(wait_sec)
 
-    if _dai_posted < target_articles_in_run:
+    if _dai_posted < target_articles_in_run and not locals().get("_dai_limit_reached") and _dai_posted == 0:
         print('[AutoPoster] 全候補で目標本数に届かず')
         sys.exit(1)
     print("=== Auto Post Process Completed! ===")

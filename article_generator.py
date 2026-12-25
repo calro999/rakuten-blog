@@ -1112,6 +1112,7 @@ class ArticleGenerator:
         if re.search(r'【[^】]*】|^\d{1,2}月', title.strip()):
             print(f"[FinalReview] NG: title contains bracketed tag or month prefix '{title}'")
             return False
+        title=title.strip().lstrip('のをにがとではも、')  # dai20261226 title guard
         if len(title.strip()) > 35 or re.search(r'[のをにがとではも、]$', title.strip()):
             print(f"[FinalReview] NG: title too long or truncated '{title}' ({len(title.strip())} chars)")
             return False
