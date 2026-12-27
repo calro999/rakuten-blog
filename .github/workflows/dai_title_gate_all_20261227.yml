@@ -1,0 +1,135 @@
+name: dai title gate all flows 20261227
+'on':
+  push:
+    paths: ['.github/workflows/dai_title_gate_all_20261227.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: connect title gate to non-quality-gate flows
+        run: |
+          python3 - <<'PY'
+          import os, re, glob
+          EXT = r'''
+          # --- v4 all-flows gate: comparison/separate generation flows too ---
+          try:
+              CATS = list(CATS) + [c for c in ('電動除雪機','除雪機','電熱ベスト','羽毛布団','ゲームコントローラー','レバーレスコントローラー','トラックボール','電気スリッパ','ペット用給水器','枕') if c not in CATS]
+              FEATS = list(FEATS) + [f for f in ('手押し型','除雪幅','コード式','電動','物理ボタン','ホットスワップ') if f not in FEATS]
+              BRANDS = tuple(BRANDS) + tuple(b for b in ('ハイガー',) if b not in BRANDS)
+              BANNED = tuple(BANNED) + tuple(b for b in ('ランキング','おすすめ比較','徹底比較') if b not in BANNED)
+              NEEDS.update({'除雪機':'駐車場の雪かきを楽にしたい家庭に','電動除雪機':'駐車場の雪かきを楽にしたい家庭に','電熱ベスト':'寒い日の外出や作業に','枕':'眠りの質を上げたい人に'})
+          except Exception:
+              pass
+          _orig_install_v4 = install
+          def install(g):
+              if g.get('_dai_title_gate_all_v4'):
+                  return
+              g['_dai_title_gate_all_v4'] = True
+              _orig_install_v4(g)
+              import re as _re
+              def _jp(s):
+                  return isinstance(s, str) and bool(_re.search(r'[\u3040-\u30ff\u4e00-\u9fff]', s))
+              for _name, _fn in list(g.items()):
+                  if not callable(_fn) or isinstance(_fn, type) or getattr(_fn, '_dai_wrapped_v4', False):
+                      continue
+                  _ln = _name.lower()
+                  if any(x in _ln for x in ('reservation','travel','yoyaku','bluesky','tweet','sns')):
+                      continue
+                  _is_title = 'title' in _ln and any(v in _ln for v in ('generate','build','make','create','catch','seo')) and _name not in ('build_title','fix_title','seo_build_title')
+                  _is_post = any(k in _ln for k in ('post','publish','upload','create_entry','update_entry','edit_entry','submit_entry','create_post','new_entry'))
+                  if not (_is_title or _is_post):
+                      continue
+                  def _wrap(_fn=_fn, _is_title=_is_title):
+                      def _inner(*args, **kwargs):
+                          if _is_title:
+                              _r = _fn(*args, **kwargs)
+                              if isinstance(_r, str) and _r:
+                                  return fix_title(_r, _r, *args, **kwargs)
+                              if isinstance(_r, dict) and 'title' in _r:
+                                  _r = dict(_r); _r['title'] = fix_title(_r['title'], _r, *args, **kwargs)
+                              return _r
+                          args = list(args); kwargs = dict(kwargs)
+                          _body = max([a for a in args if isinstance(a, str)] + [v for v in kwargs.values() if isinstance(v, str)] + [''], key=len)
+                          if _jp(kwargs.get('title')):
+                              kwargs['title'] = fix_title(kwargs['title'], kwargs['title'], _body)
+                          elif args and isinstance(args[0], dict) and _jp(args[0].get('title')):
+                              _d = dict(args[0]); _d['title'] = fix_title(_d['title'], _d, _body); args[0] = _d
+                          else:
+                              for _i, _a in enumerate(args):
+                                  if _jp(_a) and 8 <= len(_a) <= 80 and not _a.startswith('http'):
+                                      args[_i] = fix_title(_a, _a, _body); break
+                          return _fn(*args, **kwargs)
+                      _inner._dai_wrapped_v4 = True
+                      return _inner
+                  g[_name] = _wrap()
+          '''
+          ts = 'title_seo_20261227.py'
+          s = open(ts, encoding='utf-8').read()
+          if '_dai_title_gate_all_v4' not in s:
+              open(ts, 'w', encoding='utf-8').write(s.rstrip() + '\n' + EXT)
+              print('extended', ts)
+          HOOK = "\n# dai title gate all flows 20261227 (comparison etc; reservation/travel excluded)\ntry:\n    import os as _dai_os, sys as _dai_sys\n    _dai_sys.path.insert(0, _dai_os.path.dirname(_dai_os.path.abspath(__file__)) or '.')\n    _dai_sys.path.insert(0, _dai_os.getcwd())\n    import title_seo_20261227 as _dai_ts_all\n    _dai_ts_all.install(globals())\nexcept Exception:\n    pass\n"
+          targets = set()
+          for wf in glob.glob('.github/workflows/*.yml'):
+              bn = os.path.basename(wf).lower()
+              if bn.startswith('dai_') or any(x in bn for x in ('reservation','travel','yoyaku')):
+                  continue
+              txt = open(wf, encoding='utf-8', errors='ignore').read()
+              for m in re.findall(r'python3?\s+(?:-u\s+)?([\w./-]+\.py)', txt):
+                  targets.add(m.lstrip('./'))
+          for f in glob.glob('*.py'):
+              txt = open(f, encoding='utf-8', errors='ignore').read()
+              if re.search(r'^def\s+\w*(title|post|publish)\w*\s*\(', txt, re.M) and ('hatena' in txt.lower() or 'title' in txt.lower()):
+                  targets.add(f)
+          skip = re.compile(r'^(dai_|fix\d|apply_|audit|verify|test_)')
+          for f in sorted(targets):
+              bn = os.path.basename(f).lower()
+              if not os.path.exists(f) or bn in ('title_seo_20261227.py','quality_gate.py') or skip.match(bn) or any(x in bn for x in ('reservation','travel','yoyaku')):
+                  print('skip', f); continue
+              txt = open(f, encoding='utf-8', errors='ignore').read()
+              if 'title_seo_20261227' in txt or 'quality_gate' in txt:
+                  print('already gated', f); continue
+              m = re.search(r'^if __name__\s*==', txt, re.M)
+              new = (txt[:m.start()] + HOOK + '\n' + txt[m.start():]) if m else (txt.rstrip() + '\n' + HOOK)
+              try:
+                  compile(new, f, 'exec')
+              except Exception as e:
+                  print('compile NG skip', f, e); continue
+              open(f, 'w', encoding='utf-8').write(new)
+              print('patched', f)
+          PY
+      - name: verify gate
+        run: |
+          python3 - <<'PY'
+          import title_seo_20261227 as ts
+          old = '家庭用電動除雪機は買い？ハイガーHG-K1650・SNE402など4種の価格・仕様・注意点ランキング'
+          body = '家庭用 電動除雪機 除雪幅50cm 手押し型 コード式 駐車場 雪かき'
+          new = ts.fix_title(old, old, body)
+          print('snow:', new, len(new))
+          assert 24 <= len(new) <= 42 and '除雪機' in new and 'ハイガー' not in new and 'ランキング' not in new and not ts.MODEL_RE.search(new), new
+          cap = {}
+          def post_article(title, body): cap['t'] = title
+          def make_comparison_title(): return old
+          g = {'post_article': post_article, 'make_comparison_title': make_comparison_title, '__name__': 'sim'}
+          ts.install(g)
+          t = g['make_comparison_title'](); print('comparison title:', t)
+          assert 'ランキング' not in t and 'ハイガー' not in t and 24 <= len(t) <= 42, t
+          g['post_article'](old, body); print('posted title:', cap['t'])
+          assert 'ランキング' not in cap['t'] and 'ハイガー' not in cap['t'], cap
+          print('title gate all flows OK')
+          PY
+      - name: commit
+        run: |
+          git config user.name dai-title-gate
+          git config user.email dai-title-gate@example.com
+          git add -A -- ':!__pycache__'
+          git diff --cached --stat
+          git diff --cached --quiet || git commit -m 'dai: connect title SEO gate to all generation flows incl comparison 20261227'
+          git push
