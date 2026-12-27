@@ -365,7 +365,7 @@ class ArticleGenerator:
         else:
             titles = [
                 f"毎日の暮らしのちょっとした不便を解消！一度使うと手放せなくなる{clean_title}",
-                f"シンプルで機能的だから飽きずに長く愛用できる！注目の実力派{clean_title}"
+                f"シンプルで機能的だから飽きずに長く愛用できる！注目の特徴派{clean_title}"
             ]
         return random.choice(titles)[:42]
 

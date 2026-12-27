@@ -369,7 +369,7 @@ def _dai_build_title(item, seed=''):
     src = src + ' ' + str(seed or ''); cat = _dai_category(src)
     feats = [f for f in _DAI_FEATURE if f in src][:2]
     feat = '・'.join(feats) if feats else '使いやすさにこだわった'
-    tmpl = ['{f}の{c}、毎日の使い心地がぐっと変わる理由', '選んでよかった！{f}の{c}で暮らしが整う', '{c}はここで差がつく、{f}の魅力に注目', '面倒が減る！{f}の{c}が頼れるワケ', '{f}の{c}、使って実感する便利さとは', '毎日の負担を軽くする{f}の{c}の実力']
+    tmpl = ['{f}の{c}、毎日の使い心地がぐっと変わる理由', '選んでよかった！{f}の{c}で暮らしが整う', '{c}はここで差がつく、{f}の魅力に注目', '面倒が減る！{f}の{c}が頼れるワケ', '{f}の{c}、使って実感する便利さとは', '毎日の負担を軽くする{f}の{c}の特徴']
     i = int(_dai_hash.md5((src + cat).encode()).hexdigest()[:6], 16) % len(tmpl)
     return tmpl[i].format(f=feat, c=cat)[:42]
 def _dai_move_pr(h, force=False):
@@ -524,7 +524,7 @@ try:
             t=_dai_prev_fix_title_v6(title,name)
         t=str(t).strip()
         if len(t)<28:
-            t=t.rstrip('！!')+'、使うほど手放せなくなる便利さが魅力'
+            t=t.rstrip('！!')+'、使うほど使い勝手の良さが魅力'
         return t[:44]
 except Exception:
     pass
@@ -538,11 +538,11 @@ try:
         except TypeError:
             t=_dai_prev_fix_title_v7(title,name)
         t=str(t).strip()
-        t=t.replace('、使うほど手放せなくなる便利さが魅力','、手放せなくなる便利さ')
+        t=t.replace('、使うほど使い勝手の良さが魅力','、使い勝手の良さ')
         if len(t)>38:
             t=t[:38].rstrip('、')
         if len(t)<30:
-            t=t.rstrip('！!')+'、手放せなくなる便利さ'
+            t=t.rstrip('！!')+'、使い勝手の良さ'
         return t[:38]
 except Exception:
     pass
@@ -559,3 +559,11 @@ try:
         return _dai_prev_category_of_v8(n)
 except Exception:
     pass
+
+# dai title seo 20261227 hook
+try:
+    from title_seo_20261227 import install as _dai_seo_install
+    _dai_seo_install(globals())
+except Exception as _dai_seo_e:
+    print("title_seo install failed", _dai_seo_e)
+    raise
