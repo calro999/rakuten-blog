@@ -1,0 +1,18 @@
+name: dai title gate fixpath 20261227
+'on':
+  push:
+    paths: ['.github/workflows/dai_title_gate_fixpath_20261227.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -c "p='.github/workflows/dai_title_gate_all_20261227.yml';s=open(p).read();s=s.replace(\"git add -A -- ':!__pycache__'\", \"git add -A -- . ':(exclude)__pycache__'\");open(p,'w').write(s)"
+          git config user.name dai-title-gate
+          git config user.email dai-title-gate@example.com
+          git add .github/workflows/dai_title_gate_all_20261227.yml
+          git diff --cached --quiet || git commit -m 'dai: fix title gate workflow git add pathspec'
+          git push
