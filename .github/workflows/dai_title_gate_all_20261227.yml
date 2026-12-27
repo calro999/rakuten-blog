@@ -129,8 +129,8 @@ jobs:
         run: |
           git config user.name dai-title-gate
           git config user.email dai-title-gate@example.com
-          git add -A -- . ':(exclude)__pycache__'
+          git add -A
           git diff --cached --stat
           git diff --cached --quiet || git commit -m 'dai: connect title SEO gate to all generation flows incl comparison 20261227'
-          git pull --rebase origin main || true
-          git push
+          
+          git push origin HEAD:main
