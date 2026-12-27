@@ -1,0 +1,38 @@
+name: dai-title-seo-fix5-20261227
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/dai_title_seo_fix5_20261227.yml'
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Sync fix scripts from hatena-mono
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/calro999/hatena-mono/main/dai_title_seo_fix_20261227.py -o dai_title_seo_fix_20261227.py
+          curl -fsSL https://raw.githubusercontent.com/calro999/hatena-mono/main/dai_title_seo_fix2_20261227.py -o dai_title_seo_fix2_20261227.py
+          curl -fsSL https://raw.githubusercontent.com/calro999/hatena-mono/main/dai_title_seo_fix5_20261227.py -o dai_title_seo_fix5_20261227.py
+          curl -fsSL https://raw.githubusercontent.com/calro999/hatena-mono/main/title_seo_20261227.py -o title_seo_20261227.py
+      - run: pip install -q requests playwright
+      - run: playwright install --with-deps chromium
+      - name: Explicit rakuten SEO titles
+        env:
+          RAKUTEN_BLOG_ID: ${{ secrets.RAKUTEN_BLOG_ID }}
+          RAKUTEN_BLOG_SESSION_B64: ${{ secrets.RAKUTEN_BLOG_SESSION_B64 }}
+        run: python dai_title_seo_fix5_20261227.py
+      - name: Commit synced fix script
+        if: always()
+        run: |
+          git config user.name 'dai-title-seo'
+          git config user.email 'dai-title-seo@users.noreply.github.com'
+          git add dai_title_seo_fix5_20261227.py
+          git diff --cached --quiet || git commit -m 'dai: sync explicit rakuten title script 20261227'
+          git push
