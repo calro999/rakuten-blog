@@ -262,3 +262,13 @@ sub(B, "                success_count += 1", "                success_count += 1
 # 待ち時間は成功件数ベースに
 sub(B, "        if i < batch_count:", "        if success_count < batch_count:")
 print("fix_rakuten done")
+
+# dai title gate all flows 20261227 (comparison etc; reservation/travel excluded)
+try:
+    import os as _dai_os, sys as _dai_sys
+    _dai_sys.path.insert(0, _dai_os.path.dirname(_dai_os.path.abspath(__file__)) or '.')
+    _dai_sys.path.insert(0, _dai_os.getcwd())
+    import title_seo_20261227 as _dai_ts_all
+    _dai_ts_all.install(globals())
+except Exception:
+    pass

@@ -18,3 +18,13 @@ if 'title-price' not in s:
         add=old+'\n        if re.search(r"[0-9,]+\\s*\\u5186|￥|¥", title or ""): errors.append("title-price")\n        for _b in ["購入前に知っておきたい","実用アイテム","スペック・デメリット・価格","のスペックと使い心地","の使い心地とサイズ感レビュー"]:\n            if _b in (title or ""): errors.append("title-template")'
         s=s.replace(old,add,1); print('validate title')
 p.write_text(s); print('done')
+
+# dai title gate all flows 20261227 (comparison etc; reservation/travel excluded)
+try:
+    import os as _dai_os, sys as _dai_sys
+    _dai_sys.path.insert(0, _dai_os.path.dirname(_dai_os.path.abspath(__file__)) or '.')
+    _dai_sys.path.insert(0, _dai_os.getcwd())
+    import title_seo_20261227 as _dai_ts_all
+    _dai_ts_all.install(globals())
+except Exception:
+    pass

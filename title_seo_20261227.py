@@ -337,3 +337,55 @@ def install(g):
             return r
     if callable(_apply): g['apply'] = safe_apply
     if callable(_apply_item): g['apply_item'] = safe_apply_item
+
+# --- v4 all-flows gate: comparison/separate generation flows too ---
+try:
+    CATS = list(CATS) + [c for c in ('電動除雪機','除雪機','電熱ベスト','羽毛布団','ゲームコントローラー','レバーレスコントローラー','トラックボール','電気スリッパ','ペット用給水器','枕') if c not in CATS]
+    FEATS = list(FEATS) + [f for f in ('手押し型','除雪幅','コード式','電動','物理ボタン','ホットスワップ') if f not in FEATS]
+    BRANDS = tuple(BRANDS) + tuple(b for b in ('ハイガー',) if b not in BRANDS)
+    BANNED = tuple(BANNED) + tuple(b for b in ('ランキング','おすすめ比較','徹底比較') if b not in BANNED)
+    NEEDS.update({'除雪機':'駐車場の雪かきを楽にしたい家庭に','電動除雪機':'駐車場の雪かきを楽にしたい家庭に','電熱ベスト':'寒い日の外出や作業に','枕':'眠りの質を上げたい人に'})
+except Exception:
+    pass
+_orig_install_v4 = install
+def install(g):
+    if g.get('_dai_title_gate_all_v4'):
+        return
+    g['_dai_title_gate_all_v4'] = True
+    _orig_install_v4(g)
+    import re as _re
+    def _jp(s):
+        return isinstance(s, str) and bool(_re.search(r'[\u3040-\u30ff\u4e00-\u9fff]', s))
+    for _name, _fn in list(g.items()):
+        if not callable(_fn) or isinstance(_fn, type) or getattr(_fn, '_dai_wrapped_v4', False):
+            continue
+        _ln = _name.lower()
+        if any(x in _ln for x in ('reservation','travel','yoyaku','bluesky','tweet','sns')):
+            continue
+        _is_title = 'title' in _ln and any(v in _ln for v in ('generate','build','make','create','catch','seo')) and _name not in ('build_title','fix_title','seo_build_title')
+        _is_post = any(k in _ln for k in ('post','publish','upload','create_entry','update_entry','edit_entry','submit_entry','create_post','new_entry'))
+        if not (_is_title or _is_post):
+            continue
+        def _wrap(_fn=_fn, _is_title=_is_title):
+            def _inner(*args, **kwargs):
+                if _is_title:
+                    _r = _fn(*args, **kwargs)
+                    if isinstance(_r, str) and _r:
+                        return fix_title(_r, _r, *args, **kwargs)
+                    if isinstance(_r, dict) and 'title' in _r:
+                        _r = dict(_r); _r['title'] = fix_title(_r['title'], _r, *args, **kwargs)
+                    return _r
+                args = list(args); kwargs = dict(kwargs)
+                _body = max([a for a in args if isinstance(a, str)] + [v for v in kwargs.values() if isinstance(v, str)] + [''], key=len)
+                if _jp(kwargs.get('title')):
+                    kwargs['title'] = fix_title(kwargs['title'], kwargs['title'], _body)
+                elif args and isinstance(args[0], dict) and _jp(args[0].get('title')):
+                    _d = dict(args[0]); _d['title'] = fix_title(_d['title'], _d, _body); args[0] = _d
+                else:
+                    for _i, _a in enumerate(args):
+                        if _jp(_a) and 8 <= len(_a) <= 80 and not _a.startswith('http'):
+                            args[_i] = fix_title(_a, _a, _body); break
+                return _fn(*args, **kwargs)
+            _inner._dai_wrapped_v4 = True
+            return _inner
+        g[_name] = _wrap()

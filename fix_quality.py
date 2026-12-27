@@ -49,3 +49,13 @@ for wf in ['.github/workflows/rakuten_blog_batch_poster.yml', '.github/workflows
         t2 = t.replace('posted_cache.txt', 'posted_cache.txt daily_posts.json')
         if t2 != t: p.write_text(t2, encoding='utf-8'); print(wf, 'daily_posts persisted')
 print('done')
+
+# dai title gate all flows 20261227 (comparison etc; reservation/travel excluded)
+try:
+    import os as _dai_os, sys as _dai_sys
+    _dai_sys.path.insert(0, _dai_os.path.dirname(_dai_os.path.abspath(__file__)) or '.')
+    _dai_sys.path.insert(0, _dai_os.getcwd())
+    import title_seo_20261227 as _dai_ts_all
+    _dai_ts_all.install(globals())
+except Exception:
+    pass
