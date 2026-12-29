@@ -1,5 +1,4 @@
 [
-  "heating_desk",
   "cooking_grill",
   "heating_room",
   "lifestyle_gadgets",
@@ -8,5 +7,6 @@
   "blanket_wearable",
   "furusato_meat",
   "furniture_table",
-  "furniture_storage"
+  "furniture_storage",
+  "heating_desk"
 ]
