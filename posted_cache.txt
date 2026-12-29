@@ -3642,3 +3642,4 @@ f402192-onojo:10002108
 houseboat:10025281
 adhocplus:10001146
 ennshopstore:10000097
+hanahaco:10005023
