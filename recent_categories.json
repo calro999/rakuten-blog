@@ -1,12 +1,12 @@
 [
   "furusato_meat",
   "furniture_table",
-  "furniture_storage",
   "cooking_grill",
   "heating_room",
   "lifestyle_gadgets",
   "furusato_seafood_rice",
   "blanket_electric",
   "heating_desk",
-  "blanket_wearable"
+  "blanket_wearable",
+  "furniture_storage"
 ]
