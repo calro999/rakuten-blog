@@ -3671,3 +3671,4 @@ kurashikenkou:10199919
 japan-beauty:10005713
 smile-hg:10032921
 f011002-sapporo:10000086
+sinsankai:10000016
