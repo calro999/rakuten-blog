@@ -567,3 +567,60 @@ try:
 except Exception as _dai_seo_e:
     print("title_seo install failed", _dai_seo_e)
     raise
+
+# dai20261230 rakuten-blog rules final layer (no Amazon/Yahoo buttons here).
+# Title: no trailing ellipsis; existing layers strip mall/product/model/price.
+# PR: existing _dai_move_pr keeps it after the opening description.
+# Images x3 (official image reused for travel), coupon/SALE images removed,
+# red Rakuten CTA x3 (head/middle/tail), Amazon/Yahoo anchors removed.
+_r30_prev_fix_html=fix_html; _r30_prev_fix_title=fix_title; _r30_prev_gate=gate_reasons
+def _r30_clean_title(t):
+ return re.sub(r'[…‥.。]+$','',str(t or '').strip()).strip()
+def _r30_fix(h):
+ try:
+  h=str(h or '').replace('\ufffd','')
+  h=re.sub(r'<a[^>]*href=["\'][^"\']*(?:amazon\.co\.jp|shopping\.yahoo|yahoo\.co\.jp)[^"\']*["\'][^>]*>.*?</a>','',h,flags=re.I|re.S)
+  h=re.sub(r'<img[^>]*(?:coupon|クーポン|sale|セール|%OFF|ポイントアップ)[^>]*>','',h,flags=re.I)
+  seen=set()
+  def hd(m):
+   key=re.sub(r'\s+','',re.sub(r'<[^>]+>','',m.group(2)))
+   if key in seen: return ''
+   seen.add(key); return m.group(0)
+  h=re.sub(r'<(h[23])[^>]*>(.*?)</\1>',hd,h,flags=re.S)
+  rak=[u for u in re.findall(r'href=["\']([^"\']+)["\']',h) if 'rakuten' in u]
+  if rak and '<!--r30-cta-->' not in h:
+   need=max(0,min(3,3-len(rak)))
+   block='<!--r30-cta--><p style="text-align:center"><a href="'+rak[0]+'" target="_blank" rel="nofollow sponsored noopener" style="display:inline-block;background:#d32f2f;color:#fff;padding:12px 20px;border-radius:6px;font-weight:bold;text-decoration:none">楽天市場で見る</a></p>'
+   pr=re.search(r'【PR】.*?</p>',h,re.S); first=re.search(r'</p>',h); head=pr.end() if pr else (first.end() if first else 0)
+   faq=re.search(r'<h2[^>]*>[^<]*よくある',h); mid=faq.start() if faq else len(h)//2
+   for p in sorted(set([head,mid,len(h)][:need]),reverse=True): h=h[:p]+block+h[p:]
+  imgs=re.findall(r'<img[^>]*>',h)
+  if 0<len(imgs)<3:
+   img=imgs[-1]
+   if 'width=' not in img: img=img.replace('<img','<img width="400" height="400"',1)
+   extra=''.join('<p>'+img+'</p>' for _ in range(3-len(imgs))); faq=re.search(r'<h2[^>]*>[^<]*よくある',h)
+   h=(h[:faq.start()]+extra+h[faq.start():]) if faq else h+extra
+  elif not imgs: print('[r30][warn] image missing; not fabricating an image URL')
+  return h
+ except Exception as e:
+  print('[r30] fix failed, keeping original html',e); return h
+def fix_html(*a,**k):
+ h=_r30_prev_fix_html(*a,**k); return _r30_fix(h) if isinstance(h,str) else h
+def fix_title(*a,**k):
+ try: return _r30_clean_title(_r30_prev_fix_title(*a,**k))
+ except TypeError:
+  return _r30_clean_title(_r30_prev_fix_title(a[0],a[1] if len(a)>1 else None))
+def gate_reasons(title,html,item=None,*a,**k):
+ try: rs=list(_r30_prev_gate(title,html,item,*a,**k) or [])
+ except TypeError: rs=list(_r30_prev_gate(title,html,item) or [])
+ h=str(html or ''); t=str(title or '')
+ if re.search(r'[…‥]$',t.strip()): rs.append('title_trailing_ellipsis')
+ if re.search(r'(?:amazon\.co\.jp|shopping\.yahoo)',h,re.I): rs.append('amazon_yahoo_link_in_rakuten_blog')
+ if len(re.findall(r'<img',h))<3: rs.append('image_lt3')
+ if re.search(r'<img[^>]*(?:coupon|クーポン|sale|セール)',h,re.I): rs.append('coupon_sale_image')
+ if len([u for u in re.findall(r'href=["\']([^"\']+)["\']',h) if 'rakuten' in u])<3: rs.append('rakuten_cta_lt3')
+ plain=re.sub(r'<[^>]+>',' ',h)
+ if len(re.sub(r'\s+','',plain))<800: rs.append('body_too_short_lt800')
+ heads=[re.sub(r'\s+','',re.sub(r'<[^>]+>','',x)) for x in re.findall(r'<h[23][^>]*>(.*?)</h[23]>',h,re.S)]
+ if len(heads)!=len(set(heads)): rs.append('duplicate_heading')
+ return rs
