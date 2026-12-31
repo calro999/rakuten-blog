@@ -3700,3 +3700,4 @@ spaceindustry:10000157
 roomy:10015825
 f232131-nishio:10001124
 nazenazekumi:10005304
+storage-g:10022746
