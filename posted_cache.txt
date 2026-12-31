@@ -3698,3 +3698,5 @@ clasiel:10002585
 f092169-shimotsuke:10000423
 spaceindustry:10000157
 roomy:10015825
+f232131-nishio:10001124
+nazenazekumi:10005304
