@@ -3703,3 +3703,4 @@ nazenazekumi:10005304
 storage-g:10022746
 rack-kan:10092387
 interiorkom:10000044
+enetroom:10205922
