@@ -3720,3 +3720,4 @@ selfshop:10004619
 lworld:10000162
 s-plaza:10016395
 kyarahouse:10133850
+ekurashikan:10000220
