@@ -3730,3 +3730,4 @@ ginzahonjin:10001281
 souplesse:10001545
 waizusyouten:10059481
 albon:10000307
+youtatsu:10008290
