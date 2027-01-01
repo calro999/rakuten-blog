@@ -3715,3 +3715,4 @@ rizelife-hacks:10009537
 f016918-betsukai:10001477
 miyaguchi:10002824
 bagray:10011627
+cozy-shop:10000954
