@@ -5,8 +5,8 @@
   "blanket_wearable",
   "blanket_electric",
   "furusato_meat",
-  "heating_room",
   "cooking_grill",
   "heating_desk",
-  "lifestyle_gadgets"
+  "lifestyle_gadgets",
+  "heating_room"
 ]
